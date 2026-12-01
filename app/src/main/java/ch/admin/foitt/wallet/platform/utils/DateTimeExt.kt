@@ -21,6 +21,11 @@ fun ZonedDateTime.asDayMonthYear(locale: Locale): String {
     return formatPattern(localizedPattern, locale)
 }
 
+fun ZonedDateTime.asDayMonthYearHoursMinutes(locale: Locale): String {
+    val localizedPattern = DateFormat.getBestDateTimePattern(locale, "ddMMyyyy HH:mm")
+    return formatPattern(localizedPattern, locale)
+}
+
 fun ZonedDateTime.asDayFullMonthYear(locale: Locale): String {
     val localizedPattern = DateFormat.getBestDateTimePattern(locale, "ddMMMMyyyy")
     return formatPattern(localizedPattern, locale)

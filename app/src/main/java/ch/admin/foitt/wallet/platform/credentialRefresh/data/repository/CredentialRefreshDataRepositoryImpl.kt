@@ -22,7 +22,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class CredentialRefreshDataRepositoryImpl @Inject constructor(
@@ -36,8 +35,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             credentialRefreshDataDao().getById(credentialId)
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get credential refresh data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get credential refresh data",
+        )
     }
 
     override suspend fun getAllCredentialRefreshData() = runSuspendCatching {
@@ -45,8 +46,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             credentialRefreshDataDao().getAll()
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get credentials refresh data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get credentials refresh data",
+        )
     }
 
     override suspend fun getAllBatchCredentialRefreshData() = runSuspendCatching {
@@ -54,8 +57,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             batchCredentialRefreshDataDao().getAll()
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get batch credentials refresh data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get batch credentials refresh data",
+        )
     }
 
     override suspend fun getBatchRefreshDataById(credentialId: Long) = runSuspendCatching {
@@ -63,8 +68,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             batchRefreshDataDao().getByCredentialId(credentialId)
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get batch refresh data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get batch refresh data",
+        )
     }
 
     override suspend fun getCredentialAuthenticationById(
@@ -74,8 +81,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             credentialAuthenticationDao().getByCredentialId(credentialId)
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get credential authentication data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get credential authentication data",
+        )
     }
 
     override suspend fun saveRefreshData(
@@ -125,8 +134,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
             } ?: error("saveRefreshData: transaction failed")
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to save refresh data")
-        CredentialRefreshDataError.Unexpected(throwable)
+        CredentialRefreshDataError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to save refresh data",
+        )
     }
 
     override suspend fun updateBatchSize(credentialId: Long, batchSize: BatchSize): Result<Int, CredentialRefreshDataError> {
@@ -135,8 +146,10 @@ class CredentialRefreshDataRepositoryImpl @Inject constructor(
                 batchRefreshDataDao().updateBatchSize(credentialId, batchSize)
             }
         }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Failed to update batch size for credentialId: $credentialId")
-            CredentialRefreshDataError.Unexpected(throwable)
+            CredentialRefreshDataError.createGeneralError(
+                throwable = throwable,
+                details = "Failed to update batch size for credentialId: $credentialId",
+            )
         }
     }
 

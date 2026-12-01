@@ -32,9 +32,31 @@ data class Grant(
 data class PreAuthorizedContent(
     @SerialName("pre-authorized_code")
     val preAuthorizedCode: String,
-    @SerialName("user_pin_required")
-    val isUserPinRequired: Boolean = false
+    @SerialName("tx_code")
+    val txCode: TxCode? = null,
 )
+
+@Serializable
+data class TxCode(
+    @SerialName("length")
+    val length: Int? = null,
+    @SerialName("input_mode")
+    val inputMode: TxCodeInputMode = TxCodeInputMode.NUMERIC,
+    @SerialName("description")
+    val description: String? = null,
+) {
+    val requiredLength: Int?
+        get() = length?.takeIf { it > 0 }
+}
+
+@Serializable
+enum class TxCodeInputMode {
+    @SerialName("numeric")
+    NUMERIC,
+
+    @SerialName("text")
+    TEXT,
+}
 
 @Serializable
 data class AuthorizedContent(

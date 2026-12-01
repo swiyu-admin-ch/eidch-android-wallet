@@ -40,6 +40,7 @@ interface CredentialOfferRepository {
         tokenEndpoint: URL,
         preAuthorizedCode: String,
         dpopProof: String? = null,
+        txCode: String? = null,
     ): Result<TokenResponse, FetchAccessTokenError>
 
     @CheckResult

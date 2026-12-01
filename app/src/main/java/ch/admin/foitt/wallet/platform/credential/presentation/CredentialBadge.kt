@@ -27,21 +27,12 @@ import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
 
 @Composable
-internal fun DemoBadge() = CredentialBadge(
-    text = stringResource(id = R.string.tk_credential_status_demo),
-    altText = stringResource(id = R.string.tk_credential_status_demo_alt),
-    contentColor = WalletTheme.colorScheme.onLightPrimary,
-    backgroundColor = WalletTheme.colorScheme.lightPrimary,
-    icon = null,
-)
-
-@Composable
 internal fun ReadyBadge() = CredentialBadge(
     text = stringResource(id = R.string.tk_credential_status_ready),
     altText = stringResource(id = R.string.tk_credential_status_ready_alt),
     contentColor = WalletTheme.colorScheme.onLightTertiary,
     backgroundColor = WalletTheme.colorScheme.lightTertiary,
-    icon = painterResource(R.drawable.wallet_ic_alarm_checkmark),
+    icon = painterResource(R.drawable.wallet_ic_arrow),
 )
 
 @Composable
@@ -87,7 +78,6 @@ private fun CredentialBadge(
 
 private class CredentialBadgePreviewParams : PreviewParameterProvider<ComposableWrapper<Unit>> {
     override val values = sequenceOf(
-        ComposableWrapper { DemoBadge() },
         ComposableWrapper { ReadyBadge() },
     )
 }

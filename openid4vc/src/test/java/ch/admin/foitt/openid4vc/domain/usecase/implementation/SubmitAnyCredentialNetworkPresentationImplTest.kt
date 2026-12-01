@@ -80,7 +80,7 @@ class SubmitAnyCredentialNetworkPresentationImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             authorizationResponseConfig = authorizationResponseConfigDCQL,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
         coVerify(exactly = 0) { mockPresentationRequestRepository.submitPresentation(any(), any()) }
     }
 
@@ -90,13 +90,13 @@ class SubmitAnyCredentialNetworkPresentationImplTest {
         every { mockAuthorizationRequest.responseUri } returns RESPONSE_URI
         coEvery {
             mockPresentationRequestRepository.submitPresentation(any(), any())
-        } returns Err(PresentationRequestError.Unexpected(exception))
+        } returns Err(PresentationRequestError.createGeneralError(exception))
 
         val error = useCase(
             authorizationRequest = mockAuthorizationRequest,
             authorizationResponseConfig = authorizationResponseConfigDCQL,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        ).assertErrorType(PresentationRequestError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -104,7 +104,7 @@ class SubmitAnyCredentialNetworkPresentationImplTest {
         every { mockAuthorizationRequest.responseUri } returns RESPONSE_URI
         coEvery {
             mockPresentationRequestRepository.submitPresentation(any(), any())
-        } returns Err(PresentationRequestError.NetworkError)
+        } returns Err(PresentationRequestError.createNetworkError(Exception("network error")))
 
         useCase(
             authorizationRequest = mockAuthorizationRequest,

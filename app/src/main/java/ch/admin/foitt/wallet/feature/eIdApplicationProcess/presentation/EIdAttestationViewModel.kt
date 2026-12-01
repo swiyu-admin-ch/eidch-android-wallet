@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.model.AttestationUiState
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.model.AttestationUiState.IntegrityError
@@ -32,6 +34,7 @@ import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.getError
+import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.unwrapError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -96,7 +99,7 @@ internal class EIdAttestationViewModel @Inject constructor(
                     onRetry = ::onRetry,
                 )
 
-            clientAttestationError is AttestationError.Unexpected ->
+            clientAttestationError is AttestationError.General ->
                 IntegrityError(
                     onClose = ::onClose,
                 )
@@ -130,7 +133,8 @@ internal class EIdAttestationViewModel @Inject constructor(
             clientAttestationResult.value = currentClientAttestation
             Timber.d(message = "Client attestation result: ${clientAttestationResult.value}")
 
-            val currentKeyAttestation = keyAttestationResult.value ?: requestKeyAttestation()
+            val currentKeyAttestation = keyAttestationResult.value
+                ?: requestKeyAttestation().onErr { error -> error.log(ViewmodelPrefixes.EID_ATTESTATION) }
             keyAttestationResult.value = currentKeyAttestation
             Timber.d(message = "Key Attestation result: ${currentKeyAttestation.get()}")
 

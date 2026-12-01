@@ -8,13 +8,11 @@ import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.badges.presentation.model.BadgeBottomSheetUiState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 
 data class ActorUiState(
     val name: String?,
     val painter: Painter?,
     val trustStatus: TrustStatus,
-    val vcSchemaTrustStatus: VcSchemaTrustStatus,
     val actorType: ActorType,
     val actorComplianceState: ActorComplianceState,
     val nonComplianceReason: String?,
@@ -24,9 +22,8 @@ data class ActorUiState(
             name = null,
             painter = null,
             trustStatus = TrustStatus.UNKNOWN,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorType = ActorType.UNKNOWN,
-            actorComplianceState = ActorComplianceState.UNKNOWN,
+            actorComplianceState = ActorComplianceState.NOT_REPORTED,
             nonComplianceReason = null,
         )
     }

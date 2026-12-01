@@ -75,7 +75,7 @@ class GenerateProofOfPossessionImplTest {
             getKeyPair = mockGetHardwareKeyPair
         )
 
-        coEvery { mockGetHardwareKeyPair.invoke(keyId = any(), provider = any()) } returns Ok(testKeyPair)
+        coEvery { mockGetHardwareKeyPair(keyId = any(), provider = any()) } returns Ok(testKeyPair)
         coEvery { mockClientAttestation.keyStoreAlias } returns testAlias
         coEvery { mockClientAttestation.attestation } returns mockJwt
         coEvery { mockJwt.subject } returns "testSubject"
@@ -98,7 +98,7 @@ class GenerateProofOfPossessionImplTest {
         result.assertOk()
 
         coVerifyOrder {
-            mockGetHardwareKeyPair.invoke(keyId = testAlias, provider = any())
+            mockGetHardwareKeyPair(keyId = testAlias, provider = any())
         }
     }
 
@@ -117,9 +117,9 @@ class GenerateProofOfPossessionImplTest {
             requestBody = testRequestBody,
         )
 
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
+        val error = result.assertErrorType(AttestationError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -127,8 +127,8 @@ class GenerateProofOfPossessionImplTest {
         val exception = Exception("my Exception")
 
         coEvery {
-            mockGetHardwareKeyPair.invoke(keyId = any(), provider = any())
-        } returns Err(KeyPairError.Unexpected(exception))
+            mockGetHardwareKeyPair(keyId = any(), provider = any())
+        } returns Err(KeyPairError.createGeneralError(throwable = exception))
 
         val result = useCase(
             clientAttestation = mockClientAttestation,
@@ -137,9 +137,9 @@ class GenerateProofOfPossessionImplTest {
             requestBody = testRequestBody,
         )
 
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
+        val error = result.assertErrorType(AttestationError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -155,9 +155,9 @@ class GenerateProofOfPossessionImplTest {
             requestBody = testRequestBody,
         )
 
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
+        val error = result.assertErrorType(AttestationError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -173,8 +173,8 @@ class GenerateProofOfPossessionImplTest {
             requestBody = testRequestBody,
         )
 
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
+        val error = result.assertErrorType(AttestationError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 }

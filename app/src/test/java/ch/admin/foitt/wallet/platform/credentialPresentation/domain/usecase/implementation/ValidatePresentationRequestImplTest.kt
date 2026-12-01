@@ -19,12 +19,11 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.Vali
 import ch.admin.foitt.wallet.platform.credentialPresentation.mock.MockPresentationRequest
 import ch.admin.foitt.wallet.platform.credentialPresentation.mock.MockPresentationRequest.CLIENT_ID
 import ch.admin.foitt.wallet.platform.credentialPresentation.mock.MockPresentationRequest.CLIENT_ID_WITH_PREFIX
-import ch.admin.foitt.wallet.platform.credentialPresentation.mock.MockPresentationRequest.VERIFIER_ATTESTATION_CLIENT_ID
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VerificationQueryPublicStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.util.SafeJsonTestInstance
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
@@ -45,12 +44,9 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestFactory
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import java.time.Instant
 
 class ValidatePresentationRequestImplTest {
@@ -67,7 +63,7 @@ class ValidatePresentationRequestImplTest {
     private lateinit var mockVerifyRequestObjectSignature: VerifyRequestObjectSignature
 
     @MockK
-    private lateinit var mockProcessIdentityTrustStatement: ProcessIdentityTrustStatement
+    private lateinit var mockValidateIdentityTrustStatement: ValidateIdentityTrustStatement
 
     @MockK
     private lateinit var mockGetActorEnvironment: GetActorEnvironment
@@ -92,7 +88,7 @@ class ValidatePresentationRequestImplTest {
         useCase = ValidatePresentationRequestImpl(
             safeJson = testSafeJson,
             environmentSetupRepository = mockEnvironmentSetupRepository,
-            processIdentityTrustStatement = mockProcessIdentityTrustStatement,
+            validateIdentityTrustStatement = mockValidateIdentityTrustStatement,
             verifyRequestObjectSignature = mockVerifyRequestObjectSignature,
             getActorEnvironment = mockGetActorEnvironment,
             validateVqPs = mockValidateVerificationQueryPublicStatement,
@@ -113,13 +109,12 @@ class ValidatePresentationRequestImplTest {
         assertEquals(MockPresentationRequest.authorizationRequest, result.authorizationRequest)
         assertEquals(mockPresentationJwt.rawJwt, result.rawPresentationRequest)
         assertEquals(VerificationProcessType.NETWORK, result.verificationProcessType)
-        assertNull(result.verifierAttestationTrusted)
         assertEquals(verifiedDcql, result.dcqlQuery)
         assertEquals(true, result.hasVerifiedQuery)
 
         coVerify(exactly = 1) {
             mockGetActorEnvironment(any())
-            mockProcessIdentityTrustStatement(any(), any())
+            mockValidateIdentityTrustStatement(any(), any())
             mockValidateVerificationQueryPublicStatement(any(), any())
         }
     }
@@ -134,7 +129,26 @@ class ValidatePresentationRequestImplTest {
         assertEquals(expectedRequest, result.authorizationRequest)
         assertEquals(mockPresentationJwt.rawJwt, result.rawPresentationRequest)
         assertEquals(VerificationProcessType.NETWORK, result.verificationProcessType)
-        assertNull(result.verifierAttestationTrusted)
+        assertEquals(false, result.hasVerifiedQuery)
+        assertEquals(expectedRequest.dcqlQuery, result.dcqlQuery)
+
+        coVerify(exactly = 0) {
+            mockValidateVerificationQueryPublicStatement(any(), any())
+        }
+    }
+
+    @Test
+    fun `A presentation request with vqPS and DCQL query but without scope returns presentation request`() = runTest {
+        every {
+            mockPresentationJwt.payloadJson
+        } returns MockPresentationRequest.authorizationRequestWithVqPSAndDCQLQueryWithoutScope.toJsonObject()
+
+        val result = useCase(VerificationProcessType.NETWORK, mockRequestObject).assertOk()
+
+        val expectedRequest = MockPresentationRequest.authorizationRequestWithVqPSAndDCQLQueryWithoutScope
+        assertEquals(expectedRequest, result.authorizationRequest)
+        assertEquals(mockPresentationJwt.rawJwt, result.rawPresentationRequest)
+        assertEquals(VerificationProcessType.NETWORK, result.verificationProcessType)
         assertEquals(false, result.hasVerifiedQuery)
         assertEquals(expectedRequest.dcqlQuery, result.dcqlQuery)
 
@@ -175,13 +189,12 @@ class ValidatePresentationRequestImplTest {
         assertEquals(expectedRequest, result.authorizationRequest)
         assertEquals(mockPresentationJwt.rawJwt, result.rawPresentationRequest)
         assertEquals(VerificationProcessType.PROXIMITY, result.verificationProcessType)
-        assertEquals(true, result.verifierAttestationTrusted)
         assertEquals(expectedRequest.dcqlQuery, result.dcqlQuery)
         assertEquals(true, result.hasVerifiedQuery)
 
         coVerify(exactly = 0) {
             mockGetActorEnvironment(any())
-            mockProcessIdentityTrustStatement(any(), any())
+            mockValidateIdentityTrustStatement(any(), any())
             mockValidateVerificationQueryPublicStatement(any(), any())
         }
     }
@@ -198,15 +211,6 @@ class ValidatePresentationRequestImplTest {
         mockProximity(keyId = null)
 
         useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertOk()
-    }
-
-    @Test
-    fun `ATTESTATION_UNTRUSTED verification outcome over proximity returns success with verifierAttestationTrusted = false`() = runTest {
-        mockProximity(requestVerificationOutcome = RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED)
-
-        val result = useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertOk()
-
-        assertEquals(false, result.verifierAttestationTrusted)
     }
 
     @Test
@@ -237,31 +241,22 @@ class ValidatePresentationRequestImplTest {
     }
 
     @Test
-    fun `Verifier with BETA actor environment returns presentation request`() = runTest {
-        coEvery { mockGetActorEnvironment(any()) } returns ActorEnvironment.BETA
-
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertOk()
-    }
-
-    @Test
     fun `Errors in identity trust return unverified issuer error`(): Unit = runTest {
         val exception = IllegalStateException("trust error")
         coEvery {
-            mockProcessIdentityTrustStatement(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+            mockValidateIdentityTrustStatement(any(), any())
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.UnverifiedVerifier::class)
     }
 
     @Test
-    fun `Without idTS vqPS is still evaluated`(): Unit = runTest {
+    fun `Missing idTS returns an error`(): Unit = runTest {
         every {
             mockPresentationJwt.payloadJson
         } returns MockPresentationRequest.authorizationRequestWithoutIdTS.toJsonObject()
 
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertOk()
-
-        coVerify(exactly = 1) { mockValidateVerificationQueryPublicStatement(any(), any()) }
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
     }
 
     @Test
@@ -278,24 +273,24 @@ class ValidatePresentationRequestImplTest {
         useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
     }
 
-    @TestFactory
-    fun `Request object jwt missing parameter returns unexpected error`(): List<DynamicTest> {
-        val input = listOf("client_id", "response_uri")
-        return input.map {
-            DynamicTest.dynamicTest("Request object jwt missing $it returns an error") {
-                runTest {
-                    val payloadJson = MockPresentationRequest.authorizationRequest.toJsonObject().toMutableMap().apply {
-                        remove(it)
-                    }.let { json -> JsonObject(json) }
-                    every { mockPresentationJwt.payloadJson } returns payloadJson
+    @Test
+    fun `Request object jwt missing client_id returns a general error`(): Unit = runTest {
+        val payloadJson = MockPresentationRequest.authorizationRequest.toJsonObject().toMutableMap().apply {
+            remove("client_id")
+        }.let { json -> JsonObject(json) }
+        every { mockPresentationJwt.payloadJson } returns payloadJson
 
-                    useCase(
-                        VerificationProcessType.NETWORK,
-                        mockRequestObject
-                    ).assertErrorType(CredentialPresentationError.Unexpected::class)
-                }
-            }
-        }
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.General::class)
+    }
+
+    @Test
+    fun `Request object jwt missing response_uri returns a missing response uri error`(): Unit = runTest {
+        val payloadJson = MockPresentationRequest.authorizationRequest.toJsonObject().toMutableMap().apply {
+            remove("response_uri")
+        }.let { json -> JsonObject(json) }
+        every { mockPresentationJwt.payloadJson } returns payloadJson
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.MissingResponseUri::class)
     }
 
     @Test
@@ -347,18 +342,9 @@ class ValidatePresentationRequestImplTest {
     fun `ValidatePresentationRequest maps errors from verifying request object signature`(): Unit = runTest {
         coEvery {
             mockVerifyRequestObjectSignature(any(), any())
-        } returns Err(VcSdJwtError.InvalidJwt)
+        } returns Err(VcSdJwtError.createGeneralError(Throwable()))
 
         useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
-    }
-
-    @Test
-    fun `ATTESTATION_UNTRUSTED verification outcome over network returns an UnknownVerifier error`() = runTest {
-        coEvery {
-            mockVerifyRequestObjectSignature(any(), any())
-        } returns Ok(RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED)
-
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.UnknownVerifier::class)
     }
 
     @Test
@@ -382,7 +368,7 @@ class ValidatePresentationRequestImplTest {
     fun `Request object jwt containing an invalid authorization request returns an error`() = runTest {
         every { mockPresentationJwt.payloadJson } returns JsonObject(mapOf("invalid" to JsonPrimitive("data")))
 
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.Unexpected::class)
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.General::class)
     }
 
     @Test
@@ -395,33 +381,30 @@ class ValidatePresentationRequestImplTest {
         }
 
     @Test
-    fun `Authorization request with an invalid response_mode returns an invalid presentation error`() =
-        runTest {
-            every { mockPresentationJwt.payloadJson } returns
-                MockPresentationRequest.authorizationRequest.copy(responseMode = INVALID_RESPONSE_MODE).toJsonObject()
+    fun `Authorization request with an invalid response_mode returns an invalid presentation error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequest.copy(responseMode = INVALID_RESPONSE_MODE).toJsonObject()
 
-            useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
-        }
-
-    @Test
-    fun `Authorization request without client metadata returns an invalid presentation error`() =
-        runTest {
-            every { mockPresentationJwt.payloadJson } returns
-                MockPresentationRequest.authorizationRequest.copy(clientMetaData = null).toJsonObject()
-
-            useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
-        }
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
 
     @Test
-    fun `Authorization request without jwks on client metadata returns an invalid presentation error`() =
-        runTest {
-            val clientMetadata =
-                ClientMetaData(clientNameList = emptyList(), logoUriList = emptyList(), jwks = Jwks(emptyList()))
-            every { mockPresentationJwt.payloadJson } returns
-                MockPresentationRequest.authorizationRequest.copy(clientMetaData = clientMetadata).toJsonObject()
+    fun `Authorization request without client metadata returns an invalid presentation error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequest.copy(clientMetaData = null).toJsonObject()
 
-            useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
-        }
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Authorization request without jwks on client metadata returns an invalid presentation error`() = runTest {
+        val clientMetadata =
+            ClientMetaData(clientNameList = emptyList(), logoUriList = emptyList(), jwks = Jwks(emptyList()))
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequest.copy(clientMetaData = clientMetadata).toJsonObject()
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
 
     @Test
     fun `Authorization request with empty DCQL query claims returns an invalid presentation error`(): Unit = runTest {
@@ -433,20 +416,51 @@ class ValidatePresentationRequestImplTest {
     }
 
     @Test
-    fun `Authorization request with missing DCQL query returns an invalid presentation error`(): Unit =
-        runTest {
-            every {
-                mockPresentationJwt.payloadJson
-            } returns MockPresentationRequest.invalidPresentationRequestNoDCQL().toJsonObject()
+    fun `Authorization request with missing DCQL query returns an invalid presentation error`(): Unit = runTest {
+        every {
+            mockPresentationJwt.payloadJson
+        } returns MockPresentationRequest.invalidPresentationRequestNoDCQL().toJsonObject()
 
-            useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
-        }
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
 
     @Test
     fun `DCQL Authorization request not using holder binding and missing state returns an invalid presentation error`(): Unit = runTest {
         every {
             mockPresentationJwt.payloadJson
         } returns MockPresentationRequest.invalidPresentationRequestState().toJsonObject()
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Authorization request with both JAR DCQL query and scope returns an error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequestWithoutVqPS.copy(scope = "openid").toJsonObject()
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Authorization request with vqPS, DCQL query and scope returns an error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequest.copy(dcqlQuery = MockPresentationRequest.authorizationRequestWithoutVqPS.dcqlQuery).toJsonObject()
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Authorization request with mismatching scope returns an error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequest.copy(scope = "other").toJsonObject()
+
+        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Authorization request with missing vqPS returns an error`() = runTest {
+        every { mockPresentationJwt.payloadJson } returns
+            MockPresentationRequest.authorizationRequestWithoutVqPS.copy(dcqlQuery = null).toJsonObject()
 
         useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
     }
@@ -467,33 +481,64 @@ class ValidatePresentationRequestImplTest {
     }
 
     @Test
-    fun `Authorization request with both JAR DCQL query and scope returns an error`() = runTest {
-        every { mockPresentationJwt.payloadJson } returns
-            MockPresentationRequest.authorizationRequestWithoutVqPS.copy(scope = "openid").toJsonObject()
+    fun `Proximity request with an origin not contained in expected_origins returns an invalid presentation error`() = runTest {
+        mockProximity()
+        coEvery { mockRequestObject.origin } returns OTHER_ORIGIN
 
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
     }
 
     @Test
-    fun `Authorization request with mismatching scope returns an error`() = runTest {
-        every { mockPresentationJwt.payloadJson } returns
-            MockPresentationRequest.authorizationRequest.copy(scope = "other").toJsonObject()
+    fun `Proximity request without an origin returns an invalid presentation error`() = runTest {
+        mockProximity()
+        coEvery { mockRequestObject.origin } returns null
 
-        useCase(VerificationProcessType.NETWORK, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
     }
 
-    private fun AuthorizationRequest.toJsonObject(): JsonObject =
-        testSafeJson.json.encodeToJsonElement(value = this).jsonObject
+    @Test
+    fun `Proximity request without expected_origins returns an invalid presentation error`() = runTest {
+        mockProximity(expectedOrigins = null)
+
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Proximity request with empty expected_origins returns an invalid presentation error`() = runTest {
+        mockProximity(expectedOrigins = emptyList())
+
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertErrorType(CredentialPresentationError.InvalidRequest::class)
+    }
+
+    @Test
+    fun `Proximity request with an origin contained in multiple expected_origins returns Ok`() = runTest {
+        mockProximity(expectedOrigins = listOf(OTHER_ORIGIN, MockPresentationRequest.ORIGIN))
+
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertOk()
+    }
+
+    @Test
+    fun `Proximity request does not validate idTS`() = runTest {
+        mockProximity()
+
+        useCase(VerificationProcessType.PROXIMITY, mockRequestObject).assertOk()
+
+        coVerify(exactly = 0) {
+            mockValidateIdentityTrustStatement(any(), any())
+        }
+    }
+
+    private fun AuthorizationRequest.toJsonObject(): JsonObject = testSafeJson.json.encodeToJsonElement(value = this).jsonObject
 
     private fun setupDefaultMocks() {
         coEvery { mockRequestObject.jwt } returns mockPresentationJwt
         coEvery { mockRequestObject.clientId } returns CLIENT_ID
+        coEvery { mockRequestObject.origin } returns MockPresentationRequest.ORIGIN
         coEvery {
-            mockProcessIdentityTrustStatement(
+            mockValidateIdentityTrustStatement(
                 Jwt(MockPresentationRequest.VALID_IDTS), CLIENT_ID
             )
         } returns Ok(mockIdentityTrustStatement)
-        coEvery { mockProcessIdentityTrustStatement(null, CLIENT_ID) } returns Ok(null)
 
         every { mockPresentationJwt.payloadJson } returns MockPresentationRequest.authorizationRequest.toJsonObject()
         every { mockPresentationJwt.algorithm } returns SignatureAlgorithm.ES256.stdName
@@ -522,8 +567,12 @@ class ValidatePresentationRequestImplTest {
         responseUri: String? = "response_uri",
         keyId: String? = KEY_ID,
         requestVerificationOutcome: RequestObjectVerificationOutcome = RequestObjectVerificationOutcome.ATTESTATION_TRUSTED,
+        expectedOrigins: List<String>? = listOf(MockPresentationRequest.ORIGIN),
     ) {
-        val request = MockPresentationRequest.authorizationRequestDcApi.copy(responseUri = responseUri)
+        val request = MockPresentationRequest.authorizationRequestDcApi.copy(
+            responseUri = responseUri,
+            expectedOrigins = expectedOrigins,
+        )
         val presentationJson = request.toJsonObject()
         every { mockPresentationJwt.payloadJson } returns presentationJson
         every { mockPresentationJwt.keyId } returns keyId
@@ -531,7 +580,6 @@ class ValidatePresentationRequestImplTest {
             mockVerifyRequestObjectSignature(mockRequestObject, mockTrustedDids)
         } returns Ok(requestVerificationOutcome)
         coEvery { mockRequestObject.clientId } returns null
-        coEvery { mockProcessIdentityTrustStatement(null, VERIFIER_ATTESTATION_CLIENT_ID) } returns Ok(null)
     }
 
     private companion object {
@@ -540,6 +588,7 @@ class ValidatePresentationRequestImplTest {
         const val INVALID_JWT_ALGORITHM = "HS256"
         const val KEY_ID = "keyId"
         const val SCOPE = "scope"
+        const val OTHER_ORIGIN = "iso-18013-5://other-session-transcript-hash"
         val verifiedDcql = mockk<DcqlQuery> {
             every { credentials } returns MockPresentationRequest.authorizationRequestWithoutVqPS.dcqlQuery?.credentials
         }

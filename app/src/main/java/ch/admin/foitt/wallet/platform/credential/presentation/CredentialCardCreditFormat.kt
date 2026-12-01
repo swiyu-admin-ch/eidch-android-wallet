@@ -53,9 +53,6 @@ fun CredentialCardCreditFormat(
         color = credentialCardState.backgroundColor,
         contentColor = contentColor,
     ) {
-        if (credentialCardState.isCredentialFromBetaIssuer) {
-            DemoWatermark(color = contentColor)
-        }
         if (credentialCardState.useDefaultBackground) {
             CredentialBackgroundFallbackPattern()
         }
@@ -84,13 +81,15 @@ fun CredentialCardCreditFormat(
                 }
                 .padding(contentPaddingValues)
         ) {
-            CredentialContent(credentialCardState, contentColor)
-            Spacer(modifier = Modifier.weight(1f))
+            CredentialContent(
+                modifier = Modifier.weight(1f),
+                credentialCardState = credentialCardState,
+                textColor = contentColor
+            )
             Spacer(modifier = Modifier.height(Sizes.s04))
             Badges(
                 credentialState = credentialCardState,
                 textColor = credentialCardState.contentColor,
-                isCredentialFromBetaIssuer = credentialCardState.isCredentialFromBetaIssuer,
             )
         }
     }
@@ -98,11 +97,12 @@ fun CredentialCardCreditFormat(
 
 @Composable
 private fun CredentialContent(
+    modifier: Modifier = Modifier,
     credentialCardState: CredentialCardState,
     textColor: Color,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         CredentialText(
             modifier = Modifier.weight(1f),
@@ -148,14 +148,9 @@ private fun CredentialText(
 
 @Composable
 private fun Badges(
-    isCredentialFromBetaIssuer: Boolean,
     credentialState: CredentialCardState,
     textColor: Color,
 ) = Row {
-    if (isCredentialFromBetaIssuer) {
-        DemoBadge()
-        Spacer(modifier = Modifier.width(Sizes.s02))
-    }
     if (credentialState.deferredStatus != null) {
         DeferredCredentialStatusBadge(credentialState.deferredStatus)
     } else {

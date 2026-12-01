@@ -26,7 +26,7 @@ import ch.admin.foitt.wallet.platform.cameraPermissionHandler.infra.PermissionSt
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.DocumentScannerErrorType
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toEIdDocumentType
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentSelection
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.SetDocumentScanResult
 import ch.admin.foitt.wallet.platform.navigation.DestinationScopedComponentManager
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
@@ -75,7 +75,7 @@ class EIdDocumentScannerViewModel @AssistedInject constructor(
     private val permissionStateHandler: PermissionStateHandler,
     destinationScopedComponentManager: DestinationScopedComponentManager,
     getEIdRequestCase: GetEIdRequestCase,
-    getDocumentType: GetDocumentType,
+    getDocumentSelection: GetDocumentSelection,
     private val createSDKErrorTextKeys: CreateSDKErrorTextKeys,
     @Assisted private val caseId: String,
     private val setTopBarState: SetTopBarState,
@@ -141,13 +141,12 @@ class EIdDocumentScannerViewModel @AssistedInject constructor(
 
     private val errorState = MutableStateFlow<DocumentScannerErrorType>(DocumentScannerErrorType.None)
     private val eIdDocumentScanStatus = MutableStateFlow(EIdDocumentScanStatus.INITIALIZING)
-
     private val isViewReady = MutableStateFlow(false)
     private var viewWidth = 0
     private var viewHeight = 0
 
     val documentType: StateFlow<EIdUiDocumentType> = if (isFirstDocScan) {
-        getDocumentType()
+        getDocumentSelection().map { it.documentType }.toStateFlow(EIdUiDocumentType.IDENTITY_CARD)
     } else {
         flow {
             val documentType = getEIdRequestCase(caseId).mapOrElse(

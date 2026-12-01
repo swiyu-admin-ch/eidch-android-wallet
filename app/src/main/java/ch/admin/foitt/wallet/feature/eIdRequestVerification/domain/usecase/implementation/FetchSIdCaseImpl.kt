@@ -47,6 +47,6 @@ class FetchSIdCaseImpl @Inject constructor(
             clientAttestation = clientAttestation,
             clientAttestationPoP = clientAttestationProofOfPossession,
             applyRequest = applyRequest,
-        ).mapError(SIdRepositoryError::toApplyRequestError).bind()
+        ).bind()
     }
 }

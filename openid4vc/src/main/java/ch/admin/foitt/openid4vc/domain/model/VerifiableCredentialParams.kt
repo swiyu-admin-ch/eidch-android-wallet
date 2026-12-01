@@ -16,4 +16,5 @@ data class VerifiableCredentialParams(
     val credentialConfiguration: AnyCredentialConfiguration,
     val nonceEndpoint: URL,
     val isBatch: Boolean,
+    val txCode: String? = null,
 )

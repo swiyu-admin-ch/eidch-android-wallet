@@ -53,11 +53,11 @@ class UpdateCredentialStatusImpl @Inject constructor(
         val properties = runSuspendCatching {
             anyCredential.parseStatusProperties()
         }.mapError { throwable ->
-            throwable.toUpdateCredentialStatusError("Error while updating credential, more info: ${throwable.message}")
+            throwable.toUpdateCredentialStatusError("Error while parsing status properties")
         }.bind()
 
         if (issuer.isBlank() || properties == null) {
-            Timber.w("Credential does not have an issuer and/or any status to check")
+            Timber.d("Credential does not have an issuer and/or any status to check")
             return@coroutineBinding
         }
 

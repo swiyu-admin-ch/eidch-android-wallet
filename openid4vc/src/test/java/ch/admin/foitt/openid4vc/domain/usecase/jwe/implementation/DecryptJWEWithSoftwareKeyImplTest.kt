@@ -51,7 +51,7 @@ class DecryptJWEWithSoftwareKeyImplTest {
             jweString = jwe,
             privateKey = keyPair.private,
             limits = JweSizeLimits.UNBOUNDED,
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test

@@ -47,6 +47,7 @@ fun BiometricAuthenticationError.toLoginWithBiometricsError(): LoginWithBiometri
     is BiometricAuthenticationError.PromptCancelled -> mapTo(LoginError::Cancelled)
     is BiometricAuthenticationError.PromptLocked -> mapTo(LoginError::BiometricsLocked)
     is BiometricAuthenticationError.PromptFailure -> mapTo(LoginError::General)
+    is BiometricAuthenticationError.BiometricsUnavailable,
     is BiometricAuthenticationError.General -> mapTo(LoginError::General)
 }
 
@@ -55,7 +56,7 @@ fun LoadAndDecryptPassphraseError.toLoginWithBiometricsError(): LoginWithBiometr
 }
 
 fun OpenDatabaseError.toLoginWithBiometricsError(): LoginWithBiometricsError = when (this) {
-    is DatabaseError.WrongPassphrase -> mapTo(LoginError::InvalidPassphrase)
+    is DatabaseError.WrongPassphrase,
     is DatabaseError.AlreadyOpen,
     is DatabaseError.SetupFailed -> mapTo(LoginError::General)
 }

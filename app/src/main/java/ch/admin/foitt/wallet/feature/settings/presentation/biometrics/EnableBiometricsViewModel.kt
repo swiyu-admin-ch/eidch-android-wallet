@@ -56,7 +56,7 @@ class EnableBiometricsViewModel @AssistedInject constructor(
         fun create(passphrase: String): EnableBiometricsViewModel
     }
 
-    override val topBarState = TopBarState.Details(::close, R.string.change_biometrics_title)
+    override val topBarState = TopBarState.Details(::close, R.string.settings_general_securityPrivacy_biometrics_enable_screenTitle)
 
     private val _initializationInProgress = MutableStateFlow(false)
     val initializationInProgress = _initializationInProgress.asStateFlow()

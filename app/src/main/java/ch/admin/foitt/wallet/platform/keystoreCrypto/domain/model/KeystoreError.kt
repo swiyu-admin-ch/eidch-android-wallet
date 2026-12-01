@@ -11,16 +11,42 @@ sealed interface KeystoreError : AppError {
 
     data class InvalidatedKey(override val errorOccurrence: ErrorOccurrence) : GetCipherForDecryptionError
     data class InvalidKey(override val errorOccurrence: ErrorOccurrence) : GetCipherForEncryptionError
+    data class IvNotAllowed(override val errorOccurrence: ErrorOccurrence) : GetCipherForEncryptionError
     data class General(override val errorOccurrence: ErrorOccurrence) :
         GetCipherForDecryptionError,
         GetCipherForEncryptionError,
         GetOrCreateSecretKeyError
 
     companion object {
-        fun createGeneralError() = General(
+        fun createInvalidatedKeyError(throwable: Throwable? = null) = InvalidatedKey(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Keystore.invalidatedKeyError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createInvalidKeyError(throwable: Throwable? = null) = InvalidKey(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Keystore.invalidKeyError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createIvNotAllowedError() = IvNotAllowed(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Keystore.ivNotAllowedError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createGeneralError(throwable: Throwable? = null, details: String? = null) = General(
             errorOccurrence = ErrorOccurrence(
                 errorCode = ErrorCodes.Keystore.generalKeystoreError(),
                 logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+                details = details,
             )
         )
     }
@@ -35,23 +61,8 @@ internal fun GetOrCreateSecretKeyError.toGetCipherForDecryptionError(): GetCiphe
 }
 
 internal fun Throwable.toGetCipherForDecryptionError(): GetCipherForDecryptionError = when (this) {
-    is InvalidKeyException -> KeystoreError.InvalidatedKey(
-        ErrorOccurrence(
-            errorCode = ErrorCodes.Keystore.invalidatedKeyError(),
-            logLevel = LogLevel.DYNATRACE,
-            throwable = this,
-            details = "invalided key: ${this.message}",
-        )
-    )
-
-    else -> KeystoreError.General(
-        ErrorOccurrence(
-            errorCode = ErrorCodes.Keystore.generalKeystoreError(),
-            logLevel = LogLevel.DYNATRACE,
-            throwable = this,
-            details = this.message,
-        )
-    )
+    is InvalidKeyException -> KeystoreError.createInvalidatedKeyError(this)
+    else -> KeystoreError.createGeneralError(throwable = this)
 }
 
 internal fun GetOrCreateSecretKeyError.toGetCipherForEncryptionError(): GetCipherForEncryptionError = when (this) {
@@ -59,30 +70,9 @@ internal fun GetOrCreateSecretKeyError.toGetCipherForEncryptionError(): GetCiphe
 }
 
 internal fun Throwable.toGetCipherForEncryptionError(): GetCipherForEncryptionError = when (this) {
-    is InvalidKeyException -> KeystoreError.InvalidKey(
-        ErrorOccurrence(
-            errorCode = ErrorCodes.Keystore.invalidKeyError(),
-            logLevel = LogLevel.DYNATRACE,
-            throwable = this,
-            details = "invalid key: ${this.message}",
-        )
-    )
-
-    else -> KeystoreError.General(
-        ErrorOccurrence(
-            errorCode = ErrorCodes.Keystore.generalKeystoreError(),
-            logLevel = LogLevel.DYNATRACE,
-            throwable = this,
-            details = this.message,
-        )
-    )
+    is InvalidKeyException -> KeystoreError.createInvalidKeyError(this)
+    else -> KeystoreError.createGeneralError(throwable = this)
 }
 
-internal fun Throwable.toGetOrCreateSecretKeyError(): GetOrCreateSecretKeyError = KeystoreError.General(
-    ErrorOccurrence(
-        errorCode = ErrorCodes.Keystore.generalKeystoreError(),
-        logLevel = LogLevel.DYNATRACE,
-        throwable = this,
-        details = this.message,
-    )
-)
+internal fun Throwable.toGetOrCreateSecretKeyError(details: String): GetOrCreateSecretKeyError =
+    KeystoreError.createGeneralError(throwable = this, details = details)

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -23,7 +24,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.platform.composables.presentation.spaceBarKeyClickable
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletShapes
 import ch.admin.foitt.wallet.theme.WalletTexts
@@ -157,8 +157,10 @@ private fun MenuItem(
     onClick: () -> Unit,
 ) = ListItem(
     modifier = Modifier
-        .clickable(onClick = onClick)
-        .spaceBarKeyClickable(onClick),
+        .clickable(
+            role = Role.Button,
+            onClick = onClick
+        ),
     colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.surfaceContainerHighest),
     headlineContent = {
         WalletTexts.BodyLarge(

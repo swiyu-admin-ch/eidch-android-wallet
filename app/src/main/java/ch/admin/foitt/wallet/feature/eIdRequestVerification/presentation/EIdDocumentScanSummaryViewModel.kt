@@ -8,8 +8,9 @@ import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.SaveE
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.documentScanner.EIdDocumentScanSummaryUiState
 import ch.admin.foitt.wallet.platform.database.domain.model.EIdRequestFileCategory
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.AutoVerificationResponse
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentScanResult
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentSelection
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetStartAutoVerificationResult
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
@@ -35,7 +36,7 @@ class EIdDocumentScanSummaryViewModel @AssistedInject constructor(
     private val getDocumentScanResult: GetDocumentScanResult,
     private val getStartAutoVerificationResult: GetStartAutoVerificationResult,
     private val saveEIdRequestFiles: SaveEIdRequestFiles,
-    private val getDocumentType: GetDocumentType,
+    private val getDocumentSelection: GetDocumentSelection,
     setTopBarState: SetTopBarState,
     @Assisted private val caseId: String,
 ) : ScreenViewModel(setTopBarState) {
@@ -97,33 +98,31 @@ class EIdDocumentScanSummaryViewModel @AssistedInject constructor(
 
     private fun initScanResult() {
         val scanResult = getDocumentScanResult().value
+        val files = scanResult?.files?.value.orEmpty()
+        val documentType = getDocumentSelection().value.documentType
 
-        if (scanResult == null || scanResult.files?.value?.isEmpty() == true) {
-            _uiState.update { EIdDocumentScanSummaryUiState.Error }
-            return
-        }
+        val frontsideImage = files.firstOrNull { it.fileDescription == FIRST_PAGE }
+        val backsideImage = files.firstOrNull { it.fileDescription == SECOND_PAGE }
 
-        val frontsideImage = scanResult.files!!.value.firstOrNull {
-            it.fileDescription == FIRST_PAGE
-        }
+        val isValidScan = frontsideImage != null &&
+            (backsideImage != null || documentType == EIdUiDocumentType.PASSPORT)
 
-        val backsideImage = scanResult.files!!.value.firstOrNull {
-            it.fileDescription == SECOND_PAGE
-        }
-
-        if (frontsideImage == null || backsideImage == null) {
-            _uiState.update { EIdDocumentScanSummaryUiState.Error }
-            return
-        }
-
-        val documentType = getDocumentType().value
-
-        _uiState.update {
-            EIdDocumentScanSummaryUiState.Ready(
-                documentType = documentType,
-                frontsideImage = frontsideImage.fileData,
-                backsideImage = backsideImage.fileData,
-            )
+        when {
+            !isValidScan -> {
+                _uiState.update { EIdDocumentScanSummaryUiState.Error }
+            }
+            scanResult?.nfcSummary?.canSendToSid == false -> {
+                navManager.replaceCurrentWith(Destination.EIdNoChipDocumentScreen)
+            }
+            else -> {
+                _uiState.update {
+                    EIdDocumentScanSummaryUiState.Ready(
+                        documentType = documentType,
+                        frontsideImage = frontsideImage.fileData,
+                        backsideImage = backsideImage?.fileData,
+                    )
+                }
+            }
         }
     }
 

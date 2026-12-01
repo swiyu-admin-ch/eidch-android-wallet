@@ -9,7 +9,7 @@ sealed interface EIdDocumentScanSummaryUiState {
     data class Ready(
         val documentType: EIdUiDocumentType,
         val frontsideImage: ByteArray,
-        val backsideImage: ByteArray,
+        val backsideImage: ByteArray?,
     ) : EIdDocumentScanSummaryUiState
 
     object Error : EIdDocumentScanSummaryUiState

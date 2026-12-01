@@ -14,7 +14,7 @@ import com.github.michaelbull.result.Result
  *
  * @return SriError.MalformedIntegrity if the integrity parameter is malformed (e.g. "sha256+abc123" instead of "sha256-abc123").
  * @return SriError.UnsupportedAlgorithm if the integrity hash algorithm is not supported
- * @return SriError.ValidationFailed if the validation did not succeed
+ * @return SRIError.ValidationError if the validation did not succeed
  */
 interface SRIValidator {
     operator fun invoke(

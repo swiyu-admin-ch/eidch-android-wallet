@@ -115,52 +115,52 @@ class ValidateIdentityTrustStatementImplTest {
         val exception = IllegalStateException("jwt error")
         coEvery {
             mockValidateTrustStatementJwt(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt missing the type returns an error`() = runTest {
+    fun `A jwt missing the type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns null
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with invalid type returns an error`() = runTest {
+    fun `A jwt with invalid type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns "other type"
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt missing the subject returns an error`() = runTest {
+    fun `A jwt missing the subject returns a validation error`() = runTest {
         every { mockTrustStatement.subject } returns null
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with invalid subject returns an error`() = runTest {
+    fun `A jwt with invalid subject returns a validation error`() = runTest {
         every { mockTrustStatement.subject } returns "other subject"
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -170,12 +170,12 @@ class ValidateIdentityTrustStatementImplTest {
             mockValidateTrustStatementStatus(
                 trustStatement = mockTrustStatement,
             )
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -183,12 +183,12 @@ class ValidateIdentityTrustStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockIsTrustedDid(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -224,7 +224,7 @@ class ValidateIdentityTrustStatementImplTest {
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     private fun setupDefaultMocks() {

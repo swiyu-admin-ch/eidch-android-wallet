@@ -7,7 +7,6 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorCompliance
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceData
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceReasonDisplay
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 
 object ActorMetadataMocks {
     val actorComplianceState = ActorComplianceState.REPORTED
@@ -32,15 +31,14 @@ object ActorMetadataMocks {
                 locale = "de"
             )
         ),
-        image = listOf(
+        imageData = listOf(
             ActorField(
-                value = "test_image",
+                value = "test_image".toByteArray(),
                 locale = "de"
             )
         ),
         preferredLanguage = "test_de",
         trustStatus = TrustStatus.TRUSTED,
-        vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
         actorType = ActorType.ISSUER,
         actorComplianceState = ActorComplianceState.NOT_REPORTED,
         nonComplianceReason = null,

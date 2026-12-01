@@ -17,7 +17,7 @@ private object SwissProfile {
     val ALGORITHMS = setOf(JWEAlgorithm.ECDH_ES)
     val CURVES = setOf(Curve.P_256)
 
-    val ENCRYPTION_METHODS = setOf(EncryptionMethod.A256GCM, EncryptionMethod.A128GCM)
+    val ENCRYPTION_METHODS = setOf(EncryptionMethod.A256GCM)
 
     val COMPRESSION_ALGORITHMS = setOf(CompressionAlgorithm.DEF)
 }

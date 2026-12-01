@@ -66,7 +66,7 @@ class FetchPresentationRequestImplTest {
     fun `A failed presentationRequestRepository call return an error`(): Unit = runTest {
         coEvery {
             mockPresentationRequestRepository.fetchPresentationRequest(any())
-        } returns Err(PresentationRequestError.NetworkError)
+        } returns Err(PresentationRequestError.createNetworkError(Exception("network error")))
 
         useCase(testUrl).assertErrorType(PresentationRequestError.NetworkError::class)
     }
@@ -82,6 +82,6 @@ class FetchPresentationRequestImplTest {
     fun `An invalid jwt presentation request return an error`(wrongJwt: String): Unit = runTest {
         coEvery { mockPresentationRequestRepository.fetchPresentationRequest(any()) } returns Ok(wrongJwt)
 
-        useCase(testUrl).assertErrorType(PresentationRequestError.Unexpected::class)
+        useCase(testUrl).assertErrorType(PresentationRequestError.General::class)
     }
 }

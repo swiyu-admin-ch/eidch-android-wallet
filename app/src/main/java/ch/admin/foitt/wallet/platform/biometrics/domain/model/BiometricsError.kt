@@ -23,13 +23,6 @@ interface BiometricsError : AppError {
         ResetBiometricsError
 
     companion object {
-        fun createInvalidatedKeyError() = InvalidatedKey(
-            errorOccurrence = ErrorOccurrence(
-                errorCode = ErrorCodes.Biometrics.invalidatedKeyError(),
-                logLevel = LogLevel.DYNATRACE,
-            )
-        )
-
         fun createGeneralError() = General(
             errorOccurrence = ErrorOccurrence(
                 errorCode = ErrorCodes.Biometrics.generalError(),
@@ -49,14 +42,16 @@ fun ResetBiometricsError.toInitializeCipherWithBiometricsError() = when (this) {
 }
 
 fun GetCipherForEncryptionError.toInitializeCipherWithBiometricsError() = when (this) {
-    is KeystoreError.InvalidKey -> mapTo(BiometricsError::General)
+    is KeystoreError.InvalidKey,
+    is KeystoreError.IvNotAllowed,
     is KeystoreError.General -> mapTo(BiometricsError::General)
 }
 
 fun BiometricAuthenticationError.toInitializeCipherWithBiometricsError(): InitializeCipherWithBiometricsError = when (this) {
     is BiometricAuthenticationError.PromptCancelled -> mapTo(BiometricsError::Cancelled)
     is BiometricAuthenticationError.PromptLocked -> mapTo(BiometricsError::Locked)
-    is BiometricAuthenticationError.PromptFailure -> mapTo(BiometricsError::General)
+    is BiometricAuthenticationError.PromptFailure,
+    is BiometricAuthenticationError.BiometricsUnavailable,
     is BiometricAuthenticationError.General -> mapTo(BiometricsError::General)
 }
 

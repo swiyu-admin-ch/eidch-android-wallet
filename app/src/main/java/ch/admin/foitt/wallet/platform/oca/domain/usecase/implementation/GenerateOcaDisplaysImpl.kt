@@ -5,16 +5,15 @@ import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointer
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.allIndices
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.resolveWildCards
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.toPointerString
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyClaimDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.GeneratedElement
-import ch.admin.foitt.wallet.platform.credential.domain.model.toAnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.ClusterDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
 import ch.admin.foitt.wallet.platform.oca.domain.model.AttributeType
 import ch.admin.foitt.wallet.platform.oca.domain.model.GenerateOcaDisplaysError
 import ch.admin.foitt.wallet.platform.oca.domain.model.GetRootCaptureBaseError
-import ch.admin.foitt.wallet.platform.oca.domain.model.MetaDisplays
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaClaimData
 import ch.admin.foitt.wallet.platform.oca.domain.model.getReferenceValue
@@ -45,7 +44,7 @@ class GenerateOcaDisplaysImpl @Inject constructor(
         jsonObject: JsonObject?,
         credentialFormat: String,
         ocaBundle: OcaBundle,
-    ): Result<MetaDisplays, GenerateOcaDisplaysError> = coroutineBinding {
+    ): Result<List<Cluster>, GenerateOcaDisplaysError> = coroutineBinding {
         val clusters = jsonObject?.let {
             val credentialClaims = getClaimsPathPointers(jsonObject)
             generateClusters(
@@ -54,10 +53,8 @@ class GenerateOcaDisplaysImpl @Inject constructor(
                 ocaBundle = ocaBundle,
             ).bind()
         } ?: emptyList()
-        MetaDisplays(
-            credentialDisplays = generateCredentialDisplays(ocaBundle),
-            clusters = clusters,
-        )
+
+        clusters
     }
 
     private suspend fun generateClusters(
@@ -95,7 +92,11 @@ class GenerateOcaDisplaysImpl @Inject constructor(
         val childClusters = mutableListOf<Cluster>()
         val ocaClaims = ocaBundle.getAttributes(captureBaseDigest)
         for (ocaClaim in ocaClaims) {
-            val ocaPath = ocaClaim.dataSources[credentialFormat]?.resolveWildCards(path.allIndices)
+            val ocaPath = getClaimsPathPointer(
+                credentialFormat = credentialFormat,
+                ocaClaimData = ocaClaim
+            )?.resolveWildCards(path.allIndices)
+
             if (ocaPath != null) {
                 val element = generateElement(
                     attributeType = ocaClaim.attributeType,
@@ -132,6 +133,21 @@ class GenerateOcaDisplaysImpl @Inject constructor(
             isSensitive = ocaClaimData?.isSensitive ?: false,
         )
         GeneratedElement.Cluster(cluster)
+    }
+
+    private fun getClaimsPathPointer(
+        credentialFormat: String,
+        ocaClaimData: OcaClaimData,
+    ): ClaimsPathPointer? = when (credentialFormat) {
+        CredentialFormat.VC_SD_JWT.format -> {
+            ocaClaimData.dataSources[credentialFormat] ?: ocaClaimData.dataSources[CredentialFormat.DC_SD_JWT.format]
+        }
+
+        CredentialFormat.DC_SD_JWT.format -> {
+            ocaClaimData.dataSources[credentialFormat] ?: ocaClaimData.dataSources[CredentialFormat.VC_SD_JWT.format]
+        }
+
+        else -> null
     }
 
     private suspend fun generateElement(
@@ -296,11 +312,6 @@ class GenerateOcaDisplaysImpl @Inject constructor(
             null
         }
     }
-
-    private fun generateCredentialDisplays(ocaBundle: OcaBundle) =
-        ocaBundle.ocaCredentialData.map { credentialData ->
-            credentialData.toAnyCredentialDisplay()
-        }
 
     private val ClaimsPathPointer.lastIndex: Int?
         get() {

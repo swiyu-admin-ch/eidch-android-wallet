@@ -26,6 +26,7 @@ fun GenericErrorScreen(
         subtitle = viewModel.subtitle,
         errorText = viewModel.errorText,
         errorDescription = viewModel.errorDescription,
+        errorCode = viewModel.errorCode,
         onBack = viewModel::onClick,
     )
 }
@@ -37,6 +38,7 @@ private fun GenericErrorScreenContent(
     subtitle: Int,
     errorText: String?,
     errorDescription: Any?,
+    errorCode: String?,
     onBack: () -> Unit,
 ) {
     WalletLayouts.ScrollableColumnWithPicture(
@@ -84,6 +86,11 @@ private fun GenericErrorScreenContent(
                 text = it,
             )
         }
+        errorCode?.let {
+            WalletTexts.BodyLarge(
+                text = it
+            )
+        }
     }
 }
 
@@ -97,6 +104,7 @@ private fun GenericErrorScreenPreview() {
             subtitle = R.string.presentation_error_message,
             errorText = "invalid_request",
             errorDescription = R.string.tk_credentialOffer_error_invalidRequest_description,
+            errorCode = "XY-123-1234",
             onBack = {},
         )
     }

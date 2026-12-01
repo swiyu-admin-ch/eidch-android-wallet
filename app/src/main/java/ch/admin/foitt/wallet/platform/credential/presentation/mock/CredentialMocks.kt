@@ -25,7 +25,6 @@ object CredentialMocks {
             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             borderColor = MaterialTheme.colorScheme.primaryContainer,
-            isCredentialFromBetaIssuer = false,
             progressionState = VerifiableProgressionState.ACCEPTED,
         )
 
@@ -39,7 +38,6 @@ object CredentialMocks {
             backgroundColor = Color(0xFF335588),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             borderColor = Color(0xFF335588),
-            isCredentialFromBetaIssuer = false,
             progressionState = VerifiableProgressionState.ACCEPTED,
         )
 
@@ -53,15 +51,10 @@ object CredentialMocks {
             backgroundColor = Color(0xFF996644),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             borderColor = Color(0xFFBB9977),
-            isCredentialFromBetaIssuer = false,
             progressionState = VerifiableProgressionState.ACCEPTED,
         )
 
-    private val cardState04 @Composable get() = cardState01.copy(isCredentialFromBetaIssuer = true)
-    private val cardState05 @Composable get() = cardState02.copy(isCredentialFromBetaIssuer = true)
-    private val cardState06 @Composable get() = cardState03.copy(isCredentialFromBetaIssuer = true)
-
-    private val cardState07
+    private val cardState04
         @Composable get() = CredentialCardState(
             credentialId = 0L,
             title = "Credential name",
@@ -71,10 +64,9 @@ object CredentialMocks {
             backgroundColor = CredentialCardState.defaultCardColor,
             contentColor = Color.Black,
             borderColor = CredentialCardState.defaultCardColor,
-            isCredentialFromBetaIssuer = true,
             progressionState = VerifiableProgressionState.ACCEPTED,
         )
-    private val cardState08
+    private val cardState05
         @Composable get() = CredentialCardState(
             credentialId = 0L,
             title = "Deferred Credential",
@@ -84,11 +76,10 @@ object CredentialMocks {
             backgroundColor = Color(0xFFEE9922),
             contentColor = Color.DarkGray,
             borderColor = Color(0xFFBB9977),
-            isCredentialFromBetaIssuer = false,
             deferredStatus = DeferredProgressionState.IN_PROGRESS,
         )
 
-    private val cardState09
+    private val cardState06
         @Composable get() = CredentialCardState(
             credentialId = 0L,
             title = "Unnaccepted Credential",
@@ -98,12 +89,11 @@ object CredentialMocks {
             backgroundColor = Color(0xFFEE9922),
             contentColor = Color.DarkGray,
             borderColor = Color(0xFFBB9977),
-            isCredentialFromBetaIssuer = false,
             deferredStatus = null,
             progressionState = VerifiableProgressionState.UNACCEPTED,
         )
 
-    private val cardState10
+    private val cardState07
         @Composable get() = CredentialCardState(
             credentialId = 0L,
             title = "Deferred Credential Rejected",
@@ -113,7 +103,6 @@ object CredentialMocks {
             backgroundColor = Color(0xFFEE9922),
             contentColor = Color.DarkGray,
             borderColor = Color(0xFFBB9977),
-            isCredentialFromBetaIssuer = false,
             deferredStatus = DeferredProgressionState.INVALID,
         )
 
@@ -126,12 +115,10 @@ object CredentialMocks {
             ComposableWrapper { cardState05 },
             ComposableWrapper { cardState06 },
             ComposableWrapper { cardState07 },
-            ComposableWrapper { cardState08 },
-            ComposableWrapper { cardState09 },
-            ComposableWrapper { cardState10 },
         )
     }
 
+    /** Three levels deep: covers every cluster headline style plus a cluster without a label. */
     val clusterList by lazy {
         listOf(
             CredentialClaimCluster(
@@ -145,7 +132,7 @@ object CredentialMocks {
                     CredentialClaimText(id = 3, localizedLabel = "Date of birth", order = 3, value = "01.01.1970", isSensitive = false),
                     CredentialClaimCluster(
                         id = 2,
-                        order = 2,
+                        order = 4,
                         localizedLabel = "Address",
                         parentId = 1,
                         items = mutableListOf(
@@ -154,20 +141,42 @@ object CredentialMocks {
                                 localizedLabel = "Street",
                                 order = 1,
                                 value = "1 Ipsum Avenue",
-                                isSensitive = true
+                                isSensitive = true,
                             ),
                             CredentialClaimText(id = 5, localizedLabel = "City", order = 2, value = "3000 Loremburg", isSensitive = false),
+                            CredentialClaimCluster(
+                                id = 3,
+                                order = 3,
+                                localizedLabel = "Coordinates",
+                                parentId = 2,
+                                items = mutableListOf(
+                                    CredentialClaimText(
+                                        id = 6,
+                                        localizedLabel = "Latitude",
+                                        order = 1,
+                                        value = "46.94809",
+                                        isSensitive = false,
+                                    ),
+                                    CredentialClaimText(
+                                        id = 7,
+                                        localizedLabel = "Longitude",
+                                        order = 2,
+                                        value = "7.44744",
+                                        isSensitive = false,
+                                    ),
+                                )
+                            ),
                         )
                     )
                 )
             ),
             CredentialClaimCluster(
-                id = 2,
+                id = 4,
                 order = 2,
                 localizedLabel = "",
                 parentId = null,
                 items = mutableListOf(
-                    CredentialClaimText(id = 6, localizedLabel = "AHV", order = 1, value = "756.9217.0769.85", isSensitive = false),
+                    CredentialClaimText(id = 8, localizedLabel = "AHV", order = 1, value = "756.9217.0769.85", isSensitive = false),
                 )
             )
         )

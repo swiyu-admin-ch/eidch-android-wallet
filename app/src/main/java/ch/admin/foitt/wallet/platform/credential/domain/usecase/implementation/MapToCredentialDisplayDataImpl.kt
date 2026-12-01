@@ -4,7 +4,7 @@ import android.content.Context
 import ch.admin.foitt.openid4vc.domain.model.anycredential.toBusinessExpiryInstant
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwt
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.MapToCredentialDisplayDataError
@@ -12,11 +12,11 @@ import ch.admin.foitt.wallet.platform.credential.domain.model.getDisplayStatus
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.MapToCredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.ResolveClaimTemplate
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimWithDisplays
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedAndThemedDisplay
 import ch.admin.foitt.wallet.platform.theme.domain.model.Theme
+import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import com.github.michaelbull.result.Result
@@ -29,42 +29,45 @@ class MapToCredentialDisplayDataImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val getLocalizedAndThemedDisplay: GetLocalizedAndThemedDisplay,
     private val resolveClaimTemplate: ResolveClaimTemplate,
-    private val getActorEnvironment: GetActorEnvironment,
+    private val getImageDataFromUri: GetImageDataFromUri,
 ) : MapToCredentialDisplayData {
     override suspend fun invoke(
         verifiableCredential: VerifiableCredentialEntity,
-        credentialDisplays: List<CredentialDisplay>,
+        credentialDisplays: List<AnyCredentialDisplay>,
         claims: List<CredentialClaimWithDisplays>,
         credentialFormat: CredentialFormat,
         status: CredentialStatus,
     ): Result<CredentialDisplayData, MapToCredentialDisplayDataError> = coroutineBinding {
         val credentialDisplay = getDisplay(credentialDisplays).bind()
 
-        val resolvedDisplay = credentialDisplay.entity.description?.let {
+        val resolvedDisplay = credentialDisplay.description?.let {
             val description = resolveClaimTemplate(template = it, claims = claims)
-            credentialDisplay.copy(entity = credentialDisplay.entity.copy(description = description))
+            credentialDisplay.copy(description = description)
         } ?: credentialDisplay
+
+        val logoData = getImageDataFromUri(resolvedDisplay.logo)
 
         CredentialDisplayData(
             credentialId = verifiableCredential.credentialId,
             status = verifiableCredential.getDisplayStatus(status, determineBusinessExpiryInstant(credentialFormat, claims)),
             credentialDisplay = resolvedDisplay,
+            logoData = logoData,
             progressionState = verifiableCredential.progressionState,
-            actorEnvironment = getActorEnvironment(verifiableCredential.issuer),
             createdAt = verifiableCredential.createdAt,
         )
     }
 
-    private fun getDisplay(displays: List<CredentialDisplay>): Result<CredentialDisplay, MapToCredentialDisplayDataError> {
+    private fun getDisplay(displays: List<AnyCredentialDisplay>): Result<AnyCredentialDisplay, MapToCredentialDisplayDataError> {
         val currentTheme = when {
             context.resources.configuration.isNightModeActive -> Theme.DARK
             else -> Theme.LIGHT
         }
+
         return getLocalizedAndThemedDisplay(
             credentialDisplays = displays,
             preferredTheme = currentTheme,
         )?.let { Ok(it) }
-            ?: Err(CredentialError.Unexpected(IllegalStateException("No localized display found")))
+            ?: Err(CredentialError.createGeneralError(throwable = IllegalStateException("No localized display found")))
     }
 
     private fun determineBusinessExpiryInstant(credentialFormat: CredentialFormat, claims: List<CredentialClaimWithDisplays>): Instant? {

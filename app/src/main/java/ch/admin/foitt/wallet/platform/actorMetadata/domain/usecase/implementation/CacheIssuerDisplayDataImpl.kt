@@ -6,13 +6,11 @@ import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.CacheIssuerDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.InitializeActorForScope
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.navigation.domain.model.ComponentScope
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceData
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceReasonDisplay
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import javax.inject.Inject
 
 internal class CacheIssuerDisplayDataImpl @Inject constructor(
@@ -26,17 +24,14 @@ internal class CacheIssuerDisplayDataImpl @Inject constructor(
         val trustStatus = getTrustStatus(trustCheckResult)
 
         val issuerTrustNameDisplay: List<ActorField<String>> = issuerDisplays.toIssuerName()
-        val issuerTrustLogoDisplay: List<ActorField<String>> = issuerDisplays.toIssuerLogo()
         val issuerTrustLogoImageData: List<ActorField<ByteArray>> = issuerDisplays.toIssuerLogoImageData()
 
         val reasonDisplay: List<ActorField<String>>? = nonComplianceData.reasonDisplays?.toNonComplianceReason()
 
         val offerIssuerDisplay = ActorDisplayData(
             name = issuerTrustNameDisplay,
-            image = issuerTrustLogoDisplay,
             imageData = issuerTrustLogoImageData,
             trustStatus = trustStatus,
-            vcSchemaTrustStatus = trustCheckResult?.vcSchemaTrustStatus ?: VcSchemaTrustStatus.UNPROTECTED,
             preferredLanguage = null,
             actorType = ActorType.ISSUER,
             actorComplianceState = nonComplianceData.state,
@@ -58,17 +53,8 @@ internal class CacheIssuerDisplayDataImpl @Inject constructor(
     private fun List<AnyIssuerDisplay>.toIssuerName(): List<ActorField<String>> = map { entry ->
         ActorField(
             value = entry.name,
-            locale = entry.locale ?: DisplayLanguage.UNKNOWN,
+            locale = entry.locale,
         )
-    }
-
-    private fun List<AnyIssuerDisplay>.toIssuerLogo(): List<ActorField<String>> = mapNotNull { entry ->
-        entry.logo?.let {
-            ActorField(
-                value = entry.logo,
-                locale = entry.locale ?: DisplayLanguage.UNKNOWN,
-            )
-        }
     }
 
     private fun List<NonComplianceReasonDisplay>.toNonComplianceReason(): List<ActorField<String>> = map { entry ->
@@ -79,10 +65,10 @@ internal class CacheIssuerDisplayDataImpl @Inject constructor(
     }
 
     private fun List<AnyIssuerDisplay>.toIssuerLogoImageData(): List<ActorField<ByteArray>> = mapNotNull { entry ->
-        entry.logoImageData?.let {
+        entry.image?.let {
             ActorField(
                 value = it,
-                locale = entry.locale ?: DisplayLanguage.UNKNOWN,
+                locale = entry.locale,
             )
         }
     }

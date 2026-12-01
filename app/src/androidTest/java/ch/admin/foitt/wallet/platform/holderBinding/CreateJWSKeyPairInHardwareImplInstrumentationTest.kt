@@ -140,7 +140,7 @@ class CreateJWSKeyPairInHardwareImplInstrumentationTest : RealDeviceTest() {
             provider = provider,
             keyStorageSecurityLevels = listOf(KeyStorageSecurityLevel.HIGH),
             attestationChallenge = null,
-        ).assertErrorType(KeyPairError.Unexpected::class)
+        ).assertErrorType(KeyPairError.General::class)
     }
 
     @Test
@@ -168,7 +168,7 @@ class CreateJWSKeyPairInHardwareImplInstrumentationTest : RealDeviceTest() {
         val exception = IllegalStateException()
         coEvery {
             createKeyGenSpec(any(), any(), any(), any())
-        } returns Err(KeyPairError.Unexpected(exception))
+        } returns Err(KeyPairError.createGeneralError(exception))
 
         useCase(
             keyAlias = UUID.randomUUID().toString(),
@@ -176,7 +176,7 @@ class CreateJWSKeyPairInHardwareImplInstrumentationTest : RealDeviceTest() {
             provider = "AndroidKeyStore",
             keyStorageSecurityLevels = listOf(KeyStorageSecurityLevel.HIGH),
             attestationChallenge = null,
-        ).assertErrorType(KeyPairError.Unexpected::class)
+        ).assertErrorType(KeyPairError.General::class)
     }
 
     private fun createMockKeyPair(

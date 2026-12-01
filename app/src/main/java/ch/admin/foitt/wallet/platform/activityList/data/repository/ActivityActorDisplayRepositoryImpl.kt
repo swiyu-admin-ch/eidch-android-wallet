@@ -1,7 +1,7 @@
 package ch.admin.foitt.wallet.platform.activityList.data.repository
 
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityActorDisplayRepositoryError
-import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityListError
+import ch.admin.foitt.wallet.platform.activityList.domain.model.toActivityActorDisplayRepositoryError
 import ch.admin.foitt.wallet.platform.activityList.domain.repository.ActivityActorDisplayRepository
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityActorDisplayEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DaoProvider
@@ -13,7 +13,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class ActivityActorDisplayRepositoryImpl @Inject constructor(
@@ -26,10 +25,7 @@ class ActivityActorDisplayRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().insert(activityActorDisplay)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when inserting activity actor display entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toActivityActorDisplayRepositoryError)
 
     override suspend fun getById(
         activityActorDisplayId: Long
@@ -37,10 +33,7 @@ class ActivityActorDisplayRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().getById(activityActorDisplayId)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when getting activity actor display entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toActivityActorDisplayRepositoryError)
 
     private suspend fun dao(): ActivityActorDisplayEntityDao = suspendUntilNonNull { daoFlow.value }
     private val daoFlow = daoProvider.activityActorDisplayEntityDao

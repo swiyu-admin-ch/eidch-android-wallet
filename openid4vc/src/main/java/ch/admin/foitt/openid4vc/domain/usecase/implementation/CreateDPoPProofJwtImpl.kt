@@ -1,11 +1,11 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.DigestAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CreateDPoPProofJwtError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toCreateDPoPProofJwtError
+import ch.admin.foitt.openid4vc.domain.model.jwk.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.toCurve
 import ch.admin.foitt.openid4vc.domain.model.toJWSAlgorithm
@@ -75,7 +75,7 @@ internal class CreateDPoPProofJwtImpl @Inject constructor(
                 sign(ECDSASigner(keyPair.keyPair.private, keyPair.algorithm.toCurve()))
             }.serialize()
         }.mapError { throwable ->
-            CredentialOfferError.Unexpected(throwable)
+            CredentialOfferError.createGeneralError(throwable)
         }.bind()
     }
 

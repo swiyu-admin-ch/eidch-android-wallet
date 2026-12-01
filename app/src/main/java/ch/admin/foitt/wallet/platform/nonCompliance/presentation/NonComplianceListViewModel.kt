@@ -13,6 +13,7 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarBackground
 import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
 import ch.admin.foitt.wallet.platform.utils.openLink
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -45,7 +46,17 @@ class NonComplianceListViewModel @AssistedInject constructor(
     val reasons: List<NonComplianceReportReason> = when (reportingData.activityType) {
         ActivityType.ISSUANCE -> NonComplianceIssuerReportReason.entries
         ActivityType.PRESENTATION_ACCEPTED,
-        ActivityType.PRESENTATION_DECLINED -> NonComplianceVerifierReportReason.entries
+        ActivityType.PRESENTATION_DECLINED -> {
+            val allVerifierReasons =
+                NonComplianceVerifierReportReason.entries
+            if (reportingData.trustStatus == TrustStatus.TRUSTED) {
+                allVerifierReasons.filter {
+                    it != NonComplianceVerifierReportReason.VERIFICATION_NOT_REGISTERED
+                }
+            } else {
+                allVerifierReasons
+            }
+        }
     }
 
     fun onBack() {
@@ -62,8 +73,8 @@ class NonComplianceListViewModel @AssistedInject constructor(
             NonComplianceVerifierReportReason.VERIFICATION_NOT_REGISTERED ->
                 R.string.nonCompliance_reportType_verificationNotRegistered_title
             NonComplianceVerifierReportReason.FALSE_IDENTITY_VERIFIER -> R.string.nonCompliance_reportType_falseIdentity_title
-            NonComplianceVerifierReportReason.OTHER,
-            NonComplianceIssuerReportReason.OTHER -> R.string.nonCompliance_reportType_other_title
+            NonComplianceVerifierReportReason.OTHER_VERIFICATION,
+            NonComplianceIssuerReportReason.OTHER_ISSUANCE -> R.string.nonCompliance_reportType_other_title
         }
 
         navManager.navigateTo(

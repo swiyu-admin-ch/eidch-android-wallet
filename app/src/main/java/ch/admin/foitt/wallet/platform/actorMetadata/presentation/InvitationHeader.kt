@@ -2,7 +2,6 @@ package ch.admin.foitt.wallet.platform.actorMetadata.presentation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,13 +36,11 @@ import ch.admin.foitt.wallet.platform.composables.Callouts
 import ch.admin.foitt.wallet.platform.preview.WalletComponentPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toIcon
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InvitationHeader(
     actorUiState: ActorUiState,
@@ -111,7 +108,6 @@ private data class InvitationHeaderPreviewParam(
     val actorName: String?,
     val actorLogo: Int,
     val trustStatus: TrustStatus,
-    val vcSchemaTrustStatus: VcSchemaTrustStatus,
     val actorComplianceState: ActorComplianceState,
 )
 
@@ -121,43 +117,31 @@ private class InvitationHeaderPreviewParams : PreviewParameterProvider<Invitatio
             actorName = "Issuer Name",
             actorLogo = R.drawable.wallet_ic_eid,
             trustStatus = TrustStatus.TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             actorComplianceState = ActorComplianceState.REPORTED,
         ),
         InvitationHeaderPreviewParam(
             actorName = "Issuer Name",
             actorLogo = R.drawable.wallet_ic_eid,
             trustStatus = TrustStatus.TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
             actorComplianceState = ActorComplianceState.NOT_REPORTED,
         ),
         InvitationHeaderPreviewParam(
             actorName = "Issuer with a veeeeryyyyy loooonnnnnng name",
             actorLogo = R.drawable.ic_launcher_background,
             trustStatus = TrustStatus.TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorComplianceState = ActorComplianceState.NOT_REPORTED,
         ),
         InvitationHeaderPreviewParam(
             actorName = "Issuer Name not trusted",
             actorLogo = R.drawable.wallet_ic_actor_default,
             trustStatus = TrustStatus.NOT_TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorComplianceState = ActorComplianceState.NOT_REPORTED,
         ),
         InvitationHeaderPreviewParam(
             actorName = "Issuer Name trust unknown",
             actorLogo = R.drawable.wallet_ic_dotted_cross,
             trustStatus = TrustStatus.UNKNOWN,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorComplianceState = ActorComplianceState.NOT_REPORTED,
-        ),
-        InvitationHeaderPreviewParam(
-            actorName = null,
-            actorLogo = R.drawable.wallet_ic_dotted_cross,
-            trustStatus = TrustStatus.UNKNOWN,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
-            actorComplianceState = ActorComplianceState.UNKNOWN,
         ),
     )
 }
@@ -173,7 +157,6 @@ private fun InvitationHeaderPreview(
                 name = previewParams.actorName,
                 painter = painterResource(previewParams.actorLogo),
                 trustStatus = previewParams.trustStatus,
-                vcSchemaTrustStatus = previewParams.vcSchemaTrustStatus,
                 actorType = ActorType.ISSUER,
                 actorComplianceState = previewParams.actorComplianceState,
                 nonComplianceReason = null,

@@ -2,9 +2,6 @@ package ch.admin.foitt.wallet.platform.invitation.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOffer
 import ch.admin.foitt.openid4vc.domain.model.proximity.ProximityPresentationRequest
-import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialResult
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchAndSaveCredential
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.PresentationRequestWithRaw
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.ProcessPresentationRequestError
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.ProximityEngagementError
@@ -32,7 +29,6 @@ import javax.inject.Inject
 
 internal class ProcessInvitationImpl @Inject constructor(
     private val validateInvitation: ValidateInvitation,
-    private val fetchAndSaveCredential: FetchAndSaveCredential,
     private val processPresentationRequest: ProcessPresentationRequest,
     private val proximityEngagement: ProximityEngagement,
 ) : ProcessInvitation {
@@ -48,7 +44,7 @@ internal class ProcessInvitationImpl @Inject constructor(
                     is CredentialOffer -> processCredentialOffer(credentialOffer = invitation)
                     is PresentationRequestWithRaw -> processPresentation(invitation)
                     is ProximityPresentationRequest -> processProximityEngagement(invitation)
-                    else -> Err(InvitationError.Unexpected)
+                    else -> Err(InvitationError.createGeneralError())
                 }
             }
 
@@ -59,7 +55,7 @@ internal class ProcessInvitationImpl @Inject constructor(
             result.map { event ->
                 when (event) {
                     is ProximityEngagementEvent.QrCode -> {
-                        Err(InvitationError.Unexpected)
+                        Err(InvitationError.createGeneralError())
                     }
                     is ProximityEngagementEvent.Request -> {
                         Ok(event.processPresentationRequestResult.toProcessInvitationResult())
@@ -76,12 +72,6 @@ internal class ProcessInvitationImpl @Inject constructor(
                 processPresentationResult.toProcessInvitationResult()
             }.mapError(ProcessPresentationRequestError::toProcessInvitationError)
 
-    private suspend fun processCredentialOffer(credentialOffer: CredentialOffer): Result<ProcessInvitationResult, ProcessInvitationError> =
-        fetchAndSaveCredential(credentialOffer)
-            .map { fetchResult ->
-                when (fetchResult) {
-                    is FetchCredentialResult.Credential -> ProcessInvitationResult.CredentialOffer(fetchResult.credentialId)
-                    is FetchCredentialResult.DeferredCredential -> ProcessInvitationResult.DeferredCredential(fetchResult.credentialId)
-                }
-            }.mapError(FetchCredentialError::toProcessInvitationError)
+    private fun processCredentialOffer(credentialOffer: CredentialOffer): Result<ProcessInvitationResult, ProcessInvitationError> =
+        Ok(ProcessInvitationResult.CredentialOfferReceived(credentialOffer))
 }

@@ -1,5 +1,9 @@
 package ch.admin.foitt.wallet.platform.utils
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
@@ -60,13 +64,23 @@ class SafeJson @Inject constructor(
     }
 }
 
-interface JsonError {
-    data class Unexpected(val throwable: Throwable) : JsonParsingError
+interface JsonError : AppError {
+    data class General(override val errorOccurrence: ErrorOccurrence) : JsonParsingError
+
+    companion object {
+        fun createGeneralError(throwable: Throwable) = General(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Json.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+    }
 }
 
-sealed interface JsonParsingError
+sealed interface JsonParsingError : JsonError
 
 fun Throwable.toJsonError(message: String): JsonParsingError {
     Timber.e(t = this, message = message)
-    return JsonError.Unexpected(this)
+    return JsonError.createGeneralError(this)
 }

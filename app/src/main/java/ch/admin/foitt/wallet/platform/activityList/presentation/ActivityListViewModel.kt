@@ -1,6 +1,9 @@
 package ch.admin.foitt.wallet.platform.activityList.presentation
 
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ErrorCode
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.activityList.domain.usecase.GetActivitiesWithDisplaysFlow
 import ch.admin.foitt.wallet.platform.activityList.presentation.model.toActivityUiState
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel(assistedFactory = ActivityListViewModel.Factory::class)
 class ActivityListViewModel @AssistedInject constructor(
@@ -47,21 +51,21 @@ class ActivityListViewModel @AssistedInject constructor(
     private val _isLoading = MutableStateFlow(true)
     val isLoading = _isLoading.asStateFlow()
 
-    val activities = getActivitiesWithDisplaysFlow(credentialId)
-        .map { result ->
-            result.mapBoth(
-                success = { activitiesWithDisplays ->
-                    _isLoading.value = false
-                    activitiesWithDisplays.map { activityDisplayData ->
-                        activityDisplayData.toActivityUiState()
-                    }
-                },
-                failure = {
-                    navigateToErrorScreen()
-                    emptyList()
+    val activities = getActivitiesWithDisplaysFlow(credentialId).map { result ->
+        result.mapBoth(
+            success = { activitiesWithDisplays ->
+                _isLoading.value = false
+                activitiesWithDisplays.map { activityDisplayData ->
+                    activityDisplayData.toActivityUiState()
                 }
-            )
-        }.toStateFlow(emptyList())
+            },
+            failure = { error ->
+                error.log(ViewmodelPrefixes.ACTIVITY_LIST)
+                navigateToErrorScreen(error.errorOccurrence.errorCode)
+                emptyList()
+            }
+        )
+    }.toStateFlow(emptyList())
 
     private val _isSnackbarVisible = MutableStateFlow(false)
     val isSnackbarVisible = _isSnackbarVisible.asStateFlow()
@@ -73,9 +77,10 @@ class ActivityListViewModel @AssistedInject constructor(
                     ActivityEvent.NONE -> _isSnackbarVisible.value = false
                     ActivityEvent.DELETED -> {
                         _isSnackbarVisible.value = true
-                        delay(5000L)
+                        delay(5000L.milliseconds)
                         activityEventRepository.resetEvent()
                     }
+
                     ActivityEvent.DELETED_ALL -> {} // not used on this screen
                 }
             }
@@ -97,7 +102,7 @@ class ActivityListViewModel @AssistedInject constructor(
         )
     }
 
-    private fun navigateToErrorScreen() {
-        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic()))
+    private fun navigateToErrorScreen(errorCode: ErrorCode) {
+        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic(errorCode.value)))
     }
 }

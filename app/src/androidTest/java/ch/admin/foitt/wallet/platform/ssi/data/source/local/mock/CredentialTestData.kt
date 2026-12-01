@@ -9,14 +9,9 @@ import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimClusterDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimClusterEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialKeyBindingEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredProgressionState
-import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
 import java.net.URL
 
@@ -155,43 +150,5 @@ object CredentialTestData {
         name = NAME3,
         locale = "xx_XX",
         value = DISPLAY_VALUE
-    )
-
-    val credentialDisplay1 = CredentialDisplay(
-        entity = CredentialDisplayEntity(
-            id = 1,
-            credentialId = credential1.id,
-            locale = "xx_XX",
-            name = CORRECT
-        ),
-        logo = null
-    )
-    val credentialDisplay2 = CredentialDisplay(
-        entity = CredentialDisplayEntity(
-            id = 2,
-            credentialId = credential2.id,
-            locale = DisplayLanguage.FALLBACK,
-            name = FALLBACK
-        ),
-        logo = null
-    )
-
-    val credentialIssuerDisplay1 = CredentialIssuerDisplay(
-        entity = CredentialIssuerDisplayEntity(
-            id = 1,
-            credentialId = credential1.id,
-            name = NAME1,
-            locale = "xx"
-        ),
-        image = null
-    )
-    val credentialIssuerDisplay2 = CredentialIssuerDisplay(
-        entity = CredentialIssuerDisplayEntity(
-            id = 2,
-            credentialId = credential2.id,
-            name = NAME2,
-            locale = "xx_XX"
-        ),
-        image = null
     )
 }

@@ -7,7 +7,7 @@ import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryCodeOverlay
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryCodeOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryOverlay
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryOverlay1x0
-import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x0
+import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x1
 
 object OverlayMocks {
 
@@ -21,7 +21,7 @@ object OverlayMocks {
             ),
         ),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = "invalidReference",
                 language = "en",
                 attributeLabels = mapOf(
@@ -41,7 +41,7 @@ object OverlayMocks {
             ),
         ),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = "validDigest",
                 language = "en",
                 attributeLabels = mapOf(

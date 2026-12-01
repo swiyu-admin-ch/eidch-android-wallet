@@ -261,10 +261,17 @@ private fun SegmentButton(
                     .size(Sizes.s04),
             )
             Spacer(modifier = Modifier.width(Sizes.s02))
-            WalletTexts.BodyLargeEmphasized(
-                text = text,
-                color = Color.Unspecified
-            )
+            if (isSelected) {
+                WalletTexts.BodyLargeBold(
+                    text = text,
+                    color = Color.Unspecified
+                )
+            } else {
+                WalletTexts.BodyLargeEmphasized(
+                    text = text,
+                    color = Color.Unspecified
+                )
+            }
         }
     }
 }

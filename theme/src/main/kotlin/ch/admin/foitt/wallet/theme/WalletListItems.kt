@@ -71,4 +71,13 @@ object WalletListItems {
             .background(WalletTheme.colorScheme.listItemBackground)
             .padding(start = Sizes.s04 + Sizes.credentialVerySmallWidth + Sizes.s04)
     )
+
+    @Composable
+    fun InsetDivider(start: Dp) = HorizontalDivider(
+        modifier = Modifier
+            .background(WalletTheme.colorScheme.listItemBackground)
+            .padding(start = start),
+        thickness = Sizes.line01,
+        color = WalletTheme.colorScheme.outlineVariant,
+    )
 }

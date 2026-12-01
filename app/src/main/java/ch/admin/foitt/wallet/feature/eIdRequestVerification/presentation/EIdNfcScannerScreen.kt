@@ -1,9 +1,13 @@
 package ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.ArrayRes
+import androidx.annotation.RawRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.nfcScanner.EIdNfcScannerUiState
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.nfcScanner.NfcScannerChipDataReadingContent
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.nfcScanner.NfcScannerChipDetectionContent
@@ -24,6 +28,7 @@ fun EIdNfcScannerScreen(viewModel: EIdNfcScannerViewModel) {
     val currentActivity = LocalActivity.current
     val currentIntent = LocalIntent.current
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+    val uiConfig = viewModel.uiConfig.collectAsStateWithLifecycle().value
 
     OnLifecycleEventHandler { viewModel.onLifecycleEvent(it, currentActivity) }
     BackHandler { viewModel.onBack() }
@@ -34,25 +39,34 @@ fun EIdNfcScannerScreen(viewModel: EIdNfcScannerViewModel) {
 
     EIdNfcScannerScreenContent(
         uiState = uiState,
+        animationRes = uiConfig.animationRes,
         onStart = viewModel::onStartNfcScan,
         onStop = viewModel::resetNfcState,
         onEnableNfc = viewModel::onEnableNfc,
         onRetry = viewModel::onStartNfcScan,
-        onContinue = viewModel::onContinue,
+        onClose = viewModel::onClose,
+        titleText = uiConfig.titleRes,
+        firstBodyText = uiConfig.firstBodyRes,
     )
 }
 
 @Composable
 private fun EIdNfcScannerScreenContent(
     uiState: EIdNfcScannerUiState,
+    @RawRes animationRes: Int,
+    @StringRes titleText: Int,
+    @ArrayRes firstBodyText: Int,
     onStart: () -> Unit,
     onStop: () -> Unit,
     onEnableNfc: () -> Unit,
     onRetry: () -> Unit,
-    onContinue: () -> Unit,
+    onClose: () -> Unit,
 ) = when (uiState) {
     is EIdNfcScannerUiState.Info -> NfcScannerInfoContent(
         onStart = onStart,
+        titleText = titleText,
+        firstBodyText = firstBodyText,
+        animationRes = animationRes
     )
     is EIdNfcScannerUiState.Initializing -> NfcScannerLoadingContent()
     is EIdNfcScannerUiState.Scanning -> NfcScannerChipDetectionContent(
@@ -69,7 +83,7 @@ private fun EIdNfcScannerScreenContent(
         onRetry = onRetry,
     )
     EIdNfcScannerUiState.Failure -> NfcScannerFailureContent(
-        onContinue = onContinue,
+        onClose = onClose,
         onRetry = onRetry,
     )
 }
@@ -84,7 +98,10 @@ private fun EIdNfcScannerPreview() {
             onStop = {},
             onEnableNfc = {},
             onRetry = {},
-            onContinue = {},
+            onClose = {},
+            animationRes = R.raw.nfc_pass,
+            titleText = R.string.eidRequest_nfcScan_passport_title,
+            firstBodyText = R.array.eidRequest_nfcScan_passport_body,
         )
     }
 }

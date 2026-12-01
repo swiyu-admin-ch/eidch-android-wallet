@@ -26,6 +26,6 @@ internal class GetSoftwareKeyPairImpl @Inject constructor() : GetSoftwareKeyPair
 
         KeyPair(publicKey, privateKey)
     }.mapError { throwable ->
-        KeyPairError.Unexpected(throwable)
+        KeyPairError.createGeneralError(throwable = throwable)
     }
 }

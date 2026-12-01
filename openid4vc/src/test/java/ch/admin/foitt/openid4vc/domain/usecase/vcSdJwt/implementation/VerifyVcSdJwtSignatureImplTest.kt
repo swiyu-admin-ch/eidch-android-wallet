@@ -13,7 +13,6 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -71,18 +70,15 @@ class VerifyVcSdJwtSignatureImplTest {
 
     @Test
     fun `Error from the jwt signature verification are mapped`() = runTest {
-        val exception = Exception("invalid signature")
         coEvery {
             mockVerifyJwtSignatureFromDid(kid = any(), jwt = any())
-        } returns Err(JwtError.Unexpected(exception))
+        } returns Err(JwtError.createGeneralError())
 
-        val error = useCase(
+        useCase(
             keyBinding = null,
             payload = VALID_JWT,
             format = CREDENTIAL_FORMAT,
-        ).assertErrorType(VcSdJwtError.Unexpected::class)
-
-        assertEquals(exception, error.cause)
+        ).assertErrorType(VcSdJwtError.General::class)
     }
 
     private companion object {

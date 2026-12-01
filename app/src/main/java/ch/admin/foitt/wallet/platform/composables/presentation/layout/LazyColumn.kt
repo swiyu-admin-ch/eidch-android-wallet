@@ -25,14 +25,14 @@ fun WalletLayouts.LazyColumn(
         bottom = paddingContentBottom,
     ),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
-    horizontalAlgnment: Alignment.Horizontal = Alignment.Start,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     lazyListContent: LazyListScope.() -> Unit,
 ) = androidx.compose.foundation.lazy.LazyColumn(
     modifier = modifier,
     state = state,
     contentPadding = contentPadding,
     verticalArrangement = verticalArrangement,
-    horizontalAlignment = horizontalAlgnment
+    horizontalAlignment = horizontalAlignment
 ) {
     if (useTopInsets) {
         item {

@@ -13,7 +13,6 @@ import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.CreateVcSdJwtVerifiablePr
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.mapError
-import timber.log.Timber
 import javax.inject.Inject
 
 internal class CreateAnyVerifiablePresentationImpl @Inject constructor(
@@ -32,11 +31,6 @@ internal class CreateAnyVerifiablePresentationImpl @Inject constructor(
                 presentationContext = presentationContext,
             ).mapError(CreateVcSdJwtVerifiablePresentationError::toCreateAnyVerifiablePresentationError)
 
-            else -> {
-                val exception =
-                    IllegalArgumentException("Unsupported credential format")
-                Timber.e(exception)
-                Err(PresentationRequestError.Unexpected(exception))
-            }
+            else -> Err(PresentationRequestError.createUnsupportedCredentialFormatError())
         }
 }

@@ -5,7 +5,7 @@ import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialSt
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.FetchStatusFromTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ParseTokenStatusStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.TokenStatusListProperties
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ValidateTokenStatusStatusListError
+import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ValidateTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toFetchStatusFromParseTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toFetchStatusFromTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.repository.CredentialStatusRepository
@@ -18,7 +18,6 @@ import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
-import timber.log.Timber
 import java.net.URI
 import javax.inject.Inject
 
@@ -45,15 +44,12 @@ class FetchStatusFromTokenStatusListImpl @Inject constructor(
         runSuspendCatching {
             val statusListHost = URI(statusList.uri).host
             check(trustedStatusListHost == statusListHost) { "status list host is not trusted" }
-        }.mapError { throwable ->
-            Timber.e(t = throwable, message = "status list not in swiyu registry")
-            CredentialStatusError.UnknownRegistry
-        }.bind()
+        }.mapError { throwable -> CredentialStatusError.createUnknownRegistryError(throwable) }.bind()
 
         val jwt = credentialStatusRepository.fetchTokenStatusListJwt(statusList.uri).bind()
 
-        val responseResult = validateTokenStatusList(credentialIssuer, jwt, statusList.uri)
-            .mapError(ValidateTokenStatusStatusListError::toFetchStatusFromTokenStatusListError)
+        val responseResult = validateTokenStatusList(credentialIssuer = credentialIssuer, statusListJwt = jwt, subject = statusList.uri)
+            .mapError(ValidateTokenStatusListError::toFetchStatusFromTokenStatusListError)
             .bind()
 
         val value = parseTokenStatusList(statusList = responseResult.statusList, index = statusList.index)

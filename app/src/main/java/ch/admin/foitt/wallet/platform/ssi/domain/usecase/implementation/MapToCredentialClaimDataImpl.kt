@@ -93,9 +93,7 @@ class MapToCredentialClaimDataImpl @Inject constructor(
                     }
                 }
             } ?: error("No localized display found")
-        }.mapError { throwable ->
-            throwable.toMapToCredentialClaimDataError("MapToCredentialClaimData error")
-        }
+        }.mapError(Throwable::toMapToCredentialClaimDataError)
 
     private fun truncateClaimValue(claimValue: String) = if (claimValue.length > MAX_CLAIM_LENGTH) {
         claimValue.take(MAX_CLAIM_LENGTH) + "…"

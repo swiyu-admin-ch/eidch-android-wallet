@@ -11,7 +11,6 @@ import io.ktor.utils.io.core.remaining
 import io.ktor.utils.io.exhausted
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
-import timber.log.Timber
 
 class ContentLengthLimiter(
     config: ContentLengthLimiterConfig = ContentLengthLimiterConfig()
@@ -61,9 +60,7 @@ class ContentLengthLimiter(
         }
 
         private fun failWithSizeLimitExceeded(message: String): Nothing {
-            val exception = ContentSizeLimitException(message)
-            Timber.e(t = exception, message = message)
-            throw exception
+            throw ContentSizeLimitException(message)
         }
     }
 }

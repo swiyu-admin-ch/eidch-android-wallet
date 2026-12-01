@@ -1,7 +1,7 @@
 package ch.admin.foitt.wallet.platform.activityList.data.repository
 
-import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityListError
 import ch.admin.foitt.wallet.platform.activityList.domain.model.CredentialActivityRepositoryError
+import ch.admin.foitt.wallet.platform.activityList.domain.model.toCredentialActivityRepositoryError
 import ch.admin.foitt.wallet.platform.activityList.domain.repository.CredentialActivityRepository
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialActivityEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DaoProvider
@@ -14,7 +14,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class CredentialActivityRepositoryImpl @Inject constructor(
@@ -27,10 +26,7 @@ class CredentialActivityRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             credentialActivityDao().insert(credentialActivityEntity)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when inserting activity entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toCredentialActivityRepositoryError)
 
     override suspend fun getById(
         activityId: Long
@@ -38,10 +34,7 @@ class CredentialActivityRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             credentialActivityDao().getById(activityId)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when getting activity entity by id")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toCredentialActivityRepositoryError)
 
     override suspend fun deleteById(activityId: Long): Result<Unit, CredentialActivityRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
@@ -49,10 +42,7 @@ class CredentialActivityRepositoryImpl @Inject constructor(
             // also clean up images without children
             imageDao().deleteImagesWithoutChildren()
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when deleting activity entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toCredentialActivityRepositoryError)
 
     override suspend fun deleteAllActivities(): Result<Unit, CredentialActivityRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
@@ -60,10 +50,7 @@ class CredentialActivityRepositoryImpl @Inject constructor(
             // also clean up images without children
             imageDao().deleteImagesWithoutChildren()
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when deleting all activity entities")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toCredentialActivityRepositoryError)
 
     private suspend fun credentialActivityDao(): CredentialActivityEntityDao = suspendUntilNonNull {
         credentialActivityDaoFlow.value

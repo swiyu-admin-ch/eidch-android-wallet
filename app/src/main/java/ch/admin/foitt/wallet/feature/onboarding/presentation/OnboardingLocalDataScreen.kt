@@ -64,7 +64,7 @@ private fun OnboardingLocalDataScreenContent(
                                 .focusProperties {
                                     up = upArrowFocusRequester
                                 },
-                            text = stringResource(id = R.string.tk_global_continue),
+                            text = stringResource(id = R.string.global_continue_body),
                             onClick = onNext,
                         )
                     }

@@ -162,14 +162,7 @@ private fun StatusBadges(credentialState: CredentialCardState) {
     when {
         credentialState.deferredStatus != null -> DeferredCredentialStatus(credentialState.deferredStatus)
         credentialState.progressionState == VerifiableProgressionState.UNACCEPTED -> UnacceptedCredentialStatus()
-        credentialState.status != null -> {
-            // Demo badge is only shown on accepted credentials
-            if (credentialState.isCredentialFromBetaIssuer) {
-                DemoBadge()
-                Spacer(modifier = Modifier.width(Sizes.s02))
-            }
-            CredentialStatus(status = credentialState.status)
-        }
+        credentialState.status != null -> CredentialStatus(status = credentialState.status)
     }
 }
 
@@ -190,7 +183,7 @@ private fun DeferredCredentialStatus(
     deferredState: DeferredProgressionState,
 ) = CredentialListBadge(
     text = deferredState.getText(),
-    contentColor = WalletTheme.colorScheme.onSurfaceVariant,
+    contentColor = deferredState.getContentColor(),
     iconRes = deferredState.getIcon(),
 )
 
@@ -222,14 +215,21 @@ private fun CredentialListBadge(
 
 @Composable
 private fun CredentialDisplayStatus.getContentColor() = when (this) {
-    CredentialDisplayStatus.Valid,
+    CredentialDisplayStatus.Valid -> WalletTheme.colorScheme.tertiary
+    is CredentialDisplayStatus.NotYetValid,
     CredentialDisplayStatus.Unsupported,
     CredentialDisplayStatus.Unknown -> WalletTheme.colorScheme.onSurfaceVariant
-    is CredentialDisplayStatus.NotYetValid,
     is CredentialDisplayStatus.Expired,
     is CredentialDisplayStatus.BusinessExpired,
     CredentialDisplayStatus.Revoked,
     CredentialDisplayStatus.Suspended -> WalletTheme.colorScheme.error
+}
+
+@Composable
+private fun DeferredProgressionState.getContentColor() = when (this) {
+    DeferredProgressionState.IN_PROGRESS -> WalletTheme.colorScheme.onSurfaceVariant
+    DeferredProgressionState.INVALID,
+    DeferredProgressionState.FAILED -> WalletTheme.colorScheme.error
 }
 
 //region Preview

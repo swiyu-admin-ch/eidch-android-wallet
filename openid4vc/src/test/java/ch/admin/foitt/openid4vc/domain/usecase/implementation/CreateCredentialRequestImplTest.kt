@@ -112,7 +112,7 @@ class CreateCredentialRequestImplTest {
         useCase(
             payloadEncryption = requestEncryption.withRequestEncValues(listOf(UNSUPPORTED_ENCRYPTION_VALUE)),
             credentialType = verifiableCredentialType,
-        ).assertErrorType(CredentialOfferError.Unexpected::class)
+        ).assertErrorType(CredentialOfferError.ValidationError::class)
     }
 
     @Test
@@ -125,12 +125,12 @@ class CreateCredentialRequestImplTest {
                 payload = verifiableCredentialRequestWithResponseEncryptionJson,
                 encryptionKey = issuerPublicKeyJwk,
             )
-        } returns Err(JWEError.Unexpected(IllegalStateException("jwe error")))
+        } returns Err(JWEError.createGeneralError(throwable = IllegalStateException("jwe error")))
 
         useCase(
             payloadEncryption = requestEncryption,
             credentialType = verifiableCredentialType,
-        ).assertErrorType(CredentialOfferError.Unexpected::class)
+        ).assertErrorType(CredentialOfferError.General::class)
     }
 
     private fun setupDefaultMocks() {

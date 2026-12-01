@@ -5,6 +5,7 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.AnyCredent
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.RawAndParsedIssuerCredentialInfo
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialResult
+import ch.admin.foitt.wallet.platform.credential.domain.model.toFetchCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.HandleCredentialResult
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.SaveVcSdJwtCredentials
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.CredentialRefreshDataError

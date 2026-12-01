@@ -3,12 +3,13 @@ package ch.admin.foitt.wallet.platform.nonCompliance.domain.usecase.implementati
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetadataDisplayData
-import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.GetLocalizedActorImageData
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
 import ch.admin.foitt.wallet.platform.nonCompliance.domain.model.GetNonComplianceReportingDataError
-import ch.admin.foitt.wallet.platform.nonCompliance.domain.model.NonComplianceError
 import ch.admin.foitt.wallet.platform.nonCompliance.domain.model.NonComplianceReportingData
+import ch.admin.foitt.wallet.platform.nonCompliance.domain.model.toGetNonComplianceReportingDataError
 import ch.admin.foitt.wallet.platform.nonCompliance.domain.usecase.GetNonComplianceReportingData
+import ch.admin.foitt.wallet.platform.ssi.domain.model.RawCredentialDataRepositoryError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.VerifiableCredentialRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.RawCredentialDataRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialRepository
 import ch.admin.foitt.wallet.platform.utils.decompress
@@ -21,7 +22,6 @@ class GetNonComplianceReportingDataImpl @Inject constructor(
     private val rawCredentialDataRepository: RawCredentialDataRepository,
     private val verifiableCredentialRepository: VerifiableCredentialRepository,
     private val getLocalizedDisplay: GetLocalizedDisplay,
-    private val getLocalizedActorImageData: GetLocalizedActorImageData,
 ) : GetNonComplianceReportingData {
     override suspend fun invoke(
         credentialId: Long,
@@ -30,12 +30,12 @@ class GetNonComplianceReportingDataImpl @Inject constructor(
         activityId: Long?,
     ): Result<NonComplianceReportingData, GetNonComplianceReportingDataError> = coroutineBinding {
         val rawData = rawCredentialDataRepository.getByCredentialId(credentialId)
-            .mapError { NonComplianceError.Unexpected(IllegalStateException("rawOIDMetadata must not be null")) }
+            .mapError(RawCredentialDataRepositoryError::toGetNonComplianceReportingDataError)
             .bind()
             .rawOIDMetadata?.decompress()?.decodeToString() ?: ""
 
         val issuerDid = verifiableCredentialRepository.getById(credentialId)
-            .mapError { NonComplianceError.Unexpected(IllegalStateException("credential must not be null")) }
+            .mapError(VerifiableCredentialRepositoryError::toGetNonComplianceReportingDataError)
             .bind()
             .issuer ?: ""
 
@@ -44,7 +44,10 @@ class GetNonComplianceReportingDataImpl @Inject constructor(
             actorDisplayData.preferredLanguage
         )?.value ?: ""
 
-        val iconBytes = getLocalizedActorImageData(actorDisplayData)
+        val iconBytes = getLocalizedDisplay(
+            actorDisplayData.imageData ?: emptyList(),
+            actorDisplayData.preferredLanguage
+        )?.value
 
         NonComplianceReportingData(
             actorDisplayData = ActorMetadataDisplayData(
@@ -55,6 +58,7 @@ class GetNonComplianceReportingDataImpl @Inject constructor(
             rawData = rawData,
             issuerDid = issuerDid,
             activityType = activityType,
+            trustStatus = actorDisplayData.trustStatus
         )
     }
 }

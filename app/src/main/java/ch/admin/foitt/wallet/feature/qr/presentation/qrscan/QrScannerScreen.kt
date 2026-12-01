@@ -263,18 +263,24 @@ private fun InfoBox(
         when (infoState) {
             QrInfoState.Empty -> {}
             QrInfoState.Hint -> QrToastHint(onClose = onClose)
-            QrInfoState.InvalidCredentialOffer -> QrToastInvalidCredentialOffer(onClose = onClose)
+            is QrInfoState.InvalidCredentialOffer -> QrToastInvalidCredentialOffer(errorCode = infoState.errorCode, onClose = onClose)
             QrInfoState.Loading -> LoadingIndicator()
-            QrInfoState.NetworkError -> QrToastNetworkError(onClose = onClose)
-            QrInfoState.InvalidPresentation -> QrToastInvalidPresentation(onClose = onClose)
-            QrInfoState.ExpiredCredentialOffer -> QrToastExpiredCredentialOffer(onClose = onClose)
-            QrInfoState.UnknownIssuer -> QrToastUnknownIssuer(onClose = onClose)
-            QrInfoState.UnknownVerifier -> QrToastUnknownVerifier(onClose = onClose)
-            QrInfoState.UnexpectedError,
-            QrInfoState.InvalidQr -> QrToastInvalidQr(onClose = onClose)
+            is QrInfoState.NetworkError -> QrToastNetworkError(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.InvalidPresentation -> QrToastInvalidPresentation(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.ExpiredCredentialOffer -> QrToastExpiredCredentialOffer(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.UnknownIssuer -> QrToastUnknownIssuer(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.UnknownVerifier -> QrToastUnknownVerifier(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.UnexpectedError -> QrToastInvalidQr(errorCode = infoState.errorCode, onClose = onClose)
+            is QrInfoState.InvalidQr -> QrToastInvalidQr(errorCode = infoState.errorCode, onClose = onClose)
 
-            QrInfoState.UnsupportedKeyStorageSecurityLevel -> QrToastUnsupportedKeyStorageSecurityLevel(onClose = onClose)
-            QrInfoState.IncompatibleDeviceKeyStorage -> QrToastIncompatibleDeviceKeyStorage(onClose = onClose)
+            is QrInfoState.UnsupportedKeyStorageSecurityLevel -> QrToastUnsupportedKeyStorageSecurityLevel(
+                errorCode = infoState.errorCode,
+                onClose = onClose,
+            )
+            is QrInfoState.IncompatibleDeviceKeyStorage -> QrToastIncompatibleDeviceKeyStorage(
+                errorCode = infoState.errorCode,
+                onClose = onClose,
+            )
         }
     }
 }
@@ -379,7 +385,7 @@ private class QrScannerPreviewParamsProvider : PreviewParameterProvider<QrScanne
         ),
         QrScannerPreviewParams(
             flashLightState = FlashLightState.OFF,
-            infoState = QrInfoState.NetworkError,
+            infoState = QrInfoState.NetworkError(errorCode = "XY123-1234"),
         ),
     )
 }

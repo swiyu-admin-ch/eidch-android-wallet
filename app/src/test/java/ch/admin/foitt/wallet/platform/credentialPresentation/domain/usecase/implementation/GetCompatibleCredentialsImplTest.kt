@@ -37,7 +37,7 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import java.time.Instant
 
 class GetCompatibleCredentialsImplTest {
@@ -70,6 +70,9 @@ class GetCompatibleCredentialsImplTest {
     @MockK
     private lateinit var mockDcqlQuery: DcqlQuery
 
+    @MockK
+    private lateinit var mockDcqlSupport: DcqlSupport
+
     private lateinit var useCase: GetCompatibleCredentialsImpl
 
     @BeforeEach
@@ -77,6 +80,7 @@ class GetCompatibleCredentialsImplTest {
         MockKAnnotations.init(this)
         useCase = GetCompatibleCredentialsImpl(
             verifiableCredentialWithBundleItemsWithKeyBindingRepository = verifiableCredentialWithBundleItemsWithKeyBindingRepository,
+            dcqlSupport = mockDcqlSupport,
         )
         setupDefaultMocks()
     }
@@ -170,7 +174,7 @@ class GetCompatibleCredentialsImplTest {
     @Test
     fun `Getting compatible credentials with two credentials where one matches returns the matched credential`() = runTest {
         setupDefaultMocks(credentials = listOf(mockDbCredential, mockDbCredential2))
-        every { DcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
+        every { mockDcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
             DcqlCredentialMatch(DCQL_QUERY_ID_2, CREDENTIAL_PAYLOAD_2, emptyList()),
         )
 
@@ -183,7 +187,7 @@ class GetCompatibleCredentialsImplTest {
     @Test
     fun `Getting compatible credentials with two credentials where none matches returns empty set`() = runTest {
         setupDefaultMocks(credentials = listOf(mockDbCredential, mockDbCredential2))
-        every { DcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns emptyList()
+        every { mockDcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns emptyList()
 
         val result = useCase(mockDcqlQuery).assertOk()
 
@@ -193,7 +197,7 @@ class GetCompatibleCredentialsImplTest {
     @Test
     fun `Getting compatible credentials sets dcqlQueryId on the result`() = runTest {
         setupDefaultMocks()
-        every { DcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
+        every { mockDcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
             DcqlCredentialMatch(DCQL_QUERY_ID_1, CREDENTIAL_PAYLOAD_1, emptyList()),
         )
 
@@ -207,22 +211,24 @@ class GetCompatibleCredentialsImplTest {
         val exception = IllegalStateException()
         coEvery {
             verifiableCredentialWithBundleItemsWithKeyBindingRepository.getAll()
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
-        val error = useCase(mockDcqlQuery).assertErrorType(CredentialPresentationError.Unexpected::class)
+        val error = useCase(mockDcqlQuery).assertErrorType(CredentialPresentationError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `Getting compatible credentials maps errors from toAnyCredentials`() = runTest {
         setupDefaultMocks()
         val exception = IllegalStateException()
-        every { mockDbCredential.toAnyCredentials() } returns Err(CredentialError.Unexpected(exception))
+        every {
+            mockDbCredential.toAnyCredentials()
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
-        val error = useCase(mockDcqlQuery).assertErrorType(CredentialPresentationError.Unexpected::class)
+        val error = useCase(mockDcqlQuery).assertErrorType(CredentialPresentationError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @ParameterizedTest
@@ -245,10 +251,9 @@ class GetCompatibleCredentialsImplTest {
         mockkStatic(VerifiableCredentialWithBundleItemsWithKeyBinding::toAnyCredentials)
         mockkObject(SwissProfileTrustedDidAuthority)
         every { SwissProfileTrustedDidAuthority.register() } returns Unit
-        mockkObject(DcqlSupport)
 
         every { mockAuthorizationRequest.dcqlQuery } returns mockDcqlQuery
-        every { DcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
+        every { mockDcqlSupport.matchDcqlCredentials(mockDcqlQuery, any()) } returns listOf(
             DcqlCredentialMatch(DCQL_QUERY_ID_1, CREDENTIAL_PAYLOAD_1, emptyList()),
             DcqlCredentialMatch(DCQL_QUERY_ID_2, CREDENTIAL_PAYLOAD_2, emptyList()),
         )

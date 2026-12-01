@@ -16,7 +16,7 @@ class OcaCaptureBaseValidatorImpl @Inject constructor() : OcaCaptureBaseValidato
         captureBases: List<CaptureBase>
     ): Result<List<CaptureBase>, OcaCaptureBaseValidationError> = coroutineBinding {
         if (doCaptureBasesContainInvalidReferences(captureBases)) {
-            return@coroutineBinding Err(OcaError.InvalidCaptureBaseReferenceAttribute).bind<List<CaptureBase>>()
+            return@coroutineBinding Err(OcaError.createInvalidCaptureBaseReferenceAttributeError()).bind<List<CaptureBase>>()
         }
 
         captureBases

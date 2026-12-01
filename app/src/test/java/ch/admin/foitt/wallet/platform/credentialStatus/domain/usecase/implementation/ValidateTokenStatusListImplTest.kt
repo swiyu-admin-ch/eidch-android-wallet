@@ -2,7 +2,7 @@ package ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.implement
 
 import ch.admin.foitt.didResolver.domain.DidResolverHelper
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialStatusError
@@ -31,13 +31,13 @@ import java.text.ParseException
 
 class ValidateTokenStatusListImplTest {
     @MockK
+    private lateinit var mockValidateJwt: ValidateJwt
+
+    @MockK
     private lateinit var mockDidResolverHelper: DidResolverHelper
 
     @MockK
     private lateinit var mockGetActorEnvironment: GetActorEnvironment
-
-    @MockK
-    private lateinit var mockVerifyJwtSignatureFromDid: VerifyJwtSignatureFromDid
 
     private lateinit var useCase: ValidateTokenStatusList
 
@@ -46,15 +46,15 @@ class ValidateTokenStatusListImplTest {
         MockKAnnotations.init(this)
 
         useCase = ValidateTokenStatusListImpl(
+            validateJwt = mockValidateJwt,
             didResolverHelper = mockDidResolverHelper,
             getActorEnvironment = mockGetActorEnvironment,
-            verifyJwtSignatureFromDid = mockVerifyJwtSignatureFromDid,
             safeJson = safeJson,
         )
 
+        coEvery { mockValidateJwt(any()) } returns Ok(Unit)
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KEY_ID) } returns Ok(ISSUER)
         coEvery { mockGetActorEnvironment(ISSUER) } returns ActorEnvironment.PRODUCTION
-        coEvery { mockVerifyJwtSignatureFromDid(kid = any(), jwt = any()) } returns Ok(Unit)
     }
 
     @AfterEach
@@ -72,65 +72,20 @@ class ValidateTokenStatusListImplTest {
     fun `Validating token status list which is not a JWT returns error`(): Unit = runTest {
         val result = useCase(ISSUER, "invalidJwt", SUBJECT)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<ParseException>(error.cause)
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    @Test
-    fun `Validating token status list with missing status_list returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITHOUT_STATUS_LIST, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<SerializationException>(error.cause)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertInstanceOf<ParseException>(error.errorOccurrence.throwable)
     }
 
     @Test
-    fun `Validating token status list with wrong type returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITH_WRONG_TYPE, SUBJECT)
+    fun `Validating token status list maps jwt validation error`(): Unit = runTest {
+        coEvery { mockValidateJwt(any()) } returns Err(JwtError.createExpiredError())
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
-    }
-
-    @Test
-    fun `Validating token status list with missing iat returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITHOUT_IAT, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
-    }
-
-    @Test
-    fun `Validating token status list with missing subject returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITHOUT_SUBJECT, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
-    }
-
-    @Test
-    fun `Validating token status list with wrong subject returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT, "https://other.example.com/statuslist")
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
-    }
-
-    @Test
-    fun `Validating token status list with expired JWT returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITH_EXPIRATION_DATE_ZERO, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
+        useCase(ISSUER, JWT, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
     }
 
     @Test
     fun `Validating token status list with missing keyId returns error`(): Unit = runTest {
-        val result = useCase(ISSUER, JWT_WITHOUT_KEY_ID, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
+        useCase(ISSUER, JWT_WITHOUT_KEY_ID, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
     }
 
     @Test
@@ -142,8 +97,28 @@ class ValidateTokenStatusListImplTest {
 
         val result = useCase(ISSUER, JWT, SUBJECT)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertInstanceOf<IllegalStateException>(error.errorOccurrence.throwable)
+    }
+
+    @Test
+    fun `Validating token status list with wrong type returns error`(): Unit = runTest {
+        useCase(ISSUER, JWT_WITH_WRONG_TYPE, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
+    }
+
+    @Test
+    fun `Validating token status list with missing iat returns error`(): Unit = runTest {
+        useCase(ISSUER, JWT_WITHOUT_IAT, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
+    }
+
+    @Test
+    fun `Validating token status list with missing subject returns error`(): Unit = runTest {
+        useCase(ISSUER, JWT_WITHOUT_SUBJECT, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
+    }
+
+    @Test
+    fun `Validating token status list with wrong subject returns error`(): Unit = runTest {
+        useCase(ISSUER, JWT, "https://other.example.com/statuslist").assertErrorType(CredentialStatusError.InvalidJwt::class)
     }
 
     @Test
@@ -155,10 +130,7 @@ class ValidateTokenStatusListImplTest {
 
     @Test
     fun `Validating token status list with wrong issuer returns error`(): Unit = runTest {
-        val result = useCase("otherIssuer", JWT, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
+        useCase("otherIssuer", JWT, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
     }
 
     @Test
@@ -168,27 +140,24 @@ class ValidateTokenStatusListImplTest {
         } returns Ok("otherIssuer")
         coEvery { mockGetActorEnvironment("otherIssuer") } returns ActorEnvironment.PRODUCTION
 
-        val result = useCase(ISSUER, JWT, SUBJECT)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<IllegalStateException>(error.cause)
-    }
-
-    @Test
-    fun `Validating token status list maps errors from verifying jwt signature`(): Unit = runTest {
-        coEvery {
-            mockVerifyJwtSignatureFromDid(kid = any(), jwt = any())
-        } returns Err(JwtError.DidDocumentDeactivated)
-
-        useCase(ISSUER, JWT, SUBJECT).assertErrorType(CredentialStatusError.DidDocumentDeactivated::class)
+        useCase(ISSUER, JWT, SUBJECT).assertErrorType(CredentialStatusError.InvalidJwt::class)
     }
 
     @Test
     fun `Validating token status list with invalid payload returns error`(): Unit = runTest {
         val result = useCase(ISSUER, JWT_WITHOUT_BITS, SUBJECT)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertInstanceOf<SerializationException>(error.cause)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertInstanceOf<SerializationException>(error.errorOccurrence.throwable)
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun `Validating token status list with missing status_list returns error`(): Unit = runTest {
+        val result = useCase(ISSUER, JWT_WITHOUT_STATUS_LIST, SUBJECT)
+
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertInstanceOf<SerializationException>(error.errorOccurrence.throwable)
     }
 
     private companion object {
@@ -201,8 +170,6 @@ class ValidateTokenStatusListImplTest {
             "eyJhbGciOiJFUzI1NiIsImtpZCI6Imlzc3VlckRpZCNrZXktMDEiLCJ0eXAiOiJzdGF0dXNsaXN0K2p3dCJ9.eyJleHAiOjIyOTE3MjAxNzAsImlhdCI6MTY4NjkyMDE3MCwic3RhdHVzX2xpc3QiOnsiYml0cyI6MiwibHN0IjoibHN0In0sInN1YiI6Imh0dHBzOi8vdHJ1c3QtcmVnLnRydXN0LWluZnJhLnN3aXl1LmFkbWluLmNoL2FwaS92MS9zdGF0dXNsaXN0LzEiLCJ0dGwiOjQzMjAwfQ.gXrlWbVZP9kVov0codVUcS1cfs5x47CMrmjd3iG491k4YLSFCBUL6q5StysHp7WKX27HHFtfxiX-uHxAbGvXug"
         const val JWT_WITHOUT_KEY_ID =
             "eyJhbGciOiJFUzI1NiIsInR5cCI6InN0YXR1c2xpc3Qrand0In0.eyJleHAiOjIyOTE3MjAxNzAsImlhdCI6MTY4NjkyMDE3MCwic3RhdHVzX2xpc3QiOnsiYml0cyI6MiwibHN0IjoibHN0In0sInN1YiI6Imh0dHBzOi8vdHJ1c3QtcmVnLnRydXN0LWluZnJhLnN3aXl1LmFkbWluLmNoL2FwaS92MS9zdGF0dXNsaXN0LzEiLCJ0dGwiOjQzMjAwfQ.m1fT8QSg23X4z-DQCSfXGfpogsb1eC4MymKdiBvSaZr6yFm49_niL2GON6qWOGDPKrOFMfQ4HMcW--eTY7iLNA"
-        const val JWT_WITH_EXPIRATION_DATE_ZERO =
-            "eyJhbGciOiJFUzI1NiIsImtpZCI6Imlzc3VlckRpZCNrZXktMDEiLCJ0eXAiOiJzdGF0dXNsaXN0K2p3dCJ9.eyJleHAiOjAsImlhdCI6MTY4NjkyMDE3MCwic3RhdHVzX2xpc3QiOnsiYml0cyI6MiwibHN0IjoibHN0In0sInN1YiI6Imh0dHBzOi8vdHJ1c3QtcmVnLnRydXN0LWluZnJhLnN3aXl1LmFkbWluLmNoL2FwaS92MS9zdGF0dXNsaXN0LzEiLCJ0dGwiOjQzMjAwfQ.Fzs0mtc95M8ZrbPrPBSeOJ4-RXs_d844r3NbyLwn9MTpRkvUlNGzbWloXADIRnLt7M4JWmM0Ec3whNL0yXfk6g"
         const val JWT_WITHOUT_BITS =
             "eyJhbGciOiJFUzI1NiIsImtpZCI6Imlzc3VlckRpZCNrZXktMDEiLCJ0eXAiOiJzdGF0dXNsaXN0K2p3dCJ9.eyJleHAiOjIyOTE3MjAxNzAsImlhdCI6MTY4NjkyMDE3MCwic3RhdHVzX2xpc3QiOnsibHN0IjoibHN0In0sInN1YiI6Imh0dHBzOi8vdHJ1c3QtcmVnLnRydXN0LWluZnJhLnN3aXl1LmFkbWluLmNoL2FwaS92MS9zdGF0dXNsaXN0LzEiLCJ0dGwiOjQzMjAwfQ.gr4WYIWLjukT7yLoKOk4qIvWUNhzZAEZwV8ZmKpfMdZ98xOivqgYGT_Rlg1Lc57wQMtVyC7oHVoEpHwgrp6idA"
         const val JWT_WITHOUT_SUBJECT =

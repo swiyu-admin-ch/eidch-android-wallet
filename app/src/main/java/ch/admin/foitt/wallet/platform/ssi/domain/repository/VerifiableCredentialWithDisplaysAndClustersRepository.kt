@@ -6,14 +6,14 @@ import com.github.michaelbull.result.Result
 import kotlinx.coroutines.flow.Flow
 
 interface VerifiableCredentialWithDisplaysAndClustersRepository {
-    fun getVerifiableCredentialWithDisplaysAndClustersFlowById(
+    fun getVerifiableCredentialWithClustersFlowById(
         credentialId: Long
     ): Flow<Result<VerifiableCredentialWithDisplaysAndClusters, CredentialWithDisplaysRepositoryError>>
 
-    fun getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(
+    fun getNullableVerifiableCredentialWithClustersFlowById(
         credentialId: Long
     ): Flow<Result<VerifiableCredentialWithDisplaysAndClusters?, CredentialWithDisplaysRepositoryError>>
 
-    fun getVerifiableCredentialsWithDisplaysAndClustersFlow():
+    fun getVerifiableCredentialsWithClustersFlow():
         Flow<Result<List<VerifiableCredentialWithDisplaysAndClusters>, CredentialWithDisplaysRepositoryError>>
 }

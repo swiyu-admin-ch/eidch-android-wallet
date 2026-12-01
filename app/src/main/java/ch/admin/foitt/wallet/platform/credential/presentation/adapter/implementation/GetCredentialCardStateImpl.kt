@@ -1,7 +1,6 @@
 package ch.admin.foitt.wallet.platform.credential.presentation.adapter.implementation
 
 import androidx.compose.ui.graphics.Color
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetColor
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetContrastedColor
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetDrawableFromImageData
@@ -30,7 +29,6 @@ internal class GetCredentialCardStateImpl @Inject constructor(
             backgroundColor = backgroundColor,
             contentColor = getContrastedColor(backgroundColor),
             logo = getDrawableFromImageData(credentialDisplayData.logo)?.toPainter(),
-            isCredentialFromBetaIssuer = credentialDisplayData.actorEnvironment == ActorEnvironment.BETA,
             progressionState = credentialDisplayData.progressionState,
         )
     }
@@ -47,7 +45,6 @@ internal class GetCredentialCardStateImpl @Inject constructor(
             backgroundColor = backgroundColor,
             contentColor = getContrastedColor(backgroundColor),
             logo = getDrawableFromImageData(credentialDisplayData.logo)?.toPainter(),
-            isCredentialFromBetaIssuer = false,
             deferredStatus = credentialDisplayData.status,
         )
     }

@@ -91,16 +91,6 @@ private fun ModalBottomSheetContent(
         onMoreInformation = badgeBottomSheetUiState.onMoreInformation,
     )
 
-    is BadgeBottomSheetUiState.NotVerifiedCheckApp -> BottomSheetContent(
-        badge = {
-            TrustBadgeNotTrusted()
-        },
-        title = stringResource(R.string.tk_badgeInformation_notTrustedCheckApp_primary),
-        body = stringResource(R.string.tk_badgeInformation_notTrustedCheckApp_secondary),
-        hint = stringResource(R.string.tk_badgeInformation_notTrustedCheckApp_hint),
-        onMoreInformation = badgeBottomSheetUiState.onMoreInformation,
-    )
-
     is BadgeBottomSheetUiState.TrustNotInSystem -> BottomSheetContent(
         badge = {
             TrustBadgeNotInSystem()
@@ -275,7 +265,6 @@ private class BadgesBottomSheetPreviewParams : PreviewParameterProvider<BadgeBot
     override val values = sequenceOf(
         BadgeBottomSheetUiState.TrustVerified(actorName = "Preview actor", actorPainter = null, onMoreInformation = {}),
         BadgeBottomSheetUiState.VerifiedCheckApp(actorName = "swiyu Check", onMoreInformation = {}),
-        BadgeBottomSheetUiState.NotVerifiedCheckApp(actorName = "swiyu Check", onMoreInformation = {}),
         BadgeBottomSheetUiState.BadgeNotVerified(actorName = "Preview actor", actorPainter = null, onMoreInformation = {}),
         BadgeBottomSheetUiState.LegitimateIssuer(actorName = "Preview actor", onMoreInformation = {}),
         BadgeBottomSheetUiState.NonLegitimateIssuer(actorName = "Preview actor", onMoreInformation = {}),

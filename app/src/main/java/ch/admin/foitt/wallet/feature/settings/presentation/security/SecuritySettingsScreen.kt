@@ -101,7 +101,7 @@ private fun SecuritySettingsScreenContent(
     ToastAnimated(
         isVisible = isToastVisible,
         isSnackBarDesign = false,
-        message = R.string.tk_changepassword_successful_notification,
+        message = R.string.settings_general_securityPrivacy_changePassword_successful_body,
         contentBottomPadding = Sizes.s10
     )
 }
@@ -114,15 +114,15 @@ private fun SecuritySection(
     onChangePassphrase: () -> Unit,
     onChangeBiometrics: () -> Unit
 ) = SettingsSection(
-    title = stringResource(R.string.tk_settings_securityPrivacy_security_sectionTitle)
+    title = stringResource(R.string.settings_general_securityPrivacy_security_sectionTitle)
 ) {
     WalletListItems.ClickableTextSettingsItem(
-        title = stringResource(R.string.tk_settings_securityPrivacy_security_changePassword),
+        title = stringResource(R.string.settings_general_securityPrivacy_security_changePassword_body),
         onClick = onChangePassphrase,
     )
     WalletListItems.Divider()
     WalletListItems.SwitchSettingsItem(
-        title = stringResource(R.string.tk_settings_securityPrivacy_security_unlock),
+        title = stringResource(R.string.settings_general_securityPrivacy_security_unlockBiometric_body),
         subtitle = biometricsDescription(biometricsAvailableThroughDeviceSettings, showPassphraseDeletionMessage),
         isSwitchEnabled = biometricsAvailableThroughDeviceSettings,
         isSwitchChecked = biometricsEnabled,
@@ -138,28 +138,28 @@ fun AnalysisSection(
     onActivityList: () -> Unit,
     onDataProtection: () -> Unit,
 ) = SettingsSection(
-    title = stringResource(R.string.tk_settings_securityPrivacy_dataProtection_sectionTitle)
+    title = stringResource(R.string.settings_general_securityPrivacy_dataProtection_sectionTitle)
 ) {
     WalletListItems.SwitchSettingsItem(
-        title = stringResource(id = R.string.tk_settings_securityPrivacy_dataProtection_shareData_primary),
-        subtitle = stringResource(R.string.tk_settings_securityPrivacy_dataProtection_shareData_secondary),
+        title = stringResource(id = R.string.settings_general_securityPrivacy_dataProtection_shareData_body),
+        subtitle = stringResource(R.string.settings_general_securityPrivacy_dataProtection_shareData_note),
         isSwitchChecked = shareAnalysisEnabled,
         onSwitchChange = onShareAnalysisChange,
     )
     WalletListItems.Divider()
     WalletListItems.ClickableTextSettingsItem(
-        title = stringResource(id = R.string.tk_settings_securityPrivacy_dataProtection_diagnosticData),
+        title = stringResource(id = R.string.settings_general_securityPrivacy_dataProtection_diagnosticData_body),
         onClick = onDataAnalysis,
     )
     WalletListItems.Divider()
     WalletListItems.ClickableTextSettingsItem(
-        title = stringResource(id = R.string.tk_settings_securityPrivacy_dataProtection_activityHistory),
+        title = stringResource(id = R.string.settings_general_securityPrivacy_dataProtection_activityHistory_body),
         leadingIcon = R.drawable.wallet_ic_history,
         onClick = onActivityList,
     )
     WalletListItems.Divider()
     WalletListItems.LinkSettingsItem(
-        title = stringResource(id = R.string.tk_settings_securityPrivacy_dataProtection_privacyPolicy_link_text),
+        title = stringResource(id = R.string.settings_general_securityPrivacy_dataProtection_privacyPolicy_linkText),
         onClick = onDataProtection,
         leadingIcon = R.drawable.wallet_ic_shield_person_small,
     )

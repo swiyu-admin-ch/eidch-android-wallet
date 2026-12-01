@@ -1,9 +1,6 @@
 package ch.admin.foitt.wallet.platform.keystoreCrypto.domain.usecase.implementation
 
 import androidx.annotation.CheckResult
-import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
-import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
-import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.wallet.platform.keystoreCrypto.domain.model.GetCipherForEncryptionError
 import ch.admin.foitt.wallet.platform.keystoreCrypto.domain.model.GetOrCreateSecretKeyError
 import ch.admin.foitt.wallet.platform.keystoreCrypto.domain.model.KeystoreError
@@ -29,7 +26,7 @@ internal class GetCipherForEncryptionImpl @Inject constructor(
         initializationVector: ByteArray?,
     ): Result<Cipher, GetCipherForEncryptionError> = coroutineBinding {
         if (keystoreKeyConfig.randomizedEncryptionRequired && initializationVector != null) {
-            return@coroutineBinding Err(generalKeystoreError("IV is provided while key config does not allow it")).bind<Cipher>()
+            return@coroutineBinding Err(KeystoreError.createIvNotAllowedError()).bind<Cipher>()
         }
 
         runSuspendCatching {
@@ -55,12 +52,4 @@ internal class GetCipherForEncryptionImpl @Inject constructor(
             throwable.toGetCipherForEncryptionError()
         }.bind()
     }
-
-    private fun generalKeystoreError(message: String) = KeystoreError.General(
-        ErrorOccurrence(
-            errorCode = ErrorCodes.Keystore.generalKeystoreError(),
-            logLevel = LogLevel.DYNATRACE,
-            details = message,
-        )
-    )
 }

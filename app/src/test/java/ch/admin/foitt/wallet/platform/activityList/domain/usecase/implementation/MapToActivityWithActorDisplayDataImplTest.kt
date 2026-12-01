@@ -9,6 +9,7 @@ import ch.admin.foitt.wallet.platform.activityList.domain.usecase.implementation
 import ch.admin.foitt.wallet.platform.activityList.domain.usecase.implementation.mock.ActivityListMocks.locale
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetCurrentAppLocale
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.every
@@ -67,6 +68,7 @@ class MapToActivityWithActorDisplayDataImplTest {
             activityType = activityWithActorDisplays.activity.type,
             localizedActorName = activityActorDisplay1.name,
             date = "07.10.2025 | 13:43",
+            actorTrust = TrustStatus.TRUSTED,
         )
 
         assertEquals(expected, result)

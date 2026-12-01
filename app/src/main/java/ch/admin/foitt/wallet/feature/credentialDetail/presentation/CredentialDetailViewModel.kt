@@ -1,11 +1,12 @@
 package ch.admin.foitt.wallet.feature.credentialDetail.presentation
 
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.credentialDetail.domain.model.IssuanceType
-import ch.admin.foitt.wallet.feature.credentialDetail.domain.model.IssuerDisplay
 import ch.admin.foitt.wallet.feature.credentialDetail.domain.usecase.GetCredentialIssuanceType
-import ch.admin.foitt.wallet.feature.credentialDetail.domain.usecase.GetCredentialIssuerDisplaysFlow
 import ch.admin.foitt.wallet.feature.credentialDetail.domain.usecase.HasExhaustedBatchCopies
 import ch.admin.foitt.wallet.feature.credentialDetail.presentation.composables.VisibleBottomSheet
 import ch.admin.foitt.wallet.feature.credentialDetail.presentation.model.CredentialDetailUiState
@@ -18,10 +19,13 @@ import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetadataDi
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiState
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetDrawableFromImageData
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
+import ch.admin.foitt.wallet.platform.credential.domain.usecase.GetIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.presentation.adapter.GetCredentialCardState
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.UpdateCredentialStatus
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.genericScreens.domain.model.GenericErrorScreenState
+import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
 import ch.admin.foitt.wallet.platform.messageEvents.domain.model.CredentialEvent
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
@@ -34,14 +38,13 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.extension.refreshableStateFlow
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialDetail
-import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteCredential
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDetailFlow
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.UiString
 import ch.admin.foitt.wallet.platform.utils.toPainter
+import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
@@ -49,6 +52,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -56,14 +60,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @HiltViewModel(assistedFactory = CredentialDetailViewModel.Factory::class)
 @Suppress("TooManyFunctions")
 class CredentialDetailViewModel @AssistedInject constructor(
     getCredentialDetailFlow: GetCredentialDetailFlow,
-    getCredentialIssuerDisplaysFlow: GetCredentialIssuerDisplaysFlow,
+    getCredentialIssuerDisplaysFlow: GetIssuerDisplay,
     getActivitiesWithDisplaysFlow: GetActivitiesWithDisplaysFlow,
     activityStateRepository: ActivityStateRepository,
     environmentSetupRepository: EnvironmentSetupRepository,
@@ -75,6 +79,7 @@ class CredentialDetailViewModel @AssistedInject constructor(
     private val deleteCredential: DeleteCredential,
     private val credentialEventRepository: CredentialEventRepository,
     private val hasExhaustedBatchCopies: HasExhaustedBatchCopies,
+    private val getLocalizedDisplay: GetLocalizedDisplay,
     private val setTopBarState: SetTopBarState,
     @Assisted private val credentialId: Long
 ) : ScreenViewModel(setTopBarState) {
@@ -123,30 +128,35 @@ class CredentialDetailViewModel @AssistedInject constructor(
     val nonComplianceEnabled = environmentSetupRepository.nonComplianceEnabled
 
     private val issuanceType = flow {
-        emit(getCredentialIssuanceType(credentialId).get())
+        emit(
+            getCredentialIssuanceType(credentialId)
+                .onErr { error -> error.log(ViewmodelPrefixes.CREDENTIAL_DETAIL) }
+                .get()
+        )
     }.toStateFlow(null)
     private val allActivities = MutableStateFlow<List<ActivityWithActorDisplayData>>(emptyList())
-    private val issuerDisplay = MutableStateFlow<IssuerDisplay?>(null)
+    private val issuerDisplay = MutableStateFlow<AnyIssuerDisplay?>(null)
 
     val credentialDetailUiState = refreshableStateFlow(CredentialDetailUiState.EMPTY) {
         combine(
-            getCredentialDetailFlow(credentialId),
-            getCredentialIssuerDisplaysFlow(credentialId),
-            getActivitiesWithDisplaysFlow(credentialId),
+            getCredentialDetailFlow(credentialId).logErrors(),
+            getCredentialIssuerDisplaysFlow(credentialId).logErrors(),
+            getActivitiesWithDisplaysFlow(credentialId).logErrors(),
             areActivitiesEnabled,
             issuanceType,
         ) { detailsResult, issuerDisplayResult, activitiesResult, areActivitiesEnabled, issuanceType ->
+
             when {
                 detailsResult.isOk -> {
                     _isLoading.value = false
                     val activities = activitiesResult.get() ?: emptyList()
                     allActivities.value = activities
-                    val display = issuerDisplayResult.get()
-                    issuerDisplay.value = display
+                    val display = issuerDisplayResult.get() ?: emptyList()
+                    issuerDisplay.value = getLocalizedDisplay(display)
 
                     mapToUiState(
                         credentialDetail = detailsResult.get(),
-                        issuerDisplay = display,
+                        issuerDisplay = issuerDisplay.value,
                         areActivitiesEnabled = areActivitiesEnabled,
                         activities = activities,
                         issuanceType = issuanceType,
@@ -163,7 +173,7 @@ class CredentialDetailViewModel @AssistedInject constructor(
 
     private suspend fun mapToUiState(
         credentialDetail: CredentialDetail?,
-        issuerDisplay: IssuerDisplay?,
+        issuerDisplay: AnyIssuerDisplay?,
         areActivitiesEnabled: Boolean,
         activities: List<ActivityWithActorDisplayData>,
         issuanceType: IssuanceType?,
@@ -190,7 +200,7 @@ class CredentialDetailViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            updateCredentialStatus(credentialId)
+            updateCredentialStatus(credentialId).onErr { error -> error.log(ViewmodelPrefixes.CREDENTIAL_DETAIL) }
         }
     }
 
@@ -217,9 +227,7 @@ class CredentialDetailViewModel @AssistedInject constructor(
                 .onOk {
                     credentialEventRepository.setEvent(CredentialEvent.DELETED)
                 }.onErr { error ->
-                    when (error) {
-                        is SsiError.Unexpected -> Timber.e(error.cause)
-                    }
+                    error.log(ViewmodelPrefixes.CREDENTIAL_DETAIL)
                 }
             navManager.popBackStackTo(Destination.HomeScreen::class, false)
         }
@@ -248,19 +256,21 @@ class CredentialDetailViewModel @AssistedInject constructor(
     }
 
     fun onReportIssuer() {
-        val activityId = allActivities.value
-            .find { it.activityType == ActivityType.ISSUANCE }?.activityId ?: return
+        val issuanceActivity = allActivities.value
+            .find { it.activityType == ActivityType.ISSUANCE } ?: return
+
         navManager.navigateTo(
             Destination.NonComplianceListScreen(
                 reportingData = NonComplianceReportingData(
                     actorDisplayData = ActorMetadataDisplayData(
-                        activityId = activityId,
+                        activityId = issuanceActivity.activityId,
                         localizedActorName = issuerDisplay.value?.name ?: "",
                         actorImageData = issuerDisplay.value?.image
                     ),
                     rawData = null,
                     issuerDid = null,
-                    activityType = ActivityType.ISSUANCE
+                    activityType = ActivityType.ISSUANCE,
+                    trustStatus = issuanceActivity.actorTrust,
                 ),
             )
         )
@@ -278,15 +288,18 @@ class CredentialDetailViewModel @AssistedInject constructor(
         navManager.navigateTo(Destination.SecuritySettingsScreen)
     }
 
-    private suspend fun IssuerDisplay?.toActorUiState() = this?.let {
+    private suspend fun AnyIssuerDisplay?.toActorUiState() = this?.let {
         ActorUiState(
             name = name,
             painter = getDrawableFromImageData(image)?.toPainter(),
             trustStatus = TrustStatus.UNKNOWN,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorType = ActorType.ISSUER,
-            actorComplianceState = ActorComplianceState.UNKNOWN,
+            actorComplianceState = ActorComplianceState.NOT_REPORTED,
             nonComplianceReason = null,
         )
     } ?: ActorUiState.EMPTY.copy(actorType = ActorType.ISSUER)
+
+    private fun <V, E : AppError> Flow<Result<V, E>>.logErrors() = onEach { result ->
+        result.onErr { error -> error.log(ViewmodelPrefixes.CREDENTIAL_DETAIL) }
+    }
 }

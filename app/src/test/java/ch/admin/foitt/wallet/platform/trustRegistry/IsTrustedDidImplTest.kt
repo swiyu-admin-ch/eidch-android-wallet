@@ -62,7 +62,7 @@ class IsTrustedDidImplTest {
             mockDidResolverHelper.getDidStringFromAbsoluteKeyId(any())
         } returns Err(exception)
 
-        useCase(KEY_ID, TYPE).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(KEY_ID, TYPE).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -70,9 +70,9 @@ class IsTrustedDidImplTest {
         val exception = IllegalStateException("jwt error")
         coEvery {
             mockGetTrustDomainFromDid(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
-        useCase(KEY_ID, TYPE).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(KEY_ID, TYPE).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test

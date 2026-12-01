@@ -1,11 +1,20 @@
+@file:Suppress("TooManyFunctions")
+
 package ch.admin.foitt.wallet.platform.activityList.domain.model
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.MapToCredentialDisplayDataError
-import timber.log.Timber
+import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialWithDisplaysRepositoryError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.GetCredentialDisplayError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 
-interface ActivityListError {
-    data class Unexpected(val throwable: Throwable?) :
+interface ActivityListError : AppError {
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         CredentialActivityRepositoryError,
         ActivityClaimRepositoryError,
         ActivityActorDisplayRepositoryError,
@@ -21,65 +30,70 @@ interface ActivityListError {
         GetActivityDetailFlowError,
         GetActivityWithDetailsFlowError,
         DeleteActivityError
+
+    companion object {
+        fun createGeneralError(throwable: Throwable? = null) = General(
+            errorOccurrence = ErrorOccurrence(
+                errorCode = ErrorCodes.ActivityList.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+    }
 }
 
-sealed interface CredentialActivityRepositoryError
-sealed interface ActivityClaimRepositoryError
-sealed interface ActivityActorDisplayRepositoryError
-sealed interface ActivityWithDetailsRepositoryError
-sealed interface ActivityWithActorDisplaysRepositoryError
-sealed interface ActivityActorDisplayWithImageRepositoryError
-sealed interface ImageRepositoryError
-sealed interface ActivityRepositoryError
-sealed interface MapToActivityDisplayDataError
-sealed interface GetActivitiesWithDisplaysFlowError
-sealed interface GetActivityActorDisplaysFlowError
-sealed interface GetActivityActorDisplaysWithImagesFlowError
-sealed interface GetActivityDetailFlowError
-sealed interface GetActivityWithDetailsFlowError
-sealed interface DeleteActivityError
+sealed interface CredentialActivityRepositoryError : ActivityListError
+sealed interface ActivityClaimRepositoryError : ActivityListError
+sealed interface ActivityActorDisplayRepositoryError : ActivityListError
+sealed interface ActivityWithDetailsRepositoryError : ActivityListError
+sealed interface ActivityWithActorDisplaysRepositoryError : ActivityListError
+sealed interface ActivityActorDisplayWithImageRepositoryError : ActivityListError
+sealed interface ImageRepositoryError : ActivityListError
+sealed interface ActivityRepositoryError : ActivityListError
+sealed interface MapToActivityDisplayDataError : ActivityListError
+sealed interface GetActivitiesWithDisplaysFlowError : ActivityListError
+sealed interface GetActivityActorDisplaysFlowError : ActivityListError
+sealed interface GetActivityActorDisplaysWithImagesFlowError : ActivityListError
+sealed interface GetActivityDetailFlowError : ActivityListError
+sealed interface GetActivityWithDetailsFlowError : ActivityListError
+sealed interface DeleteActivityError : ActivityListError
 
-fun Throwable.toActivityWithDetailsRepositoryError(message: String): ActivityWithDetailsRepositoryError {
-    Timber.e(t = this, message = message)
-    return ActivityListError.Unexpected(this)
-}
-
-fun Throwable.toActivityWithDisplaysRepositoryError(message: String): ActivityWithActorDisplaysRepositoryError {
-    Timber.e(t = this, message = message)
-    return ActivityListError.Unexpected(this)
-}
-
-fun Throwable.toActivityRepositoryError(message: String): ActivityRepositoryError {
-    Timber.e(t = this, message = message)
-    return ActivityListError.Unexpected(this)
-}
-
-fun Throwable.toActivityActorDisplayWithImageRepositoryError(message: String): ActivityActorDisplayWithImageRepositoryError {
-    Timber.e(t = this, message = message)
-    return ActivityListError.Unexpected(this)
-}
+fun Throwable.toActivityActorDisplayRepositoryError(): ActivityActorDisplayRepositoryError = ActivityListError.createGeneralError(this)
+fun Throwable.toActivityActorDisplayWithImageRepositoryError(): ActivityActorDisplayWithImageRepositoryError =
+    ActivityListError.createGeneralError(this)
+fun Throwable.toActivityClaimRepositoryError(): ActivityClaimRepositoryError = ActivityListError.createGeneralError(this)
+fun Throwable.toActivityRepositoryError(): ActivityRepositoryError = ActivityListError.createGeneralError(this)
+fun Throwable.toActivityWithActorDisplaysRepositoryError(): ActivityWithActorDisplaysRepositoryError = ActivityListError.createGeneralError(
+    this
+)
+fun Throwable.toActivityWithDetailsRepositoryError(): ActivityWithDetailsRepositoryError = ActivityListError.createGeneralError(this)
+fun Throwable.toCredentialActivityRepositoryError(): CredentialActivityRepositoryError = ActivityListError.createGeneralError(this)
+fun Throwable.toImageRepositoryError(): ImageRepositoryError = ActivityListError.createGeneralError(this)
 
 fun ActivityWithActorDisplaysRepositoryError.toGetActivitiesWithDisplaysFlowError(): GetActivitiesWithDisplaysFlowError = when (this) {
-    is ActivityListError.Unexpected -> this
+    is ActivityListError.General -> this.mapTo(ActivityListError::General)
+}
+
+fun ActivityWithDetailsRepositoryError.toGetActivityDetailFlowError(): GetActivityDetailFlowError = when (this) {
+    is ActivityListError.General -> this.mapTo(ActivityListError::General)
+}
+
+internal fun GetCredentialDisplayError.toGetActivityDetailFlowError(): GetActivityDetailFlowError = when (this) {
+    is SsiError.General -> mapTo(ActivityListError::General)
+}
+
+internal fun CredentialWithDisplaysRepositoryError.toGetActivityDetailFlowError(): GetActivityDetailFlowError = when (this) {
+    is SsiError.General -> mapTo(ActivityListError::General)
 }
 
 internal fun MapToCredentialDisplayDataError.toGetActivityDetailFlowError(): GetActivityDetailFlowError = when (this) {
-    is CredentialError.Unexpected -> ActivityListError.Unexpected(cause)
+    is CredentialError.General -> this.mapTo(ActivityListError::General)
 }
 
 fun CredentialActivityRepositoryError.toDeleteActivityError(): DeleteActivityError = when (this) {
-    is ActivityListError.Unexpected -> this
-}
-
-fun ActivityActorDisplayWithImageRepositoryError.toGetActivityActorDisplaysWithImagesFlowError():
-    GetActivityActorDisplaysWithImagesFlowError = when (this) {
-    is ActivityListError.Unexpected -> this
-}
-
-fun ActivityWithDetailsRepositoryError.toGetActivityWithDetailsFlowError(): GetActivityWithDetailsFlowError = when (this) {
-    is ActivityListError.Unexpected -> this
+    is ActivityListError.General -> this.mapTo(ActivityListError::General)
 }
 
 fun ActivityActorDisplayWithImageRepositoryError.toGetActivityActorDisplaysFlowError(): GetActivityActorDisplaysFlowError = when (this) {
-    is ActivityListError.Unexpected -> this
+    is ActivityListError.General -> this.mapTo(ActivityListError::General)
 }

@@ -1,15 +1,16 @@
 package ch.admin.foitt.openid4vc.data
 
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.di.OpenId4VcModule.Companion.NAMED_DEFAULT_HTTP_CLIENT
 import ch.admin.foitt.openid4vc.domain.model.HttpErrorBody
 import ch.admin.foitt.openid4vc.domain.model.TokenType
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialResponse
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.DecodeCredentialPayloadError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchAccessTokenError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchDeferredCredentialError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchIssuerConfigurationError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchIssuerCredentialInfoError
-import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchNonceError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchVerifiableCredentialError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.IssuerNonce
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.NonceResponse
@@ -18,9 +19,13 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerConf
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerConfigurationResponse
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerCredentialInfo
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.RawAndParsedIssuerCredentialInfo
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toDecodeCredentialPayloadError
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchDeferredCredentialError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchIssuerConfigurationError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchIssuerCredentialInfoError
-import ch.admin.foitt.openid4vc.domain.model.jwe.JWEError
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchNonceError
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchVerifiableCredentialError
+import ch.admin.foitt.openid4vc.domain.model.jwe.DecryptJWEError
 import ch.admin.foitt.openid4vc.domain.model.jwe.JweSizeLimits
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.payloadEncryption.PayloadEncryption
@@ -38,10 +43,10 @@ import ch.admin.foitt.openid4vc.utils.dpopHeader
 import ch.admin.foitt.openid4vc.utils.removeEmptyPathSegments
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
+import com.github.michaelbull.result.binding
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.getOrElse
-import com.github.michaelbull.result.getOrThrow
 import com.github.michaelbull.result.mapBoth
 import com.github.michaelbull.result.mapError
 import com.github.michaelbull.result.onOk
@@ -64,7 +69,6 @@ import io.ktor.http.contentType
 import io.ktor.http.formUrlEncode
 import io.ktor.http.path
 import kotlinx.io.IOException
-import timber.log.Timber
 import java.net.URL
 import java.security.PrivateKey
 import javax.inject.Inject
@@ -98,10 +102,11 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
     ): Result<RawAndParsedIssuerCredentialInfo, FetchIssuerCredentialInfoError> = coroutineBinding {
         val response = fetchIssuerCredentialInfo(issuerEndpoint).bind()
         val jwt = runSuspendCatching { Jwt(response.body()) }
-            .mapError { error ->
-                val message = "issuer credential info jwt parsing failed"
-                Timber.e(t = error, message = message)
-                CredentialOfferError.InvalidSignedMetadata(error.localizedMessage ?: message)
+            .mapError { throwable ->
+                CredentialOfferError.createInvalidSignedMetadataError(
+                    throwable = throwable,
+                    details = "issuer credential info jwt parsing failed",
+                )
             }
             .bind()
         val info = safeJson.safeDecodeStringTo<IssuerCredentialInfo>(jwt.payloadString)
@@ -131,7 +136,7 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
                     accept(applicationJwt)
                     acceptLanguageHeader()
                 }
-            }.mapError(Throwable::toFetchIssuerCredentialInfoError).bind()
+            }.mapError { throwable -> throwable.toFetchIssuerCredentialInfoError("fetch issuer credential info failed") }.bind()
         }
     }
 
@@ -162,16 +167,17 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
         val rawData = response.body<String>()
         if (response.contentType()?.content == applicationJwt.content) {
             val jwt = runSuspendCatching { Jwt(rawData) }
-                .mapError { error ->
-                    val message = "issuer configuration jwt parsing failed"
-                    Timber.e(t = error, message = message)
-                    CredentialOfferError.InvalidSignedMetadata(error.localizedMessage ?: message)
+                .mapError { throwable ->
+                    CredentialOfferError.createInvalidSignedMetadataError(
+                        throwable = throwable,
+                        details = "issuer configuration jwt parsing failed",
+                    )
                 }.bind()
             val info = parseIssuerConfiguration(jwt.payloadString).bind()
             IssuerConfigurationResponse(jwt, info)
         } else {
             return@coroutineBinding Err(
-                CredentialOfferError.InvalidSignedMetadata("Signed metadata invalid content type")
+                CredentialOfferError.createInvalidSignedMetadataContentTypeError()
             ).bind<IssuerConfigurationResponse>()
         }
     }
@@ -197,10 +203,12 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
         tokenEndpoint: URL,
         preAuthorizedCode: String,
         dpopProof: String?,
+        txCode: String?,
     ) = runSuspendCatching<TokenResponse> {
         val formParameters = Parameters.build {
             append("grant_type", PRE_AUTHORIZED_KEY)
             append("pre-authorized_code", preAuthorizedCode)
+            txCode?.let { append("tx_code", it) }
         }.formUrlEncode()
 
         httpClient.post(tokenEndpoint) {
@@ -230,34 +238,35 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
                         },
                         failure = { jsonParsingError ->
                             when (jsonParsingError) {
-                                is JsonError.Unexpected -> CredentialOfferError.Unexpected(jsonParsingError.throwable)
+                                is JsonError.General -> jsonParsingError.mapTo(CredentialOfferError::General)
                             }
                         }
                     )
                 }
 
-                else -> CredentialOfferError.Unexpected(this)
+                else -> CredentialOfferError.createGeneralError(this)
             }
         }
 
-        is IOException -> CredentialOfferError.NetworkInfoError
-        else -> CredentialOfferError.Unexpected(this)
+        is IOException -> CredentialOfferError.createNetworkInfoError(this)
+        else -> CredentialOfferError.createGeneralError(this)
     }
 
     private fun handleAccessTokenErrorBody(
         errorBody: HttpErrorBody,
         dpopNonce: String?,
-    ): FetchAccessTokenError = when (errorBody.error?.lowercase()) {
+    ): FetchAccessTokenError = when (val error = errorBody.error?.lowercase()) {
         // see https://www.rfc-editor.org/rfc/rfc6749.html#section-5.2
         // see https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-6.3
-        "invalid_request" -> CredentialOfferError.InvalidRequest
-        "invalid_grant" -> CredentialOfferError.InvalidGrant
-        "invalid_client" -> CredentialOfferError.InvalidClient
-        "unauthorized_client" -> CredentialOfferError.UnauthorizedClient
-        "unauthorized_grant_type" -> CredentialOfferError.UnauthorizedGrantType
-        "use_dpop_nonce" -> CredentialOfferError.UseDPoPNonce(dpopNonce)
-        "invalid_dpop_proof" -> CredentialOfferError.InvalidDPoPProof
-        else -> CredentialOfferError.InvalidCredentialOffer
+        "invalid_request" -> CredentialOfferError.createInvalidRequestError()
+        "invalid_grant" -> CredentialOfferError.createInvalidGrantError()
+        "invalid_tx_code" -> CredentialOfferError.createInvalidTxCodeError()
+        "invalid_client" -> CredentialOfferError.createInvalidClientError()
+        "unauthorized_client" -> CredentialOfferError.createUnauthorizedClientError()
+        "unauthorized_grant_type" -> CredentialOfferError.createUnauthorizedGrantTypeError()
+        "use_dpop_nonce" -> CredentialOfferError.createUseDPoPNonceError(dpopNonce)
+        "invalid_dpop_proof" -> CredentialOfferError.createInvalidDPoPProofError()
+        else -> CredentialOfferError.createInvalidCredentialOfferError(error)
     }
 
     override suspend fun fetchAccessTokenByRefreshToken(
@@ -302,19 +311,11 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
             throwable.toFetchVerifiableCredentialError()
         }.bind()
 
-        val responseBody = httpResponse.body<String>()
-        val keyPair = payloadEncryption.responseEncryptionKeyPair.keyPair.keyPair.private
-
-        runSuspendCatching {
-            when (httpResponse.status) {
-                HttpStatusCode.OK -> decodeVerifiableCredential(responseBody, keyPair)
-                HttpStatusCode.Accepted -> decodeCredentialPayload<CredentialResponse.DeferredCredential>(responseBody, keyPair)
-                else -> error("Unhandled credential response status: ${httpResponse.status}")
-            }
-        }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Error during fetch verifiable credential")
-            CredentialOfferError.Unexpected(throwable)
-        }.bind()
+        decodeCredentialResponse(
+            status = httpResponse.status,
+            payload = httpResponse.body<String>(),
+            keyPair = payloadEncryption.responseEncryptionKeyPair.keyPair.keyPair.private,
+        ).mapError(DecodeCredentialPayloadError::toFetchVerifiableCredentialError).bind()
     }
 
     private suspend fun Throwable.toFetchVerifiableCredentialError(): FetchVerifiableCredentialError = when (this) {
@@ -332,62 +333,72 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
                         },
                         failure = { jsonParsingError ->
                             when (jsonParsingError) {
-                                is JsonError.Unexpected -> CredentialOfferError.Unexpected(jsonParsingError.throwable)
+                                is JsonError.General -> jsonParsingError.mapTo(CredentialOfferError::General)
                             }
                         }
                     )
                 }
 
-                else -> CredentialOfferError.Unexpected(this)
+                else -> CredentialOfferError.createGeneralError(this)
             }
         }
 
-        is IOException -> CredentialOfferError.NetworkInfoError
-        else -> CredentialOfferError.Unexpected(this)
-    }
-
-    private fun decodeVerifiableCredential(payload: String, keyPair: PrivateKey): CredentialResponse {
-        val response = decodeCredentialPayload<CredentialResponse.VerifiableCredential>(payload, keyPair)
-        check(response.credentials.isNotEmpty()) { "No credentials found" }
-        return response
-    }
-
-    private inline fun <reified T> decodeCredentialPayload(payload: String, keyPair: PrivateKey): T {
-        val jsonObjectString = decryptJWEWithSoftwareKey(
-            jweString = payload,
-            privateKey = keyPair,
-            limits = JweSizeLimits.CREDENTIAL,
-        ).mapError {
-            when (it) {
-                is JWEError.Unexpected -> throw it.throwable
-                is JWEError.PayloadSizeExceeded -> error("Decompressed JWE payload size limit exceeded")
-                is JWEError.UnsupportedHeader -> error("Unsupported JWE header: ${it.reason}")
-            }
-        }.getOrThrow()
-        return safeJson.safeDecodeStringTo<T>(
-            jsonObjectString
-        ).getOrElse { error -> error("Deserialisation of credential payload failed: $error") }
+        is IOException -> CredentialOfferError.createNetworkInfoError(this)
+        else -> CredentialOfferError.createGeneralError(this)
     }
 
     private fun handleVerifiableCredentialErrorBody(
         errorBody: HttpErrorBody,
         dpopNonce: String?,
-    ): FetchVerifiableCredentialError = when (errorBody.error?.lowercase()) {
+    ): FetchVerifiableCredentialError = when (val error = errorBody.error?.lowercase()) {
         // see https://www.rfc-editor.org/rfc/rfc6750.html#section-3.1
-        "invalid_request" -> CredentialOfferError.InvalidRequestBearerToken
-        "invalid_token" -> CredentialOfferError.InvalidToken
-        "insufficient_scope" -> CredentialOfferError.InsufficientScope
+        "invalid_request" -> CredentialOfferError.createInvalidRequestBearerTokenError()
+        "invalid_token" -> CredentialOfferError.createInvalidTokenError()
+        "insufficient_scope" -> CredentialOfferError.createInsufficientScopeError()
         // see https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-8.3.1.2
-        "invalid_credential_request" -> CredentialOfferError.InvalidCredentialRequest
-        "unknown_credential_configuration" -> CredentialOfferError.UnknownCredentialConfiguration
-        "unknown_credential_identifier" -> CredentialOfferError.UnknownCredentialIdentifier
-        "invalid_proof" -> CredentialOfferError.InvalidProof
-        "invalid_nonce" -> CredentialOfferError.InvalidNonce
-        "use_dpop_nonce" -> CredentialOfferError.UseDPoPNonce(dpopNonce)
-        "invalid_dpop_proof" -> CredentialOfferError.InvalidDPoPProof
-        "invalid_encryption_parameters" -> CredentialOfferError.InvalidEncryptionParameters
-        "credential_request_denied" -> CredentialOfferError.CredentialRequestDenied
-        else -> CredentialOfferError.InvalidCredentialOffer
+        "invalid_credential_request" -> CredentialOfferError.createInvalidCredentialRequestError()
+        "unknown_credential_configuration" -> CredentialOfferError.createUnknownCredentialConfigurationError()
+        "unknown_credential_identifier" -> CredentialOfferError.createUnknownCredentialIdentifierError()
+        "invalid_proof" -> CredentialOfferError.createInvalidProofError()
+        "invalid_nonce" -> CredentialOfferError.createInvalidNonceError()
+        "use_dpop_nonce" -> CredentialOfferError.createUseDPoPNonceError(dpopNonce)
+        "invalid_dpop_proof" -> CredentialOfferError.createInvalidDPoPProofError()
+        "invalid_encryption_parameters" -> CredentialOfferError.createInvalidEncryptionParametersError()
+        "credential_request_denied" -> CredentialOfferError.createCredentialRequestDeniedError()
+        else -> CredentialOfferError.createInvalidCredentialOfferError(error)
+    }
+
+    private fun decodeCredentialResponse(
+        status: HttpStatusCode,
+        payload: String,
+        keyPair: PrivateKey,
+    ): Result<CredentialResponse, DecodeCredentialPayloadError> = when (status) {
+        HttpStatusCode.OK -> decodeVerifiableCredential(payload = payload, keyPair = keyPair)
+        HttpStatusCode.Accepted -> decodeCredentialPayload<CredentialResponse.DeferredCredential>(payload = payload, keyPair = keyPair)
+        else -> Err(CredentialOfferError.createUnexpectedCredentialResponseStatusError(status))
+    }
+
+    private fun decodeVerifiableCredential(
+        payload: String,
+        keyPair: PrivateKey,
+    ): Result<CredentialResponse, DecodeCredentialPayloadError> = binding {
+        val response = decodeCredentialPayload<CredentialResponse.VerifiableCredential>(payload = payload, keyPair = keyPair).bind()
+        if (response.credentials.isEmpty()) {
+            Err(CredentialOfferError.createNoCredentialsFoundError()).bind()
+        }
+        response
+    }
+
+    private inline fun <reified T> decodeCredentialPayload(
+        payload: String,
+        keyPair: PrivateKey,
+    ): Result<T, DecodeCredentialPayloadError> = binding {
+        val jsonObjectString = decryptJWEWithSoftwareKey(
+            jweString = payload,
+            privateKey = keyPair,
+            limits = JweSizeLimits.CREDENTIAL,
+        ).mapError(DecryptJWEError::toDecodeCredentialPayloadError).bind()
+        safeJson.safeDecodeStringTo<T>(jsonObjectString).mapError(JsonParsingError::toDecodeCredentialPayloadError).bind()
     }
 
     override suspend fun fetchDeferredCredential(
@@ -412,23 +423,14 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
             throwable.toFetchDeferredCredentialError()
         }.bind()
 
-        val responseBody = httpResponse.body<String>()
-        val keyPair = payloadEncryption.responseEncryptionKeyPair.keyPair.keyPair.private
-
-        runSuspendCatching {
-            when (httpResponse.status) {
-                HttpStatusCode.OK -> decodeVerifiableCredential(responseBody, keyPair)
-                HttpStatusCode.Accepted -> decodeCredentialPayload<CredentialResponse.DeferredCredential>(responseBody, keyPair)
-                else -> error("Unhandled credential response status: ${httpResponse.status}")
-            }
-        }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Error during fetch verifiable credential")
-            CredentialOfferError.Unexpected(throwable)
-        }.bind()
+        decodeCredentialResponse(
+            status = httpResponse.status,
+            payload = httpResponse.body<String>(),
+            keyPair = payloadEncryption.responseEncryptionKeyPair.keyPair.keyPair.private,
+        ).mapError(DecodeCredentialPayloadError::toFetchDeferredCredentialError).bind()
     }
 
     private suspend fun Throwable.toFetchDeferredCredentialError(): FetchDeferredCredentialError {
-        Timber.e(t = this, message = "fetch deferred credential failed")
         return when (this) {
             is ClientRequestException -> {
                 when (response.status) {
@@ -444,18 +446,18 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
                             },
                             failure = { jsonParsingError ->
                                 when (jsonParsingError) {
-                                    is JsonError.Unexpected -> CredentialOfferError.Unexpected(jsonParsingError.throwable)
+                                    is JsonError.General -> jsonParsingError.mapTo(CredentialOfferError::General)
                                 }
                             }
                         )
                     }
 
-                    else -> CredentialOfferError.Unexpected(this)
+                    else -> CredentialOfferError.createGeneralError(throwable = this, details = "fetch deferred credential failed")
                 }
             }
 
-            is IOException -> CredentialOfferError.NetworkInfoError
-            else -> CredentialOfferError.Unexpected(this)
+            is IOException -> CredentialOfferError.createNetworkInfoError(this)
+            else -> CredentialOfferError.createGeneralError(throwable = this, details = "fetch deferred credential failed")
         }
     }
 
@@ -463,46 +465,28 @@ internal class CredentialOfferRepositoryImpl @Inject constructor(
     private fun handleDeferredCredentialErrorBody(
         errorBody: HttpErrorBody,
         dpopNonce: String?,
-    ): FetchDeferredCredentialError = when (errorBody.error?.lowercase()) {
+    ): FetchDeferredCredentialError = when (val error = errorBody.error?.lowercase()) {
         // see https://www.rfc-editor.org/rfc/rfc6750.html#section-3.1
-        "invalid_request" -> CredentialOfferError.InvalidRequestBearerToken
-        "invalid_token" -> CredentialOfferError.InvalidToken
-        "insufficient_scope" -> CredentialOfferError.InsufficientScope
+        "invalid_request" -> CredentialOfferError.createInvalidRequestBearerTokenError()
+        "invalid_token" -> CredentialOfferError.createInvalidTokenError()
+        "insufficient_scope" -> CredentialOfferError.createInsufficientScopeError()
         // see https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-8.3.1.2
-        "invalid_credential_request" -> CredentialOfferError.InvalidCredentialRequest
-        "unknown_credential_configuration" -> CredentialOfferError.UnknownCredentialConfiguration
-        "unknown_credential_identifier" -> CredentialOfferError.UnknownCredentialIdentifier
-        "invalid_proof" -> CredentialOfferError.InvalidProof
-        "invalid_nonce" -> CredentialOfferError.InvalidNonce
-        "use_dpop_nonce" -> CredentialOfferError.UseDPoPNonce(dpopNonce)
-        "invalid_dpop_proof" -> CredentialOfferError.InvalidDPoPProof
-        "invalid_encryption_parameters" -> CredentialOfferError.InvalidEncryptionParameters
-        "credential_request_denied" -> CredentialOfferError.CredentialRequestDenied
+        "invalid_credential_request" -> CredentialOfferError.createInvalidCredentialRequestError()
+        "unknown_credential_configuration" -> CredentialOfferError.createUnknownCredentialConfigurationError()
+        "unknown_credential_identifier" -> CredentialOfferError.createUnknownCredentialIdentifierError()
+        "invalid_proof" -> CredentialOfferError.createInvalidProofError()
+        "invalid_nonce" -> CredentialOfferError.createInvalidNonceError()
+        "use_dpop_nonce" -> CredentialOfferError.createUseDPoPNonceError(dpopNonce)
+        "invalid_dpop_proof" -> CredentialOfferError.createInvalidDPoPProofError()
+        "invalid_encryption_parameters" -> CredentialOfferError.createInvalidEncryptionParametersError()
+        "credential_request_denied" -> CredentialOfferError.createCredentialRequestDeniedError()
         // see https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-9.3
-        "invalid_transaction_id" -> CredentialOfferError.InvalidTransactionId
-        else -> CredentialOfferError.InvalidCredentialOffer
+        "invalid_transaction_id" -> CredentialOfferError.createInvalidTransactionIdError()
+        else -> CredentialOfferError.createInvalidCredentialOfferError(error)
     }
 
     companion object {
         private const val PRE_AUTHORIZED_KEY = "urn:ietf:params:oauth:grant-type:pre-authorized_code"
         private const val REFRESH_TOKEN_KEY = "refresh_token"
-    }
-}
-
-private fun Throwable.toFetchNonceError(): FetchNonceError = when (this) {
-    is IOException -> CredentialOfferError.NetworkInfoError
-    else -> CredentialOfferError.Unexpected(this)
-}
-
-private fun Throwable.toFetchIssuerConfigurationError(): FetchIssuerConfigurationError = when (this) {
-    is IOException -> CredentialOfferError.NetworkInfoError
-    else -> CredentialOfferError.Unexpected(this)
-}
-
-private fun Throwable.toFetchIssuerCredentialInfoError(): FetchIssuerCredentialInfoError {
-    Timber.e(t = this, message = "fetch issuer credential info failed")
-    return when (this) {
-        is IOException -> CredentialOfferError.NetworkInfoError
-        else -> CredentialOfferError.Unexpected(this)
     }
 }

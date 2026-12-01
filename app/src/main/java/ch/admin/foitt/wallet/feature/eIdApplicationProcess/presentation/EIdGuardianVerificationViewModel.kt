@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.model.GuardianVerificationUiState
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError
@@ -31,6 +33,7 @@ import com.github.michaelbull.result.annotation.UnsafeResultErrorAccess
 import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.getError
+import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -120,6 +123,7 @@ internal class EIdGuardianVerificationViewModel @AssistedInject constructor(
             fetchGuardianVerificationResult.value?.onOk { guardianVerificationResponse ->
                 processInvitationResult.update {
                     processInvitation(guardianVerificationResponse.legalRepresentantVerificationRequestUrl)
+                        .onErr { it.log(ViewmodelPrefixes.EID_GUARDIAN_VERIFICATION) }
                 }
             }
         }.trackCompletion(isLoading)
@@ -139,8 +143,7 @@ internal class EIdGuardianVerificationViewModel @AssistedInject constructor(
     private fun handleProcessInvitationSuccess(
         processInvitationResult: ProcessInvitationResult,
     ): GuardianVerificationUiState = when (processInvitationResult) {
-        is ProcessInvitationResult.DeferredCredential,
-        is ProcessInvitationResult.CredentialOffer -> uiStateUnexpectedError
+        is ProcessInvitationResult.CredentialOfferReceived -> uiStateUnexpectedError
 
         is ProcessInvitationResult.PresentationRequest -> {
             val destination = Destination.PresentationRequestScreen(
@@ -179,37 +182,37 @@ internal class EIdGuardianVerificationViewModel @AssistedInject constructor(
         is InvitationError.NoCompatibleCredential,
         is InvitationError.EmptyWallet -> uiStateNoValidCredential
 
-        InvitationError.NetworkError -> uiStateNetworkError
-        InvitationError.CredentialOfferExpired,
-        InvitationError.IncompatibleDeviceKeyStorage,
-        InvitationError.InvalidCredentialOffer,
-        InvitationError.InvalidInput,
+        is InvitationError.NetworkError -> uiStateNetworkError
+        is InvitationError.CredentialOfferExpired,
+        is InvitationError.IncompatibleDeviceKeyStorage,
+        is InvitationError.InvalidCredentialOffer,
+        is InvitationError.InvalidInput,
         is InvitationError.InvalidPresentation,
-        InvitationError.InvalidPresentationRequest,
-        InvitationError.Unexpected,
-        InvitationError.UnknownIssuer,
-        InvitationError.UnknownVerifier,
-        InvitationError.UnverifiedIssuer,
+        is InvitationError.InvalidPresentationRequest,
+        is InvitationError.General,
+        is InvitationError.UnknownIssuer,
+        is InvitationError.UnknownVerifier,
+        is InvitationError.UnverifiedIssuer,
         is InvitationError.UnverifiedVerifier,
-        InvitationError.UnauthorizedIssuance,
+        is InvitationError.UnauthorizedIssuance,
         is InvitationError.UnknownRegistry,
         is InvitationError.MetadataMisconfiguration,
-        InvitationError.CredentialRequestDenied,
-        InvitationError.InsufficientScope,
-        InvitationError.InvalidCredentialOffer,
-        InvitationError.InvalidCredentialRequest,
-        InvitationError.InvalidEncryptionParameters,
-        InvitationError.InvalidClient,
-        InvitationError.InvalidNonce,
-        InvitationError.InvalidProof,
-        InvitationError.InvalidRequest,
-        InvitationError.InvalidToken,
-        InvitationError.InvalidRequestBearerToken,
-        InvitationError.UnauthorizedClient,
-        InvitationError.UnauthorizedGrantType,
-        InvitationError.UnknownCredentialConfiguration,
-        InvitationError.UnknownCredentialIdentifier,
-        InvitationError.UnsupportedKeyStorageSecurityLevel,
+        is InvitationError.CredentialRequestDenied,
+        is InvitationError.InsufficientScope,
+        is InvitationError.InvalidCredentialOffer,
+        is InvitationError.InvalidCredentialRequest,
+        is InvitationError.InvalidEncryptionParameters,
+        is InvitationError.InvalidClient,
+        is InvitationError.InvalidNonce,
+        is InvitationError.InvalidProof,
+        is InvitationError.InvalidRequest,
+        is InvitationError.InvalidToken,
+        is InvitationError.InvalidRequestBearerToken,
+        is InvitationError.UnauthorizedClient,
+        is InvitationError.UnauthorizedGrantType,
+        is InvitationError.UnknownCredentialConfiguration,
+        is InvitationError.UnknownCredentialIdentifier,
+        is InvitationError.UnsupportedKeyStorageSecurityLevel,
         is InvitationError.InvalidTransactionData,
         is InvitationError.InvalidClientPresentation -> uiStateUnexpectedError
     }

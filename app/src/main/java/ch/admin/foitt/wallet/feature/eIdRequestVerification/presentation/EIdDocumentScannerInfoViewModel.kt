@@ -3,7 +3,7 @@ package ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.GetEIdRequestCase
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toEIdDocumentType
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentSelection
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
 import ch.admin.foitt.wallet.platform.navigation.domain.model.DestinationGroup
@@ -17,12 +17,13 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 @HiltViewModel(assistedFactory = EIdDocumentScannerInfoViewModel.Factory::class)
 internal class EIdDocumentScannerInfoViewModel @AssistedInject constructor(
     private val navManager: NavigationManager,
     @Assisted private val caseId: String,
-    getDocumentType: GetDocumentType,
+    getDocumentSelection: GetDocumentSelection,
     getEIdRequestCase: GetEIdRequestCase,
     setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
@@ -39,7 +40,7 @@ internal class EIdDocumentScannerInfoViewModel @AssistedInject constructor(
     }
 
     val documentType: StateFlow<EIdUiDocumentType> = if (isFirstDocScan) {
-        getDocumentType()
+        getDocumentSelection().map { it.documentType }.toStateFlow(EIdUiDocumentType.IDENTITY_CARD)
     } else {
         flow {
             val documentType = getEIdRequestCase(caseId).mapOrElse(

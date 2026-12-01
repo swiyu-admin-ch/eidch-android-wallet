@@ -108,32 +108,32 @@ class ValidateNonComplianceTrustListStatementImplTest {
         val exception = IllegalStateException("jwt error")
         coEvery {
             mockValidateTrustStatementJwt(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt missing the type returns an error`() = runTest {
+    fun `A jwt missing the type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns null
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with invalid type returns an error`() = runTest {
+    fun `A jwt with invalid type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns "other type"
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -141,12 +141,12 @@ class ValidateNonComplianceTrustListStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockValidateTrustStatementStatus(mockTrustStatement)
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -154,26 +154,26 @@ class ValidateNonComplianceTrustListStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockIsTrustedDid(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt without non compliant actors returns an error`() = runTest {
+    fun `A jwt without non compliant actors returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns buildJsonObject {}
 
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt without actor returns an error`() = runTest {
+    fun `A jwt without actor returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns payloadWithActor(
             actor = null,
             reason = JsonPrimitive(REASON),
@@ -182,11 +182,11 @@ class ValidateNonComplianceTrustListStatementImplTest {
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt without reason returns an error`() = runTest {
+    fun `A jwt without reason returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns payloadWithActor(
             actor = ACTOR_DID,
             reason = null,
@@ -195,11 +195,11 @@ class ValidateNonComplianceTrustListStatementImplTest {
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with null reason returns an error`() = runTest {
+    fun `A jwt with null reason returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns payloadWithActor(
             actor = ACTOR_DID,
             reason = JsonNull,
@@ -208,11 +208,11 @@ class ValidateNonComplianceTrustListStatementImplTest {
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with object reason returns an error`() = runTest {
+    fun `A jwt with object reason returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns payloadWithActor(
             actor = ACTOR_DID,
             reason = buildJsonObject {},
@@ -221,7 +221,7 @@ class ValidateNonComplianceTrustListStatementImplTest {
         useCase(
             trustStatement = mockTrustStatement,
             actorDid = ACTOR_DID
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     private fun setupDefaultMocks() {

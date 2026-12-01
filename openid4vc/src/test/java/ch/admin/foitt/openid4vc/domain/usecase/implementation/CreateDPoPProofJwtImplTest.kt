@@ -1,10 +1,10 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.DigestAlgorithm
-import ch.admin.foitt.openid4vc.domain.model.JwkError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
@@ -140,7 +140,7 @@ class CreateDPoPProofJwtImplTest {
     fun `creating a dpop proof jwt maps jwk creation errors`() = runTest {
         coEvery {
             mockCreateJwk(any(), any())
-        } returns Err(JwkError.Unexpected(null))
+        } returns Err(JwkError.createGeneralError(throwable = null))
 
         createDPoPProofJwt(
             method = "post",
@@ -150,7 +150,7 @@ class CreateDPoPProofJwtImplTest {
             accessToken = ACCESS_TOKEN,
             keyAttestationJwt = null,
             requestBody = null,
-        ).assertErrorType(CredentialOfferError.Unexpected::class)
+        ).assertErrorType(CredentialOfferError.General::class)
     }
 
     private companion object {

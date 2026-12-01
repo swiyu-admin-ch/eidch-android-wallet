@@ -71,14 +71,16 @@ class FetchOcaBundleImplTest {
     @Test
     fun `Fetching oca bundle with url maps error from the oca repository`() = runTest {
         val exception = IllegalStateException("oca repo error")
-        coEvery { mockOcaRepository.fetchOcaBundleByUrl(URL(OCA_URL)) } returns Err(OcaError.Unexpected(exception))
+        coEvery { mockOcaRepository.fetchOcaBundleByUrl(URL(OCA_URL)) } returns Err(OcaError.createGeneralError(exception))
 
-        useCase(OCA_URL, OCA_URL_INTEGRITY).assertErrorType(OcaError.Unexpected::class)
+        useCase(OCA_URL, OCA_URL_INTEGRITY).assertErrorType(OcaError.General::class)
     }
 
     @Test
     fun `Fetching oca bundle with url maps errors from validating the sub resource`() = runTest {
-        coEvery { mockSRIValidator(ocaResponse.encodeToByteArray(), OCA_URL_INTEGRITY) } returns Err(SRIError.ValidationFailed)
+        coEvery {
+            mockSRIValidator(ocaResponse.encodeToByteArray(), OCA_URL_INTEGRITY)
+        } returns Err(SRIError.createValidationError())
 
         useCase(OCA_URL, OCA_URL_INTEGRITY).assertErrorType(OcaError.InvalidOca::class)
     }

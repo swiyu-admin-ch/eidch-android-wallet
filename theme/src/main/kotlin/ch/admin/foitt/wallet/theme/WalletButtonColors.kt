@@ -139,7 +139,7 @@ object WalletButtonColors {
 
     @Composable
     fun feedbackDeclinePrimary(): ButtonColors = ButtonDefaults.textButtonColors(
-        containerColor = WalletTheme.colorScheme.onPrimary,
+        containerColor = WalletTheme.colorScheme.lightPrimary,
         contentColor = WalletTheme.colorScheme.onSurface,
         disabledContainerColor = WalletTheme.colorScheme.primary.copy(alpha = 0f),
         disabledContentColor = WalletTheme.colorScheme.onSurface,
@@ -148,7 +148,7 @@ object WalletButtonColors {
     @Composable
     fun feedbackDeclineSecondary(): ButtonColors = ButtonDefaults.textButtonColors(
         containerColor = WalletTheme.colorScheme.primary,
-        contentColor = WalletTheme.colorScheme.lightPrimary,
+        contentColor = WalletTheme.colorScheme.inversePrimary,
         disabledContainerColor = WalletTheme.colorScheme.primary.copy(alpha = 0f),
         disabledContentColor = WalletTheme.colorScheme.onSurface,
     )

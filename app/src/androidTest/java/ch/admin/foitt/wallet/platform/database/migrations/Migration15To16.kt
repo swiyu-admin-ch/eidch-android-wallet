@@ -6,6 +6,7 @@ import ch.admin.foitt.wallet.platform.database.domain.model.Credential
 import ch.admin.foitt.wallet.platform.database.util.getLongColumn
 import ch.admin.foitt.wallet.platform.database.util.getStringColumn
 import ch.admin.foitt.wallet.platform.utils.compress
+import ch.admin.foitt.wallet.util.seedOneRowPerTable
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import java.io.IOException
@@ -97,14 +98,19 @@ class Migration15To16 : BaseDBMigrationTest() {
         """.trimIndent()
 
         db.execSQL(
-            "INSERT INTO `RawCredentialData` (`id`,`credentialId`,`rawOIDMetadata`,`rawOcaBundle`) " +
-                "VALUES (?, ?, ?, ?)",
+            "INSERT INTO `RawCredentialData` (`id`,`credentialId`,`rawOIDMetadata`,`rawOcaBundle`) VALUES (?, ?, ?, ?)",
             arrayOf(
                 expectedRawCredentialDataId + 1,
                 expectedCredentialId + 1,
                 notMigratableMetadata.toByteArray().compress(),
                 rawOcaBundle
             )
+        )
+
+        // insert a credential without IssuerCredentialInfo
+        db.execSQL(
+            "INSERT INTO `Credential` (`id`,`format`,`selectedConfigurationId`,`createdAt`) " +
+                "VALUES (${expectedCredentialId + 2},'${Credential.Converters().fromCredentialFormat(expectedFormat)}','$expectedSelectedConfigurationId',$expectedCreatedAt)"
         )
 
         db.close()
@@ -115,7 +121,7 @@ class Migration15To16 : BaseDBMigrationTest() {
         // manually validate migrated credential
         val cursor = db.query("SELECT * FROM `Credential`")
 
-        // Only 1 of 2 Credentials could be migrated
+        // Only 1 of 3 Credentials could be migrated
         assertEquals(1, cursor.count)
         cursor.moveToFirst()
 
@@ -127,5 +133,27 @@ class Migration15To16 : BaseDBMigrationTest() {
         assertEquals(expectedCreatedAt, cursor.getLongColumn("createdAt"))
 
         db.close()
+    }
+
+    @Test
+    fun migrationRemovesAllDataFromBrokenCredentials() {
+        // create db with schema version 15
+        var db = helper.createDatabase(testDbName, 15)
+
+        val mockData = db.seedOneRowPerTable()
+
+        db.close()
+
+        // re-open db with version 16 and provide MIGRATION_15_16 as migration path
+        db = helper.runMigrationsAndValidate(testDbName, 16, true, Migration15to16)
+
+        // manually validate migrated credential
+        val excludedTables = listOf("ClientAttestation")
+
+        mockData.keys.forEach { table ->
+            val cursor = db.query("SELECT * FROM `$table`")
+            val size = if (table !in excludedTables) { 0 } else { 1 }
+            assertEquals(size, cursor.count)
+        }
     }
 }

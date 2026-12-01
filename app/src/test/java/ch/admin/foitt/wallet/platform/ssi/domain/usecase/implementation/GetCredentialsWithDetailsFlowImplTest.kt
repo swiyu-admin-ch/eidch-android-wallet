@@ -11,13 +11,13 @@ import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredential
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithDisplaysAndClusters
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithDisplaysAndClustersRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialsWithDetailsFlow
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.claims
-import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.credentialDisplay1
-import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.credentialDisplay2
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.credentialDisplayData1
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.credentialDisplayData2
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.credentialDisplays
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -43,6 +43,9 @@ class GetCredentialsWithDetailsFlowImplTest {
 
     @MockK
     lateinit var mockMapToCredentialDisplayData: MapToCredentialDisplayData
+
+    @MockK
+    lateinit var mockGetCredentialDisplay: GetCredentialDisplay
 
     @MockK
     lateinit var mockCredential1: Credential
@@ -77,6 +80,7 @@ class GetCredentialsWithDetailsFlowImplTest {
         getCredentialsWithDetailsFlow = GetCredentialsWithDetailsFlowImpl(
             mockCredentialWithDisplaysAndClustersRepository,
             mockMapToCredentialDisplayData,
+            mockGetCredentialDisplay,
         )
 
         success()
@@ -102,14 +106,14 @@ class GetCredentialsWithDetailsFlowImplTest {
     fun `Getting the credentialsWithDisplays flow maps errors from the repository`() = runTest {
         val exception = IllegalStateException("db error")
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialsWithDisplaysAndClustersFlow()
-        } returns flowOf(Err(SsiError.Unexpected(exception)))
+            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialsWithClustersFlow()
+        } returns flowOf(Err(SsiError.createGeneralError(exception)))
 
         val result = getCredentialsWithDetailsFlow().firstOrNull()
 
         assertNotNull(result)
-        val error = result?.assertErrorType(SsiError.Unexpected::class)
-        assertEquals(exception, error?.cause)
+        val error = result?.assertErrorType(SsiError.General::class)
+        assertEquals(exception, error?.errorOccurrence?.throwable)
     }
 
     @Test
@@ -118,24 +122,24 @@ class GetCredentialsWithDetailsFlowImplTest {
         coEvery {
             mockMapToCredentialDisplayData(
                 mockVerifiableCredential1,
-                listOf(credentialDisplay1),
+                credentialDisplays,
                 claims,
                 CredentialFormat.VC_SD_JWT,
                 CredentialStatus.VALID,
             )
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val result = getCredentialsWithDetailsFlow().firstOrNull()
 
         assertNotNull(result)
-        result?.assertErrorType(SsiError.Unexpected::class)
+        result?.assertErrorType(SsiError.General::class)
     }
 
     private fun success() {
+        coEvery { mockGetCredentialDisplay(any()) } returns flowOf(Ok(credentialDisplays))
         every {
             mockCredentialWithDisplaysAndClusters1.verifiableCredential
         } returns mockVerifiableCredential1
-        every { mockCredentialWithDisplaysAndClusters1.credentialDisplays } returns listOf(credentialDisplay1)
         every { mockCredentialWithDisplaysAndClusters1.clusters } returns listOf(
             ClusterWithDisplaysAndClaims(
                 clusterWithDisplays = mockCluster1,
@@ -147,7 +151,6 @@ class GetCredentialsWithDetailsFlowImplTest {
         every {
             mockCredentialWithDisplaysAndClusters2.verifiableCredential
         } returns mockVerifiableCredential2
-        every { mockCredentialWithDisplaysAndClusters2.credentialDisplays } returns listOf(credentialDisplay2)
         every { mockCredentialWithDisplaysAndClusters2.clusters } returns listOf(
             ClusterWithDisplaysAndClaims(
                 clusterWithDisplays = mockCluster2,
@@ -157,13 +160,13 @@ class GetCredentialsWithDetailsFlowImplTest {
         coEvery { mockCredentialWithDisplaysAndClusters2.credential } returns MockCredentialDetail.credential
         every { mockCredentialWithDisplaysAndClusters2.nextPresentableStatus } returns CredentialStatus.VALID
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialsWithDisplaysAndClustersFlow()
+            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialsWithClustersFlow()
         } returns flowOf(Ok(listOf(mockCredentialWithDisplaysAndClusters1, mockCredentialWithDisplaysAndClusters2)))
 
         coEvery {
             mockMapToCredentialDisplayData(
                 mockVerifiableCredential1,
-                listOf(credentialDisplay1),
+                credentialDisplays,
                 claims,
                 CredentialFormat.VC_SD_JWT,
                 CredentialStatus.VALID,
@@ -173,7 +176,7 @@ class GetCredentialsWithDetailsFlowImplTest {
         coEvery {
             mockMapToCredentialDisplayData(
                 mockVerifiableCredential2,
-                listOf(credentialDisplay2),
+                credentialDisplays,
                 claims,
                 CredentialFormat.VC_SD_JWT,
                 CredentialStatus.VALID,

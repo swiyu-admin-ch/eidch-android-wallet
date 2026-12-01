@@ -9,7 +9,6 @@ import ch.admin.foitt.openid4vc.domain.model.presentationRequest.ClientIdentifie
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.RequestObject
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.RequestObjectVerificationOutcome
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.getVerificationTrustStatementJwt
-import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtError
 import ch.admin.foitt.openid4vc.domain.usecase.VerifyRequestObjectSignature
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
@@ -23,22 +22,23 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.Vali
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VerificationQueryPublicStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.platform.utils.JsonParsingError
 import ch.admin.foitt.wallet.platform.utils.SafeJson
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
+import com.github.michaelbull.result.binding
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.serialization.json.jsonPrimitive
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import javax.inject.Inject
 
 class ValidatePresentationRequestImpl @Inject constructor(
     private val safeJson: SafeJson,
     private val environmentSetupRepository: EnvironmentSetupRepository,
-    private val processIdentityTrustStatement: ProcessIdentityTrustStatement,
+    private val validateIdentityTrustStatement: ValidateIdentityTrustStatement,
     private val verifyRequestObjectSignature: VerifyRequestObjectSignature,
     private val getActorEnvironment: GetActorEnvironment,
     private val validateVqPs: ValidateVerificationQueryPublicStatement,
@@ -48,24 +48,25 @@ class ValidatePresentationRequestImpl @Inject constructor(
         requestObject: RequestObject
     ): Result<PresentationRequestWithRaw, ValidatePresentationRequestError> = coroutineBinding {
         val request = validateAuthorizationRequest(verificationProcessType, requestObject).bind()
-        val verifierAttestationTrusted = verifierAttestationTrusted(
-            requestObject,
-            request.responseUri,
-            request.state,
-            verificationProcessType
-        ).bind()
-        val idTS = if (verifierAttestationTrusted != true) {
-            validateIdentityTrust(request).bind()
-        } else {
-            null
+        val verificationOutcome = verifyRequestObjectSignature(
+            requestObject = requestObject,
+            trustedAttestationDids = environmentSetupRepository.attestationsServiceTrustedDids,
+        ).mapError { error ->
+            error.toValidatePresentationRequestError(request.responseUri, request.state)
+        }.bind()
+
+        when (verificationOutcome) {
+            RequestObjectVerificationOutcome.DID_PATH -> validateIdentityTrust(request).bind()
+            RequestObjectVerificationOutcome.ATTESTATION_TRUSTED -> {}
         }
+
         PresentationRequestWithRaw(
             authorizationRequest = request,
             rawPresentationRequest = requestObject.jwt.rawJwt,
             verificationProcessType = verificationProcessType,
-            verifierAttestationTrusted = verifierAttestationTrusted,
             dcqlQuery = request.getDcqlQuery().bind(),
-            hasVerifiedQuery = verifierAttestationTrusted == true || idTS == null || // remove idTS check when contracting TP 1.0
+            hasVerifiedQuery = verificationOutcome == RequestObjectVerificationOutcome.ATTESTATION_TRUSTED ||
+                request.scope != null &&
                 request.getVerificationTrustStatementJwt(VerificationQueryPublicStatement.TYPE) != null,
         )
     }
@@ -80,25 +81,44 @@ class ValidatePresentationRequestImpl @Inject constructor(
             .bind()
 
         val responseUri = if (verificationProcessType == VerificationProcessType.NETWORK) {
-            authorizationRequest.responseUri
-                ?: Err(CredentialPresentationError.Unexpected(IllegalStateException("Response URI is missing"))).bind()
+            authorizationRequest.responseUri ?: Err(CredentialPresentationError.createMissingResponseUriError()).bind()
         } else {
             null
         }
         validateJwtClaims(jwt, verificationProcessType, responseUri).bind()
-
-        val isClientIdentifierValid = authorizationRequest.clientIdentifier.isValid(requestObject, verificationProcessType)
-        if (jwt.type != JWT_HEADER_TYP || !isClientIdentifierValid || !authorizationRequest.isValid()) {
-            Err(CredentialPresentationError.InvalidRequest(responseUri, authorizationRequest.state)).bind<Unit>()
-        }
+        validateRequestParameters(
+            jwt = jwt,
+            authorizationRequest = authorizationRequest,
+            requestObject = requestObject,
+            verificationProcessType = verificationProcessType,
+            responseUri = responseUri,
+        ).bind()
         if (authorizationRequest.transactionData != null) {
-            Err(CredentialPresentationError.InvalidTransactionData(responseUri, authorizationRequest.state)).bind<Unit>()
+            Err(
+                CredentialPresentationError.createInvalidTransactionDataError(
+                    responseUri = responseUri,
+                    state = authorizationRequest.state,
+                )
+            ).bind<Unit>()
+        }
+
+        if (verificationProcessType == VerificationProcessType.PROXIMITY) {
+            validateOrigin(
+                origin = requestObject.origin,
+                expectedOrigins = authorizationRequest.expectedOrigins,
+                state = authorizationRequest.state,
+            ).bind()
         }
 
         if (authorizationRequest.clientIdentifier.clientIdPrefix == ClientIdentifier.ClientIdPrefix.DecentralizedIdentifier) {
             val verifierEnvironment = getActorEnvironment(authorizationRequest.clientIdentifier.clientId)
             if (verifierEnvironment == ActorEnvironment.EXTERNAL) {
-                Err(CredentialPresentationError.UnknownRegistry(responseUri, authorizationRequest.state)).bind()
+                Err(
+                    CredentialPresentationError.createUnknownRegistryError(
+                        responseUri = responseUri,
+                        state = authorizationRequest.state,
+                    )
+                ).bind()
             }
         }
 
@@ -109,19 +129,55 @@ class ValidatePresentationRequestImpl @Inject constructor(
         jwt: Jwt,
         verificationProcessType: VerificationProcessType,
         responseUri: String?,
-    ): Result<Unit, ValidatePresentationRequestError> = runSuspendCatching {
-        check(jwt.algorithm == SignatureAlgorithm.ES256.stdName)
-        if (verificationProcessType == VerificationProcessType.NETWORK) {
-            checkNotNull(jwt.keyId) { "keyId is missing" }
+    ): Result<Unit, ValidatePresentationRequestError> = binding {
+        when {
+            jwt.algorithm != SignatureAlgorithm.ES256.stdName ->
+                Err(CredentialPresentationError.createUnsupportedAlgorithmError(responseUri = responseUri, state = null)).bind()
+            verificationProcessType == VerificationProcessType.NETWORK && jwt.keyId == null ->
+                Err(CredentialPresentationError.createMissingKeyIdError(responseUri = responseUri, state = null)).bind()
+            jwt.jwtValidity != Validity.Valid ->
+                Err(CredentialPresentationError.createInvalidJwtValidityError(responseUri = responseUri, state = null)).bind()
         }
-        check(jwt.jwtValidity == Validity.Valid) { "jwt is not yet valid or expired" }
         // aud is currently optional due to expand phase
-        val aud = jwt.payloadJson[CLAIM_AUDIENCE]?.jsonPrimitive?.content
-        if (aud != null) {
-            check(aud == "https://self-issued.me/v2" || aud == jwt.iss) { "neither static nor dynamic discovery is used" }
+        runSuspendCatching {
+            val aud = jwt.payloadJson[CLAIM_AUDIENCE]?.jsonPrimitive?.content
+            if (aud != null) {
+                check(aud == "https://self-issued.me/v2" || aud == jwt.iss) { "neither static nor dynamic discovery is used" }
+            }
+        }.mapError { throwable ->
+            CredentialPresentationError.createInvalidAudienceError(responseUri = responseUri, state = null, throwable = throwable)
+        }.bind()
+    }
+
+    private fun validateRequestParameters(
+        jwt: Jwt,
+        authorizationRequest: AuthorizationRequest,
+        requestObject: RequestObject,
+        verificationProcessType: VerificationProcessType,
+        responseUri: String?,
+    ): Result<Unit, ValidatePresentationRequestError> = binding {
+        val state = authorizationRequest.state
+        when {
+            jwt.type != JWT_HEADER_TYP ->
+                Err(CredentialPresentationError.createInvalidJwtTypeError(responseUri = responseUri, state = state)).bind()
+            !authorizationRequest.clientIdentifier.isValid(requestObject, verificationProcessType) ->
+                Err(CredentialPresentationError.createInvalidClientIdentifierError(responseUri = responseUri, state = state)).bind()
+            !authorizationRequest.isValid() ->
+                Err(CredentialPresentationError.createInvalidAuthorizationRequestError(responseUri = responseUri, state = state)).bind()
         }
-    }.mapError { throwable ->
-        throwable.toValidatePresentationRequestError(responseUri = responseUri, state = null, message = "validatePresentationRequest error")
+    }
+
+    private fun validateOrigin(
+        origin: String?,
+        expectedOrigins: List<String>?,
+        state: String?,
+    ): Result<Unit, ValidatePresentationRequestError> = binding {
+        val actualOrigin = origin ?: Err(CredentialPresentationError.createMissingOriginError(responseUri = null, state = state)).bind()
+        val allowedOrigins = expectedOrigins
+            ?: Err(CredentialPresentationError.createMissingExpectedOriginsError(responseUri = null, state = state)).bind()
+        if (actualOrigin !in allowedOrigins) {
+            Err(CredentialPresentationError.createUntrustedOriginError(responseUri = null, state = state)).bind()
+        }
     }
 
     private fun ClientIdentifier.isValid(requestObject: RequestObject, verificationProcessType: VerificationProcessType) =
@@ -138,37 +194,13 @@ class ValidatePresentationRequestImpl @Inject constructor(
             responseMode in SUPPORTED_RESPONSE_MODES &&
             (responseMode != DIRECT_POST_JWT || !clientMetaData?.jwks?.keys.isNullOrEmpty())
 
-    private suspend fun verifierAttestationTrusted(
-        requestObject: RequestObject,
-        responseUri: String?,
-        state: String?,
-        verificationProcessType: VerificationProcessType
-    ): Result<Boolean?, ValidatePresentationRequestError> = coroutineBinding {
-        val verificationOutcome = verifyRequestObjectSignature(
-            requestObject = requestObject,
-            trustedAttestationDids = environmentSetupRepository.attestationsServiceTrustedDids,
-        ).mapError { error ->
-            error.toValidatePresentationRequestError(responseUri, state)
-        }.bind()
-
-        if (verificationOutcome == RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED &&
-            verificationProcessType == VerificationProcessType.NETWORK
-        ) {
-            Err(VcSdJwtError.IssuerValidationFailed.toValidatePresentationRequestError(responseUri, state)).bind<Unit>()
-        }
-        when (verificationOutcome) {
-            RequestObjectVerificationOutcome.ATTESTATION_TRUSTED -> true
-            RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED -> false
-            RequestObjectVerificationOutcome.DID_PATH -> null
-        }
-    }
-
     private suspend fun validateIdentityTrust(
         request: AuthorizationRequest
     ): Result<IdentityV2TrustStatement?, ValidatePresentationRequestError> = coroutineBinding {
         val identityV2Jwt = request.getVerificationTrustStatementJwt(IdentityV2TrustStatement.TYPE)
-        processIdentityTrustStatement(
-            identityTrustStatementJwt = identityV2Jwt,
+            ?: Err(CredentialPresentationError.createMissingIdTSError(responseUri = request.responseUri, state = request.state)).bind()
+        validateIdentityTrustStatement(
+            trustStatement = identityV2Jwt,
             actorDid = request.clientIdentifier.clientId,
         ).mapError { error ->
             error.toValidatePresentationRequestError(request.responseUri, request.state)
@@ -176,13 +208,19 @@ class ValidatePresentationRequestImpl @Inject constructor(
     }
 
     private suspend fun AuthorizationRequest.getDcqlQuery(): Result<DcqlQuery, ValidatePresentationRequestError> = coroutineBinding {
-        val query = if (scope != null) {
-            parseQueryFromVqPS(clientIdentifier.clientId).bind()
-        } else {
-            dcqlQuery ?: Err(CredentialPresentationError.InvalidRequest(responseUri, state)).bind<DcqlQuery>()
+        val dcqlQuery = dcqlQuery
+        val query = when {
+            scope != null && dcqlQuery != null ->
+                Err(CredentialPresentationError.createVerifiedAndUnverifiedDcqlQueryError(responseUri = responseUri, state = state)).bind()
+            scope != null -> parseQueryFromVqPS(clientIdentifier.clientId).bind()
+            dcqlQuery != null -> dcqlQuery
+            else -> Err(CredentialPresentationError.createMissingDcqlQueryError(responseUri = responseUri, state = state)).bind()
         }
-        if (query.hasEmptyClaims() || (state == null && !query.requestsOnlyHolderBinding())) {
-            Err(CredentialPresentationError.InvalidRequest(responseUri, state)).bind<DcqlQuery>()
+        if (query.hasEmptyClaims()) {
+            Err(CredentialPresentationError.createEmptyClaimsError(responseUri = responseUri, state = state)).bind()
+        }
+        if (query.requestsCredentialWithoutHolderBinding() && state == null) {
+            Err(CredentialPresentationError.createMissingStateError(responseUri = responseUri, state = null)).bind()
         }
         query
     }
@@ -191,13 +229,13 @@ class ValidatePresentationRequestImpl @Inject constructor(
         actorDid: String,
     ): Result<DcqlQuery, ValidatePresentationRequestError> = coroutineBinding {
         val vqPSJwt = getVerificationTrustStatementJwt(VerificationQueryPublicStatement.TYPE)
-            ?: Err(CredentialPresentationError.InvalidRequest(responseUri, state)).bind<Jwt>()
+            ?: Err(CredentialPresentationError.createMissingVqPsError(responseUri = responseUri, state = state)).bind()
         val vqPS = validateVqPs(
             jwt = vqPSJwt,
             actorDid = actorDid,
         ).mapError { it.toValidatePresentationRequestError(responseUri, state) }.bind()
         if (vqPS.request.scope != scope) {
-            Err(CredentialPresentationError.InvalidRequest(responseUri, state)).bind<DcqlQuery>()
+            Err(CredentialPresentationError.createScopeMismatchError(responseUri = responseUri, state = state)).bind()
         }
         vqPS.request.query
     }
@@ -209,9 +247,9 @@ class ValidatePresentationRequestImpl @Inject constructor(
 
     // State field must be provided if no holder binding is requested (field is optional and defaults to true)
     // see https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.3
-    private fun DcqlQuery.requestsOnlyHolderBinding() = credentials?.all {
-        it.requireCryptographicHolderBinding != false
-    } ?: false
+    private fun DcqlQuery.requestsCredentialWithoutHolderBinding() = credentials?.any {
+        it.requireCryptographicHolderBinding == false
+    } ?: true
 
     private fun ClientIdentifier.hasSameClientId(
         clientId: String?

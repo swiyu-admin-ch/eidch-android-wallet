@@ -54,9 +54,7 @@ class LoginWithBiometricsImpl @Inject constructor(
 
             openAppDatabase(
                 passphrase = decryptedPassphrase
-            ).onErr {
-                Timber.d("AppDatabase login failed")
-            }.mapError(OpenDatabaseError::toLoginWithBiometricsError).bind()
+            ).mapError(OpenDatabaseError::toLoginWithBiometricsError).bind()
 
             Timber.d("Biometric Authentication succeeded")
         }

@@ -7,6 +7,8 @@ import ch.admin.foitt.wallet.platform.database.data.dao.ActivityActorDisplayWith
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityClaimEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityWithDetailsDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityWithDisplaysDao
+import ch.admin.foitt.wallet.platform.database.data.dao.AnnouncementStateDao
+import ch.admin.foitt.wallet.platform.database.data.dao.BackupMetadataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BatchRefreshDataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BundleItemEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BundleItemWithKeyBindingDao
@@ -18,12 +20,9 @@ import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimClusterEn
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDisplayDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialIssuerDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialKeyBindingEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DaoProvider
 import ch.admin.foitt.wallet.platform.database.data.dao.DeferredCredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.DeferredCredentialWithDisplaysDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DpopBindingDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseWalletDao
@@ -31,6 +30,7 @@ import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseWithStateD
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestFileDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestStateDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ImageEntityDao
+import ch.admin.foitt.wallet.platform.database.data.dao.MediaDao
 import ch.admin.foitt.wallet.platform.database.data.dao.NonComplianceReasonDisplayEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.RawCredentialDataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialDao
@@ -152,7 +152,7 @@ internal class DatabaseWrapper @Inject constructor(
         withContext(ioDispatcher) {
             databaseMutex.withLock(mutexOwner) {
                 database.value?.changePassword(newPassphrase)
-                    ?: Err(DatabaseError.createReKeyFailed("Database is not open"))
+                    ?: Err(DatabaseError.createDatabaseNotOpenError())
             }
         }
 
@@ -195,15 +195,9 @@ internal class DatabaseWrapper @Inject constructor(
         it?.credentialAuthenticationDao()
     }
     override val dpopBindingDaoFlow: StateFlow<DpopBindingDao?> = getDaoFlow { it?.dpopBindingDao() }
-    override val deferredCredentialWithDisplaysDao: StateFlow<DeferredCredentialWithDisplaysDao?> = getDaoFlow {
-        it?.deferredCredentialWithDisplaysDao()
-    }
-    override val credentialDisplayDaoFlow: StateFlow<CredentialDisplayDao?> = getDaoFlow { it?.credentialDisplayDao() }
     override val credentialClaimDaoFlow: StateFlow<CredentialClaimDao?> = getDaoFlow { it?.credentialClaimDao() }
     override val credentialClaimDisplayDaoFlow: StateFlow<CredentialClaimDisplayDao?> =
         getDaoFlow { it?.credentialClaimDisplayDao() }
-    override val credentialIssuerDisplayDaoFlow: StateFlow<CredentialIssuerDisplayDao?> =
-        getDaoFlow { it?.credentialIssuerDisplayDao() }
     override val credentialClaimClusterEntityDao: StateFlow<CredentialClaimClusterEntityDao?> = getDaoFlow {
         it?.credentialClaimClusterEntityDao()
     }
@@ -244,5 +238,8 @@ internal class DatabaseWrapper @Inject constructor(
     override val rawCredentialDataDao: StateFlow<RawCredentialDataDao?> = getDaoFlow { it?.rawCredentialDataDao() }
     override val clientAttestationDaoFlow: StateFlow<ClientAttestationDao?> = getDaoFlow { it?.clientAttestationDao() }
     override val batchRefreshDataDao: StateFlow<BatchRefreshDataDao?> = getDaoFlow { it?.batchRefreshDataDao() }
+    override val backupMetadataDaoFlow: StateFlow<BackupMetadataDao?> = getDaoFlow { it?.backupMetadataDao() }
+    override val mediaDaoFlow: StateFlow<MediaDao?> = getDaoFlow { it?.mediaDao() }
+    override val announcementStateDaoFlow: StateFlow<AnnouncementStateDao?> = getDaoFlow { it?.announcementStateDao() }
     //endregion
 }

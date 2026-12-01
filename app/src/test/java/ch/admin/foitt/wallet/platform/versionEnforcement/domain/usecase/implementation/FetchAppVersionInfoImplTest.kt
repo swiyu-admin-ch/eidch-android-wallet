@@ -10,6 +10,8 @@ import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetAppVe
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetDeviceModel
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetOSVersion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetVersionEnforcement
+import ch.admin.foitt.wallet.util.assertErrorType
+import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
@@ -74,7 +76,7 @@ class FetchAppVersionInfoImplTest {
             defaultVersionEnforcement
         )
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Blocked)
         info as AppVersionInfo.Blocked
@@ -87,7 +89,7 @@ class FetchAppVersionInfoImplTest {
             defaultVersionEnforcement.copy(deviceBlacklist = listOf(DEVICE_MODEL))
         )
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Blocked)
         info as AppVersionInfo.Blocked
@@ -101,7 +103,7 @@ class FetchAppVersionInfoImplTest {
             forcedVersion = forcedVersion,
         )
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Blocked)
         info as AppVersionInfo.Blocked
@@ -117,14 +119,107 @@ class FetchAppVersionInfoImplTest {
             releaseDate = LocalDate.now(),
             supportUntil = LocalDate.now().plusDays(365),
             updateType = "optional",
-            version = forcedVersion
+            version = forcedVersion,
         )
 
         coEvery { mockGetVersionEnforcement() } returns Ok(
             defaultVersionEnforcement.copy(versions = listOf(suggestedVersion))
         )
 
-        val info = useCase()
+        val info = useCase().assertOk()
+
+        assertTrue(info is AppVersionInfo.Blocked)
+        info as AppVersionInfo.Blocked
+        assertEquals(EnforcementType.UPDATE_SUGGESTED, info.type)
+    }
+
+    @Test
+    fun `Fetching app version info where optional version has supportUntil in the past returns blocked (BR-MVS-04)`() = runTest {
+        val expiredVersion = VersionEnforcement.Versions(
+            message = listOf(display),
+            releaseDate = LocalDate.now().minusDays(100),
+            supportUntil = LocalDate.now().minusDays(1),
+            updateType = "optional",
+            version = appVersion,
+        )
+
+        coEvery { mockGetVersionEnforcement() } returns Ok(
+            defaultVersionEnforcement.copy(versions = listOf(expiredVersion))
+        )
+
+        val info = useCase().assertOk()
+
+        assertTrue(info is AppVersionInfo.Blocked)
+        info as AppVersionInfo.Blocked
+        assertEquals(EnforcementType.APP_BLOCKED, info.type)
+    }
+
+    @Test
+    fun `Fetching app version info where optional version has no supportUntil and expired lifetime returns blocked (BR-MVS-05)`() = runTest {
+        val expiredVersion = VersionEnforcement.Versions(
+            message = listOf(display),
+            releaseDate = LocalDate.now().minusDays(31),
+            supportUntil = null,
+            updateType = "optional",
+            version = appVersion,
+        )
+
+        coEvery { mockGetVersionEnforcement() } returns Ok(
+            defaultVersionEnforcement.copy(
+                lifetime = 30,
+                versions = listOf(expiredVersion),
+            )
+        )
+
+        val info = useCase().assertOk()
+
+        assertTrue(info is AppVersionInfo.Blocked)
+        info as AppVersionInfo.Blocked
+        assertEquals(EnforcementType.APP_BLOCKED, info.type)
+    }
+
+    @Test
+    fun `Fetching app version info where optional version has no supportUntil and valid lifetime returns update suggested (BR-MVS-06)`() = runTest {
+        val suggestedVersion = VersionEnforcement.Versions(
+            message = listOf(display),
+            releaseDate = LocalDate.now().minusDays(10),
+            supportUntil = null,
+            updateType = "optional",
+            version = forcedVersion,
+        )
+
+        coEvery { mockGetVersionEnforcement() } returns Ok(
+            defaultVersionEnforcement.copy(
+                lifetime = 30,
+                versions = listOf(suggestedVersion),
+            )
+        )
+
+        val info = useCase().assertOk()
+
+        assertTrue(info is AppVersionInfo.Blocked)
+        info as AppVersionInfo.Blocked
+        assertEquals(EnforcementType.UPDATE_SUGGESTED, info.type)
+    }
+
+    @Test
+    fun `Fetching app version info where optional version has future supportUntil even if lifetime expired returns update suggested`() = runTest {
+        val validVersion = VersionEnforcement.Versions(
+            message = listOf(display),
+            releaseDate = LocalDate.now().minusDays(100),
+            supportUntil = LocalDate.now().plusDays(30),
+            updateType = "optional",
+            version = forcedVersion,
+        )
+
+        coEvery { mockGetVersionEnforcement() } returns Ok(
+            defaultVersionEnforcement.copy(
+                lifetime = 30,
+                versions = listOf(validVersion),
+            )
+        )
+
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Blocked)
         info as AppVersionInfo.Blocked
@@ -141,7 +236,7 @@ class FetchAppVersionInfoImplTest {
             forcedVersion = appVersion,
         )
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Valid)
     }
@@ -154,7 +249,7 @@ class FetchAppVersionInfoImplTest {
         )
         every { mockGetLocalizedDisplay.invoke<VersionEnforcement.Display>(any()) } returns null
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Blocked)
         info as AppVersionInfo.Blocked
@@ -166,20 +261,18 @@ class FetchAppVersionInfoImplTest {
     fun `Fetching app version info where no info is available returns valid`() = runTest {
         coEvery { mockGetVersionEnforcement() } returns Ok(null)
 
-        val info = useCase()
+        val info = useCase().assertOk()
 
         assertTrue(info is AppVersionInfo.Valid)
     }
 
     @Test
-    fun `Fetching app version info where repository has an error returns unknown`() = runTest {
+    fun `Fetching app version info where repository has an error returns the error`() = runTest {
         coEvery {
             mockGetVersionEnforcement()
-        } returns Err(VersionEnforcementError.Unexpected(null))
+        } returns Err(VersionEnforcementError.createGeneralError(null))
 
-        val info = useCase()
-
-        assertTrue(info is AppVersionInfo.Unknown)
+        useCase().assertErrorType(VersionEnforcementError.General::class)
     }
 
     private fun setupDefaultMocks() {

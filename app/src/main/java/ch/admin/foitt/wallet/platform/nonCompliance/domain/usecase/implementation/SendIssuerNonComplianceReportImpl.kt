@@ -50,7 +50,7 @@ class SendIssuerNonComplianceReportImpl @Inject constructor(
                 .mapError(CredentialActivityRepositoryError::toSendNonComplianceReportError)
                 .bind()
         } ?: return@coroutineBinding Err(
-            NonComplianceError.Unexpected(IllegalStateException("activityId must not be null"))
+            NonComplianceError.createGeneralError(IllegalStateException("activityId must not be null"))
         ).bind<Unit>()
 
         val credentialId = activity.credentialId

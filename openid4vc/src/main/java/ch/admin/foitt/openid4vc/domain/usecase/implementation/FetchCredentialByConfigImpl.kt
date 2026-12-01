@@ -35,6 +35,6 @@ internal class FetchCredentialByConfigImpl @Inject constructor(
                     dpopKeyPair = dpopKeyPair,
                 ).mapError(FetchVcSdJwtCredentialError::toFetchCredentialByConfigError)
             }
-            is UnknownCredentialConfiguration -> Err(CredentialOfferError.UnsupportedCredentialFormat)
+            is UnknownCredentialConfiguration -> Err(CredentialOfferError.createUnsupportedCredentialFormatError())
         }
 }

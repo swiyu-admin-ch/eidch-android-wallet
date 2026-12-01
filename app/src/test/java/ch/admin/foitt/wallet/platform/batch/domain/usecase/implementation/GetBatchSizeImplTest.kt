@@ -66,7 +66,7 @@ class GetBatchSizeImplTest {
     fun `Returns zero when fetching the refresh data fails`() = runTest {
         coEvery {
             mockCredentialRefreshDataRepository.getBatchRefreshDataById(CREDENTIAL_ID)
-        } returns Err(CredentialRefreshDataError.Unexpected(IllegalStateException("refresh data repo error")))
+        } returns Err(CredentialRefreshDataError.createGeneralError(throwable = IllegalStateException("refresh data repo error")))
 
         assertEquals(0, useCase(CREDENTIAL_ID))
     }

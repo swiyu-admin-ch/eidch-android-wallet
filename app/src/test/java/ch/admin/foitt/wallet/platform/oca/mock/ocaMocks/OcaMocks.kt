@@ -11,7 +11,7 @@ import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.CharacterEncodin
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.DataSourceOverlay2x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.FormatOverlay1x0
-import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x0
+import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x1
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.MetaOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.OrderOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.SensitiveOverlay1x0
@@ -107,7 +107,7 @@ object OcaMocks {
     val ocaSimpleLabel = OcaBundle(
         captureBases = listOf(simpleCaptureBase),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -115,7 +115,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_AGE to ATTRIBUTE_LABEL_AGE_EN,
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_DE,
                 attributeLabels = mapOf(
@@ -283,7 +283,7 @@ object OcaMocks {
     val ocaSimple = OcaBundle(
         captureBases = listOf(simpleCaptureBase),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -291,7 +291,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_AGE to ATTRIBUTE_LABEL_AGE_EN,
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_DE,
                 attributeLabels = mapOf(
@@ -351,7 +351,7 @@ object OcaMocks {
     val ocaSimpleClaimsPathPointer = OcaBundle(
         captureBases = listOf(simpleCaptureBase),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -359,7 +359,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_AGE to ATTRIBUTE_LABEL_AGE_EN,
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = DIGEST,
                 language = LANGUAGE_DE,
                 attributeLabels = mapOf(
@@ -462,7 +462,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_RACE to CLAIMS_PATH_POINTER_PETS_RACE,
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = VALID_DIGEST_HUMAN,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -474,7 +474,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_PETS to "pets"
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = VALID_DIGEST_PET,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -654,7 +654,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_RACE to CLAIMS_PATH_POINTER_PETS_RACE,
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = VALID_DIGEST_HUMAN,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(
@@ -666,7 +666,7 @@ object OcaMocks {
                     ATTRIBUTE_KEY_PETS to "pets"
                 )
             ),
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = VALID_DIGEST_PET,
                 language = LANGUAGE_EN,
                 attributeLabels = mapOf(

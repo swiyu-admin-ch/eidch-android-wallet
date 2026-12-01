@@ -24,7 +24,7 @@ data class VcSdJwtCredentialConfiguration(
     @Serializable
     @SerialName("proof_types_supported")
     override val proofTypesSupported: Map<ProofType, ProofTypeConfig> = emptyMap(),
-    @SerialName("credential_metadata")
+    @SerialName(CREDENTIAL_METADATA)
     override val credentialMetadata: CredentialMetadata? = null,
     @SerialName("credential_refresh_disabled")
     override val credentialRefreshDisabled: Boolean = false,

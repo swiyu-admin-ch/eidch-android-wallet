@@ -17,7 +17,6 @@ import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.EntryOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.FormatOverlay
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.FormatOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay
-import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x0
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x1
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.OrderOverlay
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.OrderOverlay1x0
@@ -69,11 +68,6 @@ class GenerateOcaClaimDataImpl @Inject constructor() : GenerateOcaClaimData {
         val labels = captureBase.attributes.keys.associateWith { attribute ->
             labelOverlays.mapNotNull { overlay ->
                 when (overlay) {
-                    is LabelOverlay1x0 -> {
-                        overlay.attributeLabels[attribute]?.let {
-                            overlay.language to it
-                        }
-                    }
                     is LabelOverlay1x1 -> {
                         overlay.attributeLabels[attribute]?.let {
                             overlay.language to it

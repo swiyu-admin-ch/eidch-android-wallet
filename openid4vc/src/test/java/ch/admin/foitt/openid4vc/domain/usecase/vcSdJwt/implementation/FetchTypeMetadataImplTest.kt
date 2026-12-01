@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.URL
 
 class FetchTypeMetadataImplTest {
@@ -70,7 +71,9 @@ class FetchTypeMetadataImplTest {
 
     @Test
     fun `Fetching type metadata for VcSdJwt maps errors from type metadata repo`() = runTest {
-        coEvery { mockTypeMetadataRepository.fetchTypeMetadata(any()) } returns Err(TypeMetadataError.NetworkError)
+        coEvery {
+            mockTypeMetadataRepository.fetchTypeMetadata(any())
+        } returns Err(TypeMetadataError.createNetworkErrorError(throwable = IOException()))
 
         useCase(CREDENTIAL_VCT, typeMetadataUrl, CREDENTIAL_VCT_INTEGRITY).assertErrorType(TypeMetadataError.NetworkError::class)
     }
@@ -79,7 +82,7 @@ class FetchTypeMetadataImplTest {
     fun `Fetching type metadata for VcSdJwt maps errors from json decoding`() = runTest {
         coEvery { mockTypeMetadataRepository.fetchTypeMetadata(any()) } returns Ok("invalid type metadata json")
 
-        useCase(CREDENTIAL_VCT, typeMetadataUrl, CREDENTIAL_VCT_INTEGRITY).assertErrorType(TypeMetadataError.Unexpected::class)
+        useCase(CREDENTIAL_VCT, typeMetadataUrl, CREDENTIAL_VCT_INTEGRITY).assertErrorType(TypeMetadataError.General::class)
     }
 
     @Test
@@ -98,7 +101,7 @@ class FetchTypeMetadataImplTest {
 
     @Test
     fun `Fetching type metadata for VcSdJwt maps error from SRI validation`() = runTest {
-        coEvery { mockSRIValidator(any(), any()) } returns Err(SRIError.ValidationFailed)
+        coEvery { mockSRIValidator(any(), any()) } returns Err(SRIError.createValidationError())
 
         useCase(CREDENTIAL_VCT, typeMetadataUrl, CREDENTIAL_VCT_INTEGRITY).assertErrorType(TypeMetadataError.InvalidData::class)
     }

@@ -93,7 +93,7 @@ class GetPresentationRequestFromUriTest {
         coEvery {
             mockValidatePresentationRequest(
                 verificationProcessType = VerificationProcessType.NETWORK,
-                requestObject = RequestObject(mockJwt, CLIENT_ID, REDIRECT_URI)
+                requestObject = RequestObject(mockJwt, CLIENT_ID, null)
             )
         } returns Ok(mockPresentationRequestWithRaw)
 
@@ -113,7 +113,7 @@ class GetPresentationRequestFromUriTest {
         getPresentationRequestFromUri(URI(uri)).assertErrorType(InvitationError.InvalidUri::class)
 
         coVerify(exactly = 0) {
-            mockFetchPresentationRequest.invoke(url = any())
+            mockFetchPresentationRequest(url = any())
         }
     }
 
@@ -122,7 +122,7 @@ class GetPresentationRequestFromUriTest {
         getPresentationRequestFromUri(URI("invalid://invalid.com")).assertErrorType(InvitationError.InvalidUri::class)
 
         coVerify(exactly = 0) {
-            mockFetchPresentationRequest.invoke(url = any())
+            mockFetchPresentationRequest(url = any())
         }
     }
 
@@ -130,12 +130,12 @@ class GetPresentationRequestFromUriTest {
     fun `A repository network error should return an error`() = runTest {
         coEvery {
             mockFetchPresentationRequest(url = any())
-        } returns Err(PresentationRequestError.NetworkError)
+        } returns Err(PresentationRequestError.createNetworkError(Exception()))
 
         getPresentationRequestFromUri(validPresentationUri).assertErrorType(InvitationError.NetworkError::class)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockFetchPresentationRequest.invoke(url = any())
+            mockFetchPresentationRequest(url = any())
         }
     }
 
@@ -143,12 +143,12 @@ class GetPresentationRequestFromUriTest {
     fun `A presentation unexpected error should return an InvalidInvitation error`() = runTest {
         coEvery {
             mockFetchPresentationRequest(url = any())
-        } returns Err(PresentationRequestError.Unexpected(Exception()))
+        } returns Err(PresentationRequestError.createGeneralError(Exception()))
 
         getPresentationRequestFromUri(validPresentationUri).assertErrorType(InvitationError.InvalidPresentationRequest::class)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockFetchPresentationRequest.invoke(url = any())
+            mockFetchPresentationRequest(url = any())
         }
     }
 
@@ -162,14 +162,13 @@ class GetPresentationRequestFromUriTest {
                 verificationProcessType = VerificationProcessType.NETWORK,
                 requestObject = any()
             )
-        } returns Err(CredentialPresentationError.Unexpected(IllegalStateException("validation error")))
+        } returns Err(CredentialPresentationError.createGeneralError(throwable = IllegalStateException("validation error")))
 
-        getPresentationRequestFromUri(validSwiyuUri).assertErrorType(InvitationError.Unexpected::class)
+        getPresentationRequestFromUri(validSwiyuUri).assertErrorType(InvitationError.General::class)
     }
 
     companion object {
         const val CLIENT_ID = "clientId"
-        const val REDIRECT_URI = "https://rp.example"
 
         private val validPresentationUri =
             URI("https://example.org/get_request_object/88cf0d95-54c9-465f-9b97-0ba782314700")

@@ -28,7 +28,7 @@ internal class FetchRawAndParsedIssuerCredentialInfoImpl @Inject constructor(
             forceRefresh = forceRefresh,
         ).bind()
         if (rawAndParsedInfo.issuerCredentialInfo.credentialIssuer != issuerEndpoint) {
-            Err(CredentialOfferError.InvalidSignedMetadata("Credential issuers do not match")).bind<RawAndParsedIssuerCredentialInfo>()
+            Err(CredentialOfferError.createCredentialIssuerMismatchError()).bind()
         }
         validateIssuerMetadataJwt(
             credentialIssuerIdentifier = issuerEndpoint.toString(),

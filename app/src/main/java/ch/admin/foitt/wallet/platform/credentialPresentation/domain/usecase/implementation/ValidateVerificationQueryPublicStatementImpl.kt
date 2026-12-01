@@ -5,6 +5,7 @@ import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ValidateVerificationQueryPublicStatement
 import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IsTrustedDidError
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateTrustStatementJwtError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateVqPsError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VerificationQueryPublicStatement
@@ -16,12 +17,15 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VerificationQue
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VerificationQueryPublicStatement.Companion.TYPE
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VqPsRequest
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VqPsRequest.Companion.TYPE_DCQL
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toUnexpected
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toTrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toValidateVqPsError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.IsTrustedDid
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementJwt
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.util.validateSubject
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.util.validateType
 import ch.admin.foitt.wallet.platform.utils.JsonParsingError
 import ch.admin.foitt.wallet.platform.utils.SafeJson
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
@@ -42,47 +46,45 @@ class ValidateVerificationQueryPublicStatementImpl @Inject constructor(
             .mapError(ValidateTrustStatementJwtError::toValidateVqPsError)
             .bind()
 
+        val typ = jwt.validateType(TYPE).bind()
+        val sub = jwt.validateSubject(actorDid).bind()
+
+        val keyId = jwt.keyId ?: Err(TrustRegistryError.createMissingKeyIdError()).bind()
+        isTrustedDid(
+            keyId = keyId,
+            trustStatementType = TYPE,
+        ).mapError(IsTrustedDidError::toValidateVqPsError)
+            .bind()
+
+        val requestJson = jwt.payloadJson[CLAIM_NAME_REQUEST]
+            ?: Err(TrustRegistryError.createMissingVqPsRequestClaimError()).bind()
+        val vqPsRequest = safeJson.safeDecodeElementTo<VqPsRequest>(requestJson)
+            .mapError(JsonParsingError::toValidateVqPsError)
+            .bind()
+        if (vqPsRequest.type != TYPE_DCQL) {
+            Err(TrustRegistryError.createUnsupportedVqPsRequestTypeError()).bind()
+        }
+
+        val alg = SignatureAlgorithm.fromStdName(jwt.algorithm)
+            ?: Err(TrustRegistryError.createUnsupportedAlgorithmError()).bind()
+        val iat = jwt.issuedAt ?: Err(TrustRegistryError.createMissingIssuedAtError()).bind()
+        val exp = jwt.expInstant ?: Err(TrustRegistryError.createMissingExpirationError()).bind()
+
         runSuspendCatching {
-            val typ = checkNotNull(jwt.type) { "type must not be null" }
-            check(typ == TYPE) { "type is not verification query statement" }
-
-            val sub = checkNotNull(jwt.subject) { "sub must not be null" }
-            check(sub == actorDid)
-
-            val keyId = checkNotNull(jwt.keyId) { "keyId must not be null" }
-            isTrustedDid(
-                keyId = keyId,
-                trustStatementType = TYPE,
-            ).mapError(IsTrustedDidError::toValidateVqPsError)
-                .bind()
-
-            val purposeNames = mapClaims(jwt, CLAIM_NAME_PURPOSE_NAME)
-            val purposeDescriptions = mapClaims(jwt, CLAIM_NAME_PURPOSE_DESCRIPTION)
-
-            val requestJson = checkNotNull(jwt.payloadJson[CLAIM_NAME_REQUEST]) { "request claim is missing" }
-
-            val vqPsRequest = safeJson.safeDecodeElementTo<VqPsRequest>(requestJson)
-                .mapError(JsonParsingError::toValidateVqPsError)
-                .bind()
-
-            check(vqPsRequest.type == TYPE_DCQL) { "request type must be DCQL" }
-
             VerificationQueryPublicStatement(
                 typ = typ,
-                alg = SignatureAlgorithm.fromStdNameOrThrow(jwt.algorithm),
+                alg = alg,
                 kid = keyId,
                 profileVersion = jwt.signedJwt.header.getCustomParam(CLAIM_NAME_PROFILE_VERSION).toString(),
                 jti = jwt.signedJwt.jwtClaimsSet.getStringClaim(CLAIM_NAME_JTI),
-                iat = jwt.issuedAt!!.epochSecond,
-                exp = jwt.expInstant!!.epochSecond,
+                iat = iat.epochSecond,
+                exp = exp.epochSecond,
                 sub = sub,
-                purposeName = purposeNames,
-                purposeDescription = purposeDescriptions,
+                purposeName = mapClaims(jwt, CLAIM_NAME_PURPOSE_NAME),
+                purposeDescription = mapClaims(jwt, CLAIM_NAME_PURPOSE_DESCRIPTION),
                 request = vqPsRequest
             )
-        }.mapError { throwable ->
-            throwable.toUnexpected(throwable.message ?: "")
-        }.bind()
+        }.mapError(Throwable::toTrustRegistryError).bind()
     }
 
     private fun mapClaims(jwt: Jwt, claimName: String): Map<String, String> =

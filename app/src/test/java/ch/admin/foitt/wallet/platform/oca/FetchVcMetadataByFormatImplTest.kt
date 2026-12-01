@@ -1,5 +1,6 @@
 package ch.admin.foitt.wallet.platform.oca
 
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyCredential
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.TypeMetadata
@@ -9,6 +10,7 @@ import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSchemaError
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtCredential
 import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.FetchTypeMetadata
 import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.FetchVcSchema
+import ch.admin.foitt.sriValidator.domain.model.SRIError
 import ch.admin.foitt.wallet.platform.jsonSchema.domain.usecase.JsonSchemaValidator
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaError
 import ch.admin.foitt.wallet.platform.oca.domain.model.RawOcaBundle
@@ -178,14 +180,16 @@ class FetchVcMetadataByFormatImplTest {
     fun `Fetching vc metadata for VcSdJwt credential maps errors from resolving meta data integrity`() = runTest {
         coEvery {
             mockResolveMetaDataIntegrity(any())
-        } returns Err(OcaError.Unexpected(IllegalStateException("Vct is not a url, but vct#integrity is provided")))
+        } returns Err(OcaError.createIntegrityWithoutVctUrlError())
 
-        useCase(mockVcSdJwtCredential).assertErrorType(OcaError.Unexpected::class)
+        useCase(mockVcSdJwtCredential).assertErrorType(OcaError.ValidationError::class)
     }
 
     @Test
     fun `Fetching vc metadata for VcSdJwt credential maps errors from fetching type metadata`() = runTest {
-        coEvery { mockFetchTypeMetadata(any(), any(), any()) } returns Err(TypeMetadataError.InvalidData)
+        coEvery {
+            mockFetchTypeMetadata(any(), any(), any())
+        } returns Err(TypeMetadataError.createInvalidDataError())
 
         useCase(mockVcSdJwtCredential).assertErrorType(OcaError.InvalidOca::class)
     }
@@ -219,7 +223,7 @@ class FetchVcMetadataByFormatImplTest {
     fun `Fetching vc metadata for VcSdJwt credential maps errors from fetching vc schema`() = runTest {
         coEvery {
             mockFetchVcSchema(URL(VC_SCHEMA_URL), VC_SCHEMA_URL_INTEGRITY)
-        } returns Err(VcSchemaError.InvalidVcSchema)
+        } returns Err(SRIError.createValidationError().mapTo(VcSchemaError::InvalidVcSchema))
 
         useCase(mockVcSdJwtCredential).assertErrorType(OcaError.InvalidOca::class)
     }
@@ -256,7 +260,7 @@ class FetchVcMetadataByFormatImplTest {
 
     @Test
     fun `Fetching vc metadata for VcSdJwt credential maps errors from fetching the oca bundle`() = runTest {
-        coEvery { mockFetchOcaBundle(any(), any()) } returns Err(OcaError.InvalidOca)
+        coEvery { mockFetchOcaBundle(any(), any()) } returns Err(OcaError.createInvalidUriError())
 
         useCase(mockVcSdJwtCredential).assertErrorType(OcaError.InvalidOca::class)
     }
@@ -265,7 +269,7 @@ class FetchVcMetadataByFormatImplTest {
     fun `For VcSdJwt, no Json schema is validated if no vc schema is returned`() = runTest {
         coEvery {
             mockFetchVcSchema(URL(VC_SCHEMA_URL), VC_SCHEMA_URL_INTEGRITY)
-        } returns Err(VcSchemaError.Unexpected(null))
+        } returns Err(VcSchemaError.createGeneralError(null))
 
         useCase(mockVcSdJwtCredential)
 

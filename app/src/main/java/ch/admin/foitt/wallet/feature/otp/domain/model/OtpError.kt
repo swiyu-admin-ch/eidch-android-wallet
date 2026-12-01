@@ -47,21 +47,21 @@ private fun ClientRequestException.toRequestOtpError(): RequestOtpError {
 internal fun RequestClientAttestationError.toRequestOtpError(): RequestOtpError = when (this) {
     is AttestationError.ValidationError -> OtpError.InvalidClientAttestation
     is AttestationError.NetworkError -> OtpError.NetworkError
-    AttestationError.SocketTimeoutError -> OtpError.Unexpected(null)
-    is AttestationError.Unexpected -> OtpError.Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> OtpError.Unexpected(null)
+    is AttestationError.General -> OtpError.Unexpected(errorOccurrence.throwable)
 }
 
 internal fun AppAttestationRepositoryError.toRequestOtpError(): RequestOtpError = when (this) {
     is AttestationError.NetworkError -> OtpError.NetworkError
-    AttestationError.SocketTimeoutError -> OtpError.Unexpected(null)
+    is AttestationError.SocketTimeoutError -> OtpError.Unexpected(null)
     is AttestationError.ValidationError -> OtpError.InvalidClientAttestation
-    is AttestationError.Unexpected -> OtpError.Unexpected(throwable)
+    is AttestationError.General -> OtpError.Unexpected(errorOccurrence.throwable)
 }
 
 internal fun JsonParsingError.toRequestOtpError(): RequestOtpError = when (this) {
-    is JsonError.Unexpected -> OtpError.Unexpected(this.throwable)
+    is JsonError.General -> OtpError.Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toRequestOtpError(): RequestOtpError = when (this) {
-    is AttestationError.Unexpected -> OtpError.Unexpected(this.throwable)
+    is AttestationError.General -> OtpError.Unexpected(errorOccurrence.throwable)
 }

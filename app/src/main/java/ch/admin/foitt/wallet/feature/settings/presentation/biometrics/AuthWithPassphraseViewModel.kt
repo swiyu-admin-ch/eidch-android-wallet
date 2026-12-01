@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
 import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.platform.authenticateWithPassphrase.domain.model.AuthWithPassphraseError
-import ch.admin.foitt.wallet.platform.authenticateWithPassphrase.domain.model.AuthenticateWithPassphraseError
-import ch.admin.foitt.wallet.platform.authenticateWithPassphrase.domain.usecase.AuthenticateWithPassphrase
+import ch.admin.foitt.wallet.platform.authentication.domain.model.AuthenticateWithPassphraseError
+import ch.admin.foitt.wallet.platform.authentication.domain.model.AuthenticationError
+import ch.admin.foitt.wallet.platform.authentication.domain.usecase.AuthenticateWithPassphrase
 import ch.admin.foitt.wallet.platform.biometrics.domain.usecase.ResetBiometrics
 import ch.admin.foitt.wallet.platform.login.domain.usecase.GetRemainingLoginAttempts
 import ch.admin.foitt.wallet.platform.login.domain.usecase.IncreaseFailedLoginAttemptsCounter
@@ -22,6 +22,7 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
 import ch.admin.foitt.wallet.platform.utils.trackCompletion
 import com.github.michaelbull.result.mapBoth
+import com.github.michaelbull.result.onErr
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -48,7 +49,14 @@ class AuthWithPassphraseViewModel @AssistedInject constructor(
         fun create(enableBiometrics: Boolean): AuthWithPassphraseViewModel
     }
 
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.change_biometrics_title)
+    override val topBarState = TopBarState.Details(
+        onUp = navManager::popBackStack,
+        titleId = if (enableBiometrics) {
+            R.string.settings_general_securityPrivacy_biometrics_enable_screenTitle
+        } else {
+            R.string.settings_general_securityPrivacy_biometrics_disable_screenTitle
+        }
+    )
 
     private val _textFieldValue = MutableStateFlow(TextFieldValue(""))
     val textFieldValue = _textFieldValue.asStateFlow()
@@ -101,14 +109,14 @@ class AuthWithPassphraseViewModel @AssistedInject constructor(
                 Destination.EnableBiometricsScreen(passphrase = textFieldValue.value.text)
             )
         } else {
-            resetBiometrics()
+            resetBiometrics().onErr { error -> error.log(ViewmodelPrefixes.AUTH_WITH_PASSPHRASE) }
             navManager.popBackStack()
         }
     }
 
     private fun handlePassphraseFailure(error: AuthenticateWithPassphraseError) {
         increaseFailedLoginAttemptsCounter()
-        if (error is AuthWithPassphraseError.General) {
+        if (error is AuthenticationError.General) {
             error.log(ViewmodelPrefixes.AUTH_WITH_PASSPHRASE)
         }
         _passphraseInputFieldState.value = PassphraseInputFieldState.Error(error.errorOccurrence.errorCode.value)

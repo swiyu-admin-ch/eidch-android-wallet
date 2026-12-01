@@ -1,5 +1,9 @@
 package ch.admin.foitt.wallet.feature.deeplink
 
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOffer
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationRequest
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.ClientIdentifier
@@ -17,7 +21,6 @@ import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationErrorScr
 import ch.admin.foitt.wallet.platform.invitation.domain.model.ProcessInvitationError
 import ch.admin.foitt.wallet.platform.invitation.domain.model.ProcessInvitationResult
 import ch.admin.foitt.wallet.platform.invitation.domain.usecase.ProcessInvitation
-import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
 import com.github.michaelbull.result.Err
@@ -38,9 +41,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import kotlin.reflect.KClass
 
 class HandleDeeplinkTest {
@@ -55,9 +56,6 @@ class HandleDeeplinkTest {
 
     @MockK
     private lateinit var mockProcessInvitation: ProcessInvitation
-
-    @MockK
-    private lateinit var mockCredentialEventRepository: CredentialEventRepository
 
     private lateinit var handleDeeplinkUseCase: HandleDeeplink
 
@@ -74,14 +72,12 @@ class HandleDeeplinkTest {
         coEvery { mockNavigationManager.replaceCurrentWith(any()) } just runs
         coEvery { mockNavigationManager.popBackStackOrToRoot() } just runs
         coEvery { mockDeepLinkIntentRepository.reset() } just runs
-        coEvery { mockCredentialEventRepository.setEvent(any()) } just runs
 
         handleDeeplinkUseCase = HandleDeeplinkImpl(
             navManager = mockNavigationManager,
             deepLinkIntentRepository = mockDeepLinkIntentRepository,
             environmentSetupRepository = mockEnvironmentSetupRepository,
             processInvitation = mockProcessInvitation,
-            credentialEventRepository = mockCredentialEventRepository,
         )
     }
 
@@ -223,36 +219,14 @@ class HandleDeeplinkTest {
     }
 
     @Test
-    fun `On credential offer, navigates to credential offer screen`() = runTest {
+    fun `On credential offer, navigates to credential offer loading screen`() = runTest {
         coEvery { mockProcessInvitation(SOME_DEEP_LINK) } returns Ok(mockCredentialOfferResult)
         handleDeeplinkUseCase(false).navigate()
 
         coVerify(exactly = 1) {
             mockNavigationManager.replaceCurrentWith(
-                destination = Destination.CredentialOfferScreen(credentialId = mockCredentialOfferResult.credentialId),
+                destination = Destination.CredentialOfferLoadingScreen(credentialOffer = mockCredentialOfferResult.credentialOffer),
             )
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-        booleans = [true, false]
-    )
-    fun `On deferred credential, do not navigate anywhere, and set a credential notification`(fromOnboarding: Boolean) = runTest {
-        coEvery { mockProcessInvitation(SOME_DEEP_LINK) } returns Ok(mockDeferredCredentialResult)
-
-        handleDeeplinkUseCase(fromOnboarding = fromOnboarding).navigate()
-
-        coVerifyOrder {
-            mockDeepLinkIntentRepository.reset()
-            mockProcessInvitation(invitationUri = any())
-            mockCredentialEventRepository.setEvent(any())
-        }
-
-        coVerify(exactly = 0) {
-            mockNavigationManager.replaceCurrentWith(any())
-            mockNavigationManager.navigateTo(any())
-            mockNavigationManager.popBackStackOrToRoot()
         }
     }
 
@@ -291,45 +265,54 @@ class HandleDeeplinkTest {
     @TestFactory
     fun `On deeplink processing failure, navigate to the defined error screen`() = runTest {
         val definedErrorDestinations: Map<ProcessInvitationError, Destination> = mapOf(
-            InvitationError.InvalidPresentationRequest to Destination.InvitationFailureScreen(
+            InvitationError.InvalidPresentationRequest(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.INVALID_PRESENTATION,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.EmptyWallet("some uri", "state") to Destination.InvitationFailureScreen(
-                invitationError = InvitationErrorScreenState.EMPTY_WALLET,
-                responseUri = null,
-                state = null,
-            ),
-            InvitationError.InvalidCredentialOffer to Destination.InvitationFailureScreen(
+            InvitationError.EmptyWallet("some uri", "state", deeplinkTestOccurrence) to
+                Destination.InvitationFailureScreen(
+                    invitationError = InvitationErrorScreenState.EMPTY_WALLET,
+                    responseUri = null,
+                    state = null,
+                    errorCode = deeplinkTestOccurrence.errorCode.value,
+                ),
+            InvitationError.InvalidCredentialOffer(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.INVALID_CREDENTIAL,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.InvalidInput to Destination.InvitationFailureScreen(
+            InvitationError.InvalidInput(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.INVALID_CREDENTIAL,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.NoCompatibleCredential("some uri", "state") to Destination.InvitationFailureScreen(
+            InvitationError.NoCompatibleCredential("some uri", "state", deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.NO_COMPATIBLE_CREDENTIAL,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.Unexpected to Destination.InvitationFailureScreen(
+            InvitationError.General(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.UNEXPECTED,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.NetworkError to Destination.InvitationFailureScreen(
+            InvitationError.NetworkError(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.NETWORK_ERROR,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
-            InvitationError.UnknownIssuer to Destination.InvitationFailureScreen(
+            InvitationError.UnknownIssuer(deeplinkTestOccurrence) to Destination.InvitationFailureScreen(
                 invitationError = InvitationErrorScreenState.UNKNOWN_ISSUER,
                 responseUri = null,
                 state = null,
+                errorCode = deeplinkTestOccurrence.errorCode.value,
             ),
         )
 
@@ -348,10 +331,14 @@ class HandleDeeplinkTest {
     }
 
     companion object {
+        private val deeplinkTestOccurrence = ErrorOccurrence(
+            errorCode = ErrorCodes.Invitation.generalError(),
+            logLevel = LogLevel.NONE,
+        )
+
         private val mockDcqlQuery = mockk<DcqlQuery>(relaxed = true)
         private const val SOME_DEEP_LINK = "openid-credential-offer://credential_offer=..."
-        private val mockCredentialOfferResult = ProcessInvitationResult.CredentialOffer(0L)
-        private val mockDeferredCredentialResult = ProcessInvitationResult.DeferredCredential(0L)
+        private val mockCredentialOfferResult = ProcessInvitationResult.CredentialOfferReceived(mockk<CredentialOffer>())
 
         private val mockAuthorizationRequest = AuthorizationRequest(
             nonce = "iusto",
@@ -382,7 +369,7 @@ class HandleDeeplinkTest {
         )
 
         private val mockCompatibleCredential = CompatibleCredential(
-            credentialId = mockCredentialOfferResult.credentialId,
+            credentialId = 0L,
             presentationPaths = listOf(),
             dcqlQueryId = "1"
         )
@@ -398,7 +385,7 @@ class HandleDeeplinkTest {
         )
 
         private val mockSuccesses: List<ProcessInvitationResult> = listOf(
-            ProcessInvitationResult.CredentialOffer(0L),
+            mockCredentialOfferResult,
             ProcessInvitationResult.PresentationRequest(
                 CompatibleCredential(0L, listOf(), "1"),
                 mockPresentationRequestWithRaw,
@@ -410,30 +397,30 @@ class HandleDeeplinkTest {
         )
 
         private val mockFailures: List<ProcessInvitationError> = listOf(
-            InvitationError.EmptyWallet("some uri", "state"),
-            InvitationError.InvalidCredentialOffer,
-            InvitationError.InvalidInput,
-            InvitationError.NetworkError,
-            InvitationError.NoCompatibleCredential("some uri", "state"),
-            InvitationError.MetadataMisconfiguration("Message"),
-            InvitationError.Unexpected,
+            InvitationError.EmptyWallet("some uri", "state", deeplinkTestOccurrence),
+            InvitationError.InvalidCredentialOffer(deeplinkTestOccurrence),
+            InvitationError.InvalidInput(deeplinkTestOccurrence),
+            InvitationError.NetworkError(deeplinkTestOccurrence),
+            InvitationError.NoCompatibleCredential("some uri", "state", deeplinkTestOccurrence),
+            InvitationError.MetadataMisconfiguration(deeplinkTestOccurrence),
+            InvitationError.General(deeplinkTestOccurrence),
         )
 
         private val mockSpecFailures = listOf(
-            InvitationError.CredentialRequestDenied,
-            InvitationError.InsufficientScope,
-            InvitationError.InvalidClient,
-            InvitationError.InvalidCredentialRequest,
-            InvitationError.InvalidEncryptionParameters,
-            InvitationError.InvalidNonce,
-            InvitationError.InvalidProof,
-            InvitationError.InvalidRequest,
-            InvitationError.InvalidRequestBearerToken,
-            InvitationError.InvalidToken,
-            InvitationError.UnauthorizedClient,
-            InvitationError.UnauthorizedGrantType,
-            InvitationError.UnknownCredentialConfiguration,
-            InvitationError.UnknownCredentialIdentifier,
+            InvitationError.CredentialRequestDenied(deeplinkTestOccurrence),
+            InvitationError.InsufficientScope(deeplinkTestOccurrence),
+            InvitationError.InvalidClient(deeplinkTestOccurrence),
+            InvitationError.InvalidCredentialRequest(deeplinkTestOccurrence),
+            InvitationError.InvalidEncryptionParameters(deeplinkTestOccurrence),
+            InvitationError.InvalidNonce(deeplinkTestOccurrence),
+            InvitationError.InvalidProof(deeplinkTestOccurrence),
+            InvitationError.InvalidRequest(deeplinkTestOccurrence),
+            InvitationError.InvalidRequestBearerToken(deeplinkTestOccurrence),
+            InvitationError.InvalidToken(deeplinkTestOccurrence),
+            InvitationError.UnauthorizedClient(deeplinkTestOccurrence),
+            InvitationError.UnauthorizedGrantType(deeplinkTestOccurrence),
+            InvitationError.UnknownCredentialConfiguration(deeplinkTestOccurrence),
+            InvitationError.UnknownCredentialIdentifier(deeplinkTestOccurrence),
         )
     }
 }

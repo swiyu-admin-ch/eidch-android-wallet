@@ -93,15 +93,15 @@ class CheckActorComplianceImplTest {
     }
 
     @Test
-    fun `Checking actor compliance where getting the trust domain fails returns unknown`() = runTest {
+    fun `Checking actor compliance where getting the trust domain fails returns reported`() = runTest {
         coEvery {
             mockGetTrustDomainFromDid(any())
-        } returns Err(TrustRegistryError.Unexpected(IllegalStateException("error when getting trust domain")))
+        } returns Err(TrustRegistryError.createGeneralError(IllegalStateException("error when getting trust domain")))
 
         val result = useCase(REPORTED_ACTOR_DID)
 
         val expected = NonComplianceData(
-            state = ActorComplianceState.UNKNOWN,
+            state = ActorComplianceState.REPORTED,
             reasonDisplays = null,
         )
 
@@ -109,15 +109,15 @@ class CheckActorComplianceImplTest {
     }
 
     @Test
-    fun `Checking actor compliance where fetching trust statement fails returns unknown`() = runTest {
+    fun `Checking actor compliance where fetching trust statement fails returns reported`() = runTest {
         coEvery {
             mockTrustStatementRepository.fetchNonComplianceTrustListStatement(TRUST_DOMAIN)
-        } returns Err(TrustRegistryError.Unexpected(IllegalStateException("error when fetching trust statement")))
+        } returns Err(TrustRegistryError.createGeneralError(IllegalStateException("error when fetching trust statement")))
 
         val result = useCase(REPORTED_ACTOR_DID)
 
         val expected = NonComplianceData(
-            state = ActorComplianceState.UNKNOWN,
+            state = ActorComplianceState.REPORTED,
             reasonDisplays = null,
         )
 
@@ -125,15 +125,15 @@ class CheckActorComplianceImplTest {
     }
 
     @Test
-    fun `Checking actor compliance where validating trust statement fails returns unknown`() = runTest {
+    fun `Checking actor compliance where validating trust statement fails returns reported`() = runTest {
         coEvery {
             mockValidateNonComplianceTrustListStatement(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(IllegalStateException("error when validating trust statement")))
+        } returns Err(TrustRegistryError.createGeneralError(IllegalStateException("error when validating trust statement")))
 
         val result = useCase(REPORTED_ACTOR_DID)
 
         val expected = NonComplianceData(
-            state = ActorComplianceState.UNKNOWN,
+            state = ActorComplianceState.REPORTED,
             reasonDisplays = null,
         )
 

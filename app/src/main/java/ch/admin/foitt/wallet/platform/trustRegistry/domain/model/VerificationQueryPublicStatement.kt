@@ -3,7 +3,7 @@ package ch.admin.foitt.wallet.platform.trustRegistry.domain.model
 import ch.admin.foitt.openid4vc.domain.model.SignatureAlgorithm
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 
 @Serializable
 data class VerificationQueryPublicStatement(

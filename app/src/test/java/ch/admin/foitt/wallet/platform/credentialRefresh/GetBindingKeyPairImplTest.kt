@@ -1,9 +1,12 @@
 package ch.admin.foitt.wallet.platform.credentialRefresh
 
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.TokenType
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.usecase.GetKeyPairForKeyBinding
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.GetBindingKeyPairError
@@ -56,7 +59,14 @@ class GetBindingKeyPairImplTest {
 
     @Test
     fun `Hardware key not found is mapped`() = runTest {
-        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(GetKeyPairForKeyBindingError.HardwareKeyNotFound)
+        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(
+            KeyBindingError.HardwareKeyNotFound(
+                ErrorOccurrence(
+                    errorCode = ErrorCodes.OIDKeyPair.notFoundError(),
+                    logLevel = LogLevel.NONE,
+                )
+            )
+        )
 
         useCase(
             authentication = authentication(

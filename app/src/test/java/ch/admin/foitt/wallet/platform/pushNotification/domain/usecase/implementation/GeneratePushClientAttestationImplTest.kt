@@ -93,7 +93,7 @@ class GeneratePushClientAttestationImplTest {
     fun `Failing to fetch challenge fails attestation generation`() = runTest {
         coEvery {
             mockPushNotificationRepository.fetchPushChallenge()
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(mockRequestBody).assertErr()
 
@@ -107,7 +107,7 @@ class GeneratePushClientAttestationImplTest {
     fun `Failing to fetch client attestation fails attestation generation`() = runTest {
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(Exception()))
+        } returns Err(AttestationError.createGeneralError(Exception()))
 
         useCase(mockRequestBody).assertErr()
 
@@ -120,7 +120,7 @@ class GeneratePushClientAttestationImplTest {
     fun `Failing to generate Proof Of Possession fails attestation generation`() = runTest {
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(Exception()))
+        } returns Err(AttestationError.createGeneralError(Exception()))
 
         useCase(mockRequestBody).assertErr()
     }

@@ -7,5 +7,5 @@ enum class NonComplianceVerifierReportReason(override val type: String) : NonCom
     EXCESSIVE_DATA_REQUEST("ExcessiveDataRequest"),
     VERIFICATION_NOT_REGISTERED("VerificationNotRegistered"),
     FALSE_IDENTITY_VERIFIER("FalseIdentityVerifier"),
-    OTHER("Other")
+    OTHER_VERIFICATION("OtherVerification")
 }

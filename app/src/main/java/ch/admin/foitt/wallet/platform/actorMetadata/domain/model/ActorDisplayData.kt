@@ -3,17 +3,14 @@ package ch.admin.foitt.wallet.platform.actorMetadata.domain.model
 import ch.admin.foitt.wallet.platform.database.domain.model.LocalizedDisplay
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ActorDisplayData(
     val name: List<ActorField<String>>?,
-    val image: List<ActorField<String>>?,
-    val imageData: List<ActorField<ByteArray>>? = null,
+    val imageData: List<ActorField<ByteArray>>?,
     val preferredLanguage: String?,
     val trustStatus: TrustStatus,
-    val vcSchemaTrustStatus: VcSchemaTrustStatus,
     val actorType: ActorType,
     val actorComplianceState: ActorComplianceState,
     val nonComplianceReason: List<ActorField<String>>?,
@@ -22,12 +19,11 @@ data class ActorDisplayData(
         val EMPTY by lazy {
             ActorDisplayData(
                 name = listOf(),
-                image = listOf(),
+                imageData = listOf(),
                 preferredLanguage = null,
                 trustStatus = TrustStatus.UNKNOWN,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
                 actorType = ActorType.UNKNOWN,
-                actorComplianceState = ActorComplianceState.UNKNOWN,
+                actorComplianceState = ActorComplianceState.NOT_REPORTED,
                 nonComplianceReason = null,
             )
         }
@@ -38,4 +34,18 @@ data class ActorDisplayData(
 data class ActorField<T>(
     val value: T?,
     override val locale: String,
-) : LocalizedDisplay
+) : LocalizedDisplay {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ActorField<*>) return false
+
+        return locale == other.locale &&
+            java.util.Objects.deepEquals(this.value, other.value)
+    }
+
+    override fun hashCode(): Int {
+        var result = locale.hashCode()
+        result = 31 * result + arrayOf<Any?>(value).contentDeepHashCode()
+        return result
+    }
+}

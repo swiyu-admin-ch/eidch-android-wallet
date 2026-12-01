@@ -13,9 +13,8 @@ class ValidateRedirectUriImpl @Inject constructor() : ValidateRedirectUri {
     override operator fun invoke(uri: String): Result<Unit, ValidateRedirectUriError> = binding {
         when {
             uri.startsWithPrefix(BuildConfig.SCHEME_CREDENTIAL_OFFER_SWIYU) ||
-                uri.startsWithPrefix(BuildConfig.SCHEME_PRESENTATION_REQUEST_SWIYU) -> Err(
-                CredentialPresentationError.InvalidUri
-            ).bind()
+                uri.startsWithPrefix(BuildConfig.SCHEME_PRESENTATION_REQUEST_SWIYU)
+            -> Err(CredentialPresentationError.createInvalidUriError()).bind()
 
             else -> Unit
         }

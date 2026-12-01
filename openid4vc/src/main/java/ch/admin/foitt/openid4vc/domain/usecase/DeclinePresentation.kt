@@ -2,7 +2,7 @@ package ch.admin.foitt.openid4vc.domain.usecase
 
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseResponse
-import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitPresentationErrorError
+import ch.admin.foitt.openid4vc.domain.model.presentationRequest.DeclinePresentationError
 import com.github.michaelbull.result.Result
 
 fun interface DeclinePresentation {
@@ -10,5 +10,5 @@ fun interface DeclinePresentation {
         url: String?,
         reason: AuthorizationResponseErrorBody.ErrorType,
         state: String?,
-    ): Result<AuthorizationResponseResponse, SubmitPresentationErrorError>
+    ): Result<AuthorizationResponseResponse, DeclinePresentationError>
 }

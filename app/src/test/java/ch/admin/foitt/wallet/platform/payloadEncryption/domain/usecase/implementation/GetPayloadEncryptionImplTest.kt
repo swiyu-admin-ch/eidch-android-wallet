@@ -72,8 +72,8 @@ class GetPayloadEncryptionImplTest {
         val exception = IllegalStateException("key pair generate error")
         coEvery {
             mockCreatePayloadEncryptionKeyPair(mockResponseEncryption)
-        } returns Err(PayloadEncryptionError.Unexpected(exception))
+        } returns Err(PayloadEncryptionError.createGeneralError(exception))
 
-        useCase(mockRequestEncryption, mockResponseEncryption).assertErrorType(PayloadEncryptionError.Unexpected::class)
+        useCase(mockRequestEncryption, mockResponseEncryption).assertErrorType(PayloadEncryptionError.General::class)
     }
 }

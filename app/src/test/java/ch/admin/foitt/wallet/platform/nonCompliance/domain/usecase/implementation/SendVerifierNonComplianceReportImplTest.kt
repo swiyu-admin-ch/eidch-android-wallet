@@ -124,20 +124,20 @@ class SendVerifierNonComplianceReportImplTest {
     fun `Sending non compliance report maps errors from getting the activity`() = runTest {
         coEvery {
             mockCredentialActivityRepository.getById(ACTIVITY_ID)
-        } returns Err(ActivityListError.Unexpected(IllegalStateException("error in activity repo")))
+        } returns Err(ActivityListError.createGeneralError(IllegalStateException("error in activity repo")))
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Sending non compliance report maps errors from getting the credential`() = runTest {
         coEvery {
             mockVerifiableCredentialRepository.getById(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("error in credential repo")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("error in credential repo")))
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
@@ -145,7 +145,7 @@ class SendVerifierNonComplianceReportImplTest {
         every { mockCredentialActivity.nonComplianceData } returns "notAPresentationRequest"
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
@@ -153,23 +153,23 @@ class SendVerifierNonComplianceReportImplTest {
         every { mockCredentialActivity.nonComplianceData } returns null
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Sending non compliance report where submitting the report fails returns error`() = runTest {
         coEvery {
             mockSubmitNonComplianceReport(any())
-        } returns Err(NonComplianceError.Unexpected(IllegalStateException()))
+        } returns Err(NonComplianceError.createGeneralError(IllegalStateException()))
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Sending non compliance report for verifier with null activityId returns an error`() = runTest {
         useCase(null, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
@@ -306,6 +306,5 @@ class SendVerifierNonComplianceReportImplTest {
         const val VERIFIER_DID = "did:example:12345"
         const val VERIFIER_URL = "https://example.com"
         const val ISSUER_DID = "issuerDid"
-        val presentationRequestFields = emptyList<Pair<String, String?>>()
     }
 }

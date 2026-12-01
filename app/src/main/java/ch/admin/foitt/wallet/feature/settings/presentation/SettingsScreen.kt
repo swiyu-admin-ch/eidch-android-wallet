@@ -34,6 +34,8 @@ fun SettingsScreen(
 ) {
     SettingsScreenContent(
         onSecurityAndPrivacy = viewModel::onSecurityAndPrivacy,
+        backupEnabled = viewModel.backupEnabled,
+        onBackup = viewModel::onBackup,
         onLanguage = viewModel::onLanguage,
         onHelp = viewModel::onHelp,
         onAccessibility = viewModel::onAccessibility,
@@ -51,6 +53,8 @@ fun SettingsScreen(
 private fun SettingsScreenContent(
     otpEnabled: Boolean,
     onSecurityAndPrivacy: () -> Unit,
+    backupEnabled: Boolean,
+    onBackup: () -> Unit,
     onLanguage: () -> Unit,
     onHelp: () -> Unit,
     onAccessibility: () -> Unit,
@@ -79,6 +83,8 @@ private fun SettingsScreenContent(
     ) {
         WalletSection(
             onSecurityAndPrivacy = onSecurityAndPrivacy,
+            backupEnabled = backupEnabled,
+            onBackup = onBackup,
             onLanguage = onLanguage,
         )
         Spacer(modifier = Modifier.height(Sizes.s06))
@@ -106,6 +112,8 @@ private fun SettingsScreenContent(
 @Composable
 private fun WalletSection(
     onSecurityAndPrivacy: () -> Unit,
+    backupEnabled: Boolean,
+    onBackup: () -> Unit,
     onLanguage: () -> Unit,
 ) = SettingsSection(
     title = stringResource(R.string.settings_general_sectionTitle)
@@ -115,6 +123,14 @@ private fun WalletSection(
         leadingIcon = R.drawable.wallet_ic_lock_small,
         onClick = onSecurityAndPrivacy,
     )
+    if (backupEnabled) {
+        WalletListItems.Divider()
+        WalletListItems.ClickableTextSettingsItem(
+            title = stringResource(R.string.tk_settings_general_backup_body),
+            leadingIcon = R.drawable.wallet_ic_backup,
+            onClick = onBackup,
+        )
+    }
     WalletListItems.Divider()
     WalletListItems.ClickableTextSettingsItem(
         title = stringResource(R.string.settings_general_language_body),
@@ -137,7 +153,7 @@ private fun FeedbackAndSupportSection(
     )
     WalletListItems.Divider()
     WalletListItems.LinkSettingsItem(
-        title = stringResource(R.string.tk_settings_general_feedback_link_text),
+        title = stringResource(R.string.settings_general_feedback_linkText),
         leadingIcon = R.drawable.wallet_ic_feedback,
         onClick = onFeedback,
     )
@@ -209,6 +225,8 @@ fun SettingsScreenPreview(
     WalletTheme {
         SettingsScreenContent(
             onSecurityAndPrivacy = {},
+            backupEnabled = true,
+            onBackup = {},
             onLanguage = {},
             onHelp = {},
             onFeedback = {},

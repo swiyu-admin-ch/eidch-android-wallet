@@ -4,7 +4,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import timber.log.Timber
 import java.time.Instant
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -26,7 +25,6 @@ internal suspend fun <T> suspendUntilNonNull(
 
                 if (nowMillis() > timeLimit) {
                     val exception = Exception("suspendUntilNonNull: Timeout while waiting on value")
-                    Timber.e(exception)
                     continuation.resumeWithException(exception)
                     stopLoop = true
                 }

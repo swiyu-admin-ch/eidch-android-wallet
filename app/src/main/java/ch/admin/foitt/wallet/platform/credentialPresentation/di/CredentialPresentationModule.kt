@@ -1,5 +1,6 @@
 package ch.admin.foitt.wallet.platform.credentialPresentation.di
 
+import ch.admin.foitt.swiyu.shared.dcql.DcqlSupport
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.GetCompatibleCredentials
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ProcessPresentationRequest
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ValidatePresentationRequest
@@ -12,6 +13,7 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.impl
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.implementation.ValidateVerificationQueryPublicStatementImpl
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
 
@@ -43,4 +45,9 @@ interface CredentialPresentationModule {
     fun bindValidateRedirectUri(
         useCase: ValidateRedirectUriImpl
     ): ValidateRedirectUri
+
+    companion object {
+        @Provides
+        fun provideDcqlSupport(): DcqlSupport = DcqlSupport()
+    }
 }

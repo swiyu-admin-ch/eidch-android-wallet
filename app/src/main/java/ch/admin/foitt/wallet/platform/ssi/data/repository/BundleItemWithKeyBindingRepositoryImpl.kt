@@ -13,7 +13,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class BundleItemWithKeyBindingRepositoryImpl @Inject constructor(
@@ -26,10 +25,7 @@ class BundleItemWithKeyBindingRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().getAll()
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun getByBundleItemIds(
         bundleItemIds: List<Long>
@@ -37,20 +33,14 @@ class BundleItemWithKeyBindingRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().getBundleItemWithKeyBindingByIds(bundleItemIds)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun getBundleItemsWithKeyBindingsToDelete(credentialId: Long, amount: Int):
-        Result<List<BundleItemWithKeyBinding>, SsiError.Unexpected> = runSuspendCatching {
+        Result<List<BundleItemWithKeyBinding>, SsiError.General> = runSuspendCatching {
         withContext(ioDispatcher) {
             dao().getBundleItemsWithKeyBindingsToDelete(credentialId, amount)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     private suspend fun dao(): BundleItemWithKeyBindingDao = suspendUntilNonNull { daoFlow.value }
     private val daoFlow = daoProvider.bundleItemWithKeyBindingDaoFlow

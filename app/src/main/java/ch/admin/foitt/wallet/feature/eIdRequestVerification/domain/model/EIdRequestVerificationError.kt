@@ -52,5 +52,5 @@ internal fun GetDocumentScanDataError.toAreEIdDocumentsEqualError(): AreEIdDocum
 }
 
 internal fun JsonParsingError.toGetDocumentScanDataError(): GetDocumentScanDataError = when (this) {
-    is JsonError.Unexpected -> EIdRequestVerificationError.Unexpected(throwable)
+    is JsonError.General -> EIdRequestVerificationError.Unexpected(errorOccurrence.throwable)
 }

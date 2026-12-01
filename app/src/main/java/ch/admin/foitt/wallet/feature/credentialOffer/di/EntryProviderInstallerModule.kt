@@ -1,7 +1,11 @@
 package ch.admin.foitt.wallet.feature.credentialOffer.di
 
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferLoadingScreen
+import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferLoadingViewModel
 import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferScreen
+import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferTxCodeScreen
+import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferTxCodeViewModel
 import ch.admin.foitt.wallet.feature.credentialOffer.presentation.CredentialOfferViewModel
 import ch.admin.foitt.wallet.feature.credentialOffer.presentation.DeclineCredentialOfferScreen
 import ch.admin.foitt.wallet.feature.credentialOffer.presentation.DeclineCredentialOfferViewModel
@@ -21,6 +25,28 @@ object EntryProviderInstallerModule {
     @IntoSet
     @Provides
     fun provideEntryProviderInstaller(): EntryProviderInstaller = {
+        entry<Destination.CredentialOfferLoadingScreen> { navKey ->
+            val viewModel =
+                hiltViewModel<CredentialOfferLoadingViewModel, CredentialOfferLoadingViewModel.Factory>(
+                    creationCallback = { factory ->
+                        factory.create(credentialOffer = navKey.credentialOffer)
+                    }
+                )
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                CredentialOfferLoadingScreen(viewModel = viewModel)
+            }
+        }
+        entry<Destination.CredentialOfferTxCodeScreen> { navKey ->
+            val viewModel =
+                hiltViewModel<CredentialOfferTxCodeViewModel, CredentialOfferTxCodeViewModel.Factory>(
+                    creationCallback = { factory ->
+                        factory.create(credentialOffer = navKey.credentialOffer)
+                    }
+                )
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                CredentialOfferTxCodeScreen(viewModel = viewModel)
+            }
+        }
         entry<Destination.CredentialOfferScreen> { navKey ->
             val viewModel =
                 hiltViewModel<CredentialOfferViewModel, CredentialOfferViewModel.Factory>(

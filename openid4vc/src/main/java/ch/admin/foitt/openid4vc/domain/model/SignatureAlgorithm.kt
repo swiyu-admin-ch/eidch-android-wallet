@@ -18,18 +18,11 @@ enum class SignatureAlgorithm(override val stdName: String) : Algorithm {
     @SerialName("ES256")
     ES256("ES256"),
 
-    @SerialName("EdDSA")
-    EdDSA("EdDSA"),
+    @SerialName("Ed25519")
+    Ed25519("Ed25519"),
     ;
 
     companion object {
-        fun fromStdName(name: String): SignatureAlgorithm? = when (name) {
-            "Ed25519" -> EdDSA
-            else -> entries.firstOrNull { it.stdName == name }
-        }
-
-        fun fromStdNameOrThrow(name: String): SignatureAlgorithm = checkNotNull(fromStdName(name)) {
-            "unsupported algorithm: $name"
-        }
+        fun fromStdName(name: String): SignatureAlgorithm? = entries.firstOrNull { it.stdName == name }
     }
 }

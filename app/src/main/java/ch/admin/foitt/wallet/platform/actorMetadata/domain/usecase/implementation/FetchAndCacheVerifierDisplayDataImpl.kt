@@ -19,7 +19,7 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorCompliance
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityTrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceReasonDisplay
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
+import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
@@ -30,22 +30,21 @@ internal class FetchAndCacheVerifierDisplayDataImpl @Inject constructor(
     private val getActorEnvironment: GetActorEnvironment,
     private val fetchTrustForVerification: FetchTrustForVerification,
     private val initializeActorForScope: InitializeActorForScope,
+    private val getImageDataFromUri: GetImageDataFromUri,
 ) : FetchAndCacheVerifierDisplayData {
     override suspend fun invoke(
         authorizationRequest: AuthorizationRequest,
         verificationProcessType: VerificationProcessType,
-        verifierAttestationTrusted: Boolean?,
     ): Result<Unit, FetchAndCacheVerifierDisplayDataError> = coroutineBinding {
         val verifierNameDisplay = authorizationRequest.clientMetaData?.toVerifierName()
-        val verifierLogoDisplay = authorizationRequest.clientMetaData?.toVerifierLogo()
+        val verifierLogoDisplay = authorizationRequest.clientMetaData?.toVerifierLogoData()
 
         if (verificationProcessType == VerificationProcessType.PROXIMITY) {
             cacheProximityVerifierFromMetadata(
                 verifierNameDisplay = verifierNameDisplay,
                 verifierLogoDisplay = verifierLogoDisplay,
-                verifierAttestationTrusted = verifierAttestationTrusted,
             )
-            return@coroutineBinding Unit
+            return@coroutineBinding
         }
         val verifierDid = authorizationRequest.clientIdentifier.clientId
         val environment = getActorEnvironment(verifierDid)
@@ -62,21 +61,18 @@ internal class FetchAndCacheVerifierDisplayDataImpl @Inject constructor(
             trustStatement = trustStatement
         )
 
-        val vcSchemaTrustStatus = trustCheckResult.vcSchemaTrustStatus
-
         val verifierTrustNameDisplay: List<ActorField<String>>? =
             trustStatement?.entityName?.toActorField() // trust statement available -> use it without metadata as default
                 ?: verifierNameDisplay // trust statement not available -> use metadata
-        val verifierTrustLogoDisplay: List<ActorField<String>>? = verifierLogoDisplay
+        val verifierTrustLogoDisplay: List<ActorField<ByteArray>>? = verifierLogoDisplay
 
         val nonComplianceData = trustCheckResult.nonComplianceData
         val nonComplianceReason: List<ActorField<String>>? = nonComplianceData.reasonDisplays?.toNonComplianceReason()
 
         val presentationVerifierDisplay = ActorDisplayData(
             name = verifierTrustNameDisplay,
-            image = verifierTrustLogoDisplay,
+            imageData = verifierTrustLogoDisplay,
             trustStatus = trustStatus,
-            vcSchemaTrustStatus = vcSchemaTrustStatus,
             preferredLanguage = null,
             actorType = ActorType.VERIFIER,
             actorComplianceState = nonComplianceData.state,
@@ -91,30 +87,16 @@ internal class FetchAndCacheVerifierDisplayDataImpl @Inject constructor(
 
     private suspend fun cacheProximityVerifierFromMetadata(
         verifierNameDisplay: List<ActorField<String>>?,
-        verifierLogoDisplay: List<ActorField<String>>?,
-        verifierAttestationTrusted: Boolean?,
+        verifierLogoDisplay: List<ActorField<ByteArray>>?,
     ) {
-        val trustStatus = if (verifierAttestationTrusted == true) {
-            TrustStatus.TRUSTED_PROXIMITY_VERIFIER
-        } else {
-            TrustStatus.NOT_TRUSTED_PROXIMITY_VERIFIER
-        }
-
-        val vcSchemaTrustStatus = if (verifierAttestationTrusted == true) {
-            VcSchemaTrustStatus.TRUSTED
-        } else {
-            VcSchemaTrustStatus.NOT_TRUSTED
-        }
-
         initializeActorForScope(
             actorDisplayData = ActorDisplayData(
                 name = verifierNameDisplay,
-                image = verifierLogoDisplay,
-                trustStatus = trustStatus,
-                vcSchemaTrustStatus = vcSchemaTrustStatus,
+                imageData = verifierLogoDisplay,
+                trustStatus = TrustStatus.TRUSTED_PROXIMITY_VERIFIER,
                 preferredLanguage = null,
                 actorType = ActorType.VERIFIER,
-                actorComplianceState = ActorComplianceState.UNKNOWN,
+                actorComplianceState = ActorComplianceState.NOT_REPORTED,
                 nonComplianceReason = null,
             ),
             componentScope = ComponentScope.Verifier,
@@ -128,9 +110,10 @@ internal class FetchAndCacheVerifierDisplayDataImpl @Inject constructor(
         )
     }
 
-    private fun ClientMetaData.toVerifierLogo(): List<ActorField<String>> = logoUriList.map { entry ->
+    private suspend fun ClientMetaData.toVerifierLogoData(): List<ActorField<ByteArray>> = logoUriList.map { entry ->
+        val imageData = getImageDataFromUri(entry.logoUri)
         ActorField(
-            value = entry.logoUri,
+            value = imageData,
             locale = entry.locale,
         )
     }
@@ -139,7 +122,7 @@ internal class FetchAndCacheVerifierDisplayDataImpl @Inject constructor(
         environment: ActorEnvironment,
         trustStatement: IdentityTrustStatement?
     ) = when (environment) {
-        ActorEnvironment.PRODUCTION, ActorEnvironment.BETA -> {
+        ActorEnvironment.PRODUCTION -> {
             if (trustStatement != null) {
                 TrustStatus.TRUSTED
             } else {

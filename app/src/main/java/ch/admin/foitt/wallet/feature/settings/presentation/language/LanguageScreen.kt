@@ -76,7 +76,7 @@ private fun LanguageScreenContent(
                 WalletListItems.Divider()
             }
             WalletListItems.LanguageSettingsItem(
-                title = stringResource(id = R.string.tk_settings_language_device),
+                title = stringResource(id = R.string.settings_general_deviceLanguage_body),
                 isChecked = isSystemLanguage,
                 onLanguageClick = onUseSystemDefaultLanguage
             )

@@ -7,18 +7,13 @@ import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.toPointerString
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.AnyCredentialConfiguration
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.Claim
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyClaimDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.GenerateMetadataDisplaysError
 import ch.admin.foitt.wallet.platform.credential.domain.model.GeneratedElement
-import ch.admin.foitt.wallet.platform.credential.domain.model.toAnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateMetadataClaimDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateMetadataDisplays
-import ch.admin.foitt.wallet.platform.credential.domain.util.addFallbackLanguage
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.ClusterDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
-import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
-import ch.admin.foitt.wallet.platform.oca.domain.model.MetaDisplays
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import kotlinx.serialization.json.JsonArray
@@ -33,7 +28,7 @@ class GenerateMetadataDisplaysImpl @Inject constructor(
     override suspend fun invoke(
         jsonObject: JsonObject?,
         credentialConfiguration: AnyCredentialConfiguration,
-    ): Result<MetaDisplays, GenerateMetadataDisplaysError> = coroutineBinding {
+    ): Result<List<Cluster>, GenerateMetadataDisplaysError> = coroutineBinding {
         val rootCluster = jsonObject?.let {
             generateCluster(
                 jsonObject = jsonObject,
@@ -41,10 +36,8 @@ class GenerateMetadataDisplaysImpl @Inject constructor(
                 currentPath = emptyList(),
             ).bind().cluster
         }
-        MetaDisplays(
-            credentialDisplays = generateCredentialDisplays(credentialConfiguration),
-            clusters = rootCluster?.let { listOf(it) } ?: emptyList(),
-        )
+
+        rootCluster?.let { listOf(it) } ?: emptyList()
     }
 
     private suspend fun generateCluster(
@@ -163,13 +156,6 @@ class GenerateMetadataDisplaysImpl @Inject constructor(
             }
         } ?: emptyList()
     }
-
-    private fun generateCredentialDisplays(credentialConfiguration: AnyCredentialConfiguration): List<AnyCredentialDisplay> =
-        credentialConfiguration.credentialMetadata?.display?.map {
-            it.toAnyCredentialDisplay()
-        }.addFallbackLanguage {
-            AnyCredentialDisplay(name = credentialConfiguration.identifier, locale = DisplayLanguage.FALLBACK)
-        }
 
     private val ClaimsPathPointer.removedTrailingNull: ClaimsPathPointer
         get() = if (lastOrNull() == ClaimsPathPointerComponent.Null) {

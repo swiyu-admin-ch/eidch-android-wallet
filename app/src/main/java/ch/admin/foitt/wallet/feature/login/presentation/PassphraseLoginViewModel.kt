@@ -25,6 +25,7 @@ import ch.admin.foitt.wallet.platform.utils.trackCompletion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.AppVersionInfo
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.EnforcementType
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.FetchAppVersionInfo
+import com.github.michaelbull.result.getOrElse
 import com.github.michaelbull.result.mapBoth
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -63,7 +64,12 @@ class PassphraseLoginViewModel @AssistedInject constructor(
     }
 
     private var appVersionInfo = flow {
-        emit(fetchAppVersionInfo())
+        emit(
+            fetchAppVersionInfo().getOrElse { error ->
+                error.log(ViewmodelPrefixes.PASSPHRASE_LOGIN)
+                AppVersionInfo.Unknown
+            }
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,

@@ -29,7 +29,7 @@ class FetchOcaBundleImpl @Inject constructor(
         val rawOcaBundleString = when {
             uri.startsWith(URL_PATTERN) -> fetchOcaBundleFromUrl(uri, integrity).bind()
             uri.startsWith(DATA_URI_PATTERN) -> fetchOcaBundleFromDataUri(uri, integrity).bind()
-            else -> Err(OcaError.InvalidOca).bind<String>()
+            else -> Err(OcaError.createInvalidUriError()).bind<String>()
         }
 
         RawOcaBundle(rawOcaBundleString)

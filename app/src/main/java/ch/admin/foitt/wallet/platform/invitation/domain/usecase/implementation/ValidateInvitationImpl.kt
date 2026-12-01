@@ -18,7 +18,6 @@ import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
-import timber.log.Timber
 import java.net.URI
 import javax.inject.Inject
 
@@ -35,19 +34,14 @@ internal class ValidateInvitationImpl @Inject constructor(
             BuildConfig.SCHEME_PRESENTATION_REQUEST_OID,
             BuildConfig.SCHEME_PRESENTATION_REQUEST_SWIYU,
             BuildConfig.SCHEME_PRESENTATION_REQUEST -> getPresentationRequestFromUri(invitationUri)
-                .mapError(GetPresentationRequestError::toValidateInvitationError)
-                .bind()
+                .mapError(GetPresentationRequestError::toValidateInvitationError).bind()
             BuildConfig.SCHEME_PRESENTATION_REQUEST_PROXIMITY -> getProximityPresentationRequestFromUri(invitationUri)
-                .mapError(GetProximityPresentationRequestError::toValidateInvitationError)
-                .bind()
+                .mapError(GetProximityPresentationRequestError::toValidateInvitationError).bind()
             BuildConfig.SCHEME_CREDENTIAL_OFFER,
             BuildConfig.SCHEME_CREDENTIAL_OFFER_SWIYU -> getCredentialOfferFromUri(invitationUri)
-                .mapError(GetCredentialOfferError::toValidateInvitationError)
-                .bind()
+                .mapError(GetCredentialOfferError::toValidateInvitationError).bind()
             else -> {
-                Timber.d("Unknown schema of uri: $input")
-                Err(InvitationError.UnknownSchema)
-                    .bind<Invitation>()
+                Err(InvitationError.createUnknownSchemaError(invitationUri.scheme)).bind<Invitation>()
             }
         }
     }
@@ -56,7 +50,6 @@ internal class ValidateInvitationImpl @Inject constructor(
         runSuspendCatching {
             URI(input)
         }.mapError {
-            Timber.d("Invalid uri: $input")
-            InvitationError.InvalidUri
+            InvitationError.createInvalidUriError(throwable = it, uri = input)
         }
 }

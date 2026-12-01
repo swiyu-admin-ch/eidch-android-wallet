@@ -3,6 +3,7 @@ package ch.admin.foitt.wallet.platform.oca.domain.usecase.implementation
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointer
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointerComponent
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.toPointerString
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyClaimDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.ClusterDisplay
@@ -78,12 +79,29 @@ class GenerateOcaDisplaysForObjectsImplTest {
             claim2OcaData = claim2OcaData,
         )
 
-        val result = useCase(simpleObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(simpleObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(claimsSize = 2)
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].claims[claim2])
+        assertEquals(1, result.size)
+        result[0].assert(claimsSize = 2)
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].claims[claim2])
+    }
+
+    @Test
+    fun `Generating oca displays where credential format and oca format does not match uses the fallback`() = runTest {
+        mockGeneratedClaims(
+            claim1Path = element1Path,
+            claim2Path = element2Path,
+            claim1OcaData = claim1OcaData,
+            claim2OcaData = claim2OcaData,
+        )
+
+        val result = useCase(simpleObjectJson, CredentialFormat.DC_SD_JWT.format, mockOcaBundle).assertOk()
+
+        assertEquals(1, result.size)
+        result[0].assert(claimsSize = 2)
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].claims[claim2])
     }
 
     @Test
@@ -101,21 +119,21 @@ class GenerateOcaDisplaysForObjectsImplTest {
             claim2OcaData = claim2OcaData,
         )
 
-        val result = useCase(simpleObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(simpleObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(2, result.clusters.size)
-        result.clusters[0].assert(
+        assertEquals(2, result.size)
+        result[0].assert(
             displayName = CLAIM_1_NAME,
             claimsSize = 1,
         )
-        result.clusters[1].assert(
+        result[1].assert(
             order = 1,
             isSensitive = true,
             displayName = CLAIM_2_NAME,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[1].claims[claim2])
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[1].claims[claim2])
     }
 
     @Test
@@ -131,23 +149,23 @@ class GenerateOcaDisplaysForObjectsImplTest {
             claim2OcaData = nestedClaim2OcaData,
         )
 
-        val result = useCase(nestedObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(nestedObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(2, result.clusters.size)
-        result.clusters[0].assert(
+        assertEquals(2, result.size)
+        result[0].assert(
             path = element1Path.toPointerString(),
             displayName = CLAIM_1_NAME,
             claimsSize = 1,
         )
-        result.clusters[1].assert(
+        result[1].assert(
             order = 1,
             isSensitive = true,
             path = element2Path.toPointerString(),
             displayName = CLAIM_2_NAME,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[1].claims[claim2])
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[1].claims[claim2])
     }
 
     @Test
@@ -161,19 +179,19 @@ class GenerateOcaDisplaysForObjectsImplTest {
             claim2OcaData = null,
         )
 
-        val result = useCase(nestedObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(nestedObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(2, result.clusters.size)
-        result.clusters[0].assert()
-        result.clusters[1].assert(order = -1, claimsSize = 2)
-        assertEquals(claimDisplays1, result.clusters[1].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[1].claims[claim2])
+        assertEquals(2, result.size)
+        result[0].assert()
+        result[1].assert(order = -1, claimsSize = 2)
+        assertEquals(claimDisplays1, result[1].claims[claim1])
+        assertEquals(claimDisplays2, result[1].claims[claim2])
     }
 
     @Test
     fun `Generating oca displays for a nested object with one capture base returns meta displays`() = runTest {
-        val claim1Oca = claim1OcaData.copy(dataSources = mapOf(FORMAT to nestedElement1Path))
-        val claim2Oca = claim2OcaData.copy(dataSources = mapOf(FORMAT to nestedElement2Path))
+        val claim1Oca = claim1OcaData.copy(dataSources = mapOf(credentialFormat to nestedElement1Path))
+        val claim2Oca = claim2OcaData.copy(dataSources = mapOf(credentialFormat to nestedElement2Path))
         every { mockOcaBundle.getAttributes(ROOT_DIGEST) } returns listOf(claim1Oca, claim2Oca)
         coEvery { mockGetClaimsPathPointers(nestedObjectJson) } returns pathElementMapNested
         mockGeneratedClaims(
@@ -183,12 +201,12 @@ class GenerateOcaDisplaysForObjectsImplTest {
             claim2OcaData = claim2Oca,
         )
 
-        val result = useCase(nestedObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(nestedObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(claimsSize = 2)
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].claims[claim2])
+        assertEquals(1, result.size)
+        result[0].assert(claimsSize = 2)
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].claims[claim2])
     }
 
     @Test
@@ -212,11 +230,11 @@ class GenerateOcaDisplaysForObjectsImplTest {
             )
         } returns Ok(claim3 to claimDisplays3)
 
-        val result = useCase(mixedObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(mixedObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(childClustersSize = 2, claimsSize = 1)
-        val rootCluster = result.clusters[0]
+        assertEquals(1, result.size)
+        result[0].assert(childClustersSize = 2, claimsSize = 1)
+        val rootCluster = result[0]
         rootCluster.childClusters[0].assert(
             order = 2,
             isSensitive = true,
@@ -230,9 +248,9 @@ class GenerateOcaDisplaysForObjectsImplTest {
             displayName = ARRAY_NAME,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[0].claims[claim2])
-        assertEquals(claimDisplays3, result.clusters[0].childClusters[1].claims[claim3])
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[0].claims[claim2])
+        assertEquals(claimDisplays3, result[0].childClusters[1].claims[claim3])
     }
 
     @Test
@@ -255,14 +273,14 @@ class GenerateOcaDisplaysForObjectsImplTest {
             )
         } returns Ok(claim3 to claimDisplays3)
 
-        val result = useCase(mixedObjectJson, FORMAT, mockOcaBundle).assertOk()
+        val result = useCase(mixedObjectJson, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(2, result.clusters.size)
-        result.clusters[0].assert()
-        result.clusters[1].assert(order = -1, claimsSize = 3)
-        assertEquals(claimDisplays1, result.clusters[1].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[1].claims[claim2])
-        assertEquals(claimDisplays3, result.clusters[1].claims[claim3])
+        assertEquals(2, result.size)
+        result[0].assert()
+        result[1].assert(order = -1, claimsSize = 3)
+        assertEquals(claimDisplays1, result[1].claims[claim1])
+        assertEquals(claimDisplays2, result[1].claims[claim2])
+        assertEquals(claimDisplays3, result[1].claims[claim3])
     }
 
     private fun setupDefaultMocks() {
@@ -280,15 +298,15 @@ class GenerateOcaDisplaysForObjectsImplTest {
     private fun mockGeneratedClaims(
         claim1Path: ClaimsPathPointer,
         claim2Path: ClaimsPathPointer,
-        claim1OcaData: OcaClaimData?,
-        claim2OcaData: OcaClaimData?,
+        claim1OcaData: OcaClaimData? = null,
+        claim2OcaData: OcaClaimData? = null,
         orderClaim1: Int? = null,
         orderClaim2: Int? = null,
     ) {
         coEvery {
             mockGenerateOcaClaimDisplays(
                 claimsPathPointer = claim1Path,
-                value = CLAIM_VALUE_1,
+                value = jsonPrimitive1.content,
                 ocaClaimData = claim1OcaData,
                 order = orderClaim1,
             )
@@ -296,7 +314,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
         coEvery {
             mockGenerateOcaClaimDisplays(
                 claimsPathPointer = claim2Path,
-                value = CLAIM_VALUE_2,
+                value = jsonPrimitive2.content,
                 ocaClaimData = claim2OcaData,
                 order = orderClaim2,
             )
@@ -305,23 +323,23 @@ class GenerateOcaDisplaysForObjectsImplTest {
 
     private fun Cluster.assert(
         order: Int = 0,
-        isSensitive: Boolean = false,
         path: String = "[]",
         displayName: String? = null,
         claimsSize: Int = 0,
         childClustersSize: Int = 0,
+        isSensitive: Boolean = false,
     ) {
         assertEquals(order, this.order)
-        assertEquals(isSensitive, this.isSensitive)
         assertEquals(path, this.path)
         val expectedDisplays = displayName?.let { listOf(ClusterDisplay(displayName, LANGUAGE)) } ?: emptyList()
         assertEquals(expectedDisplays, this.clusterDisplays)
         assertEquals(claimsSize, claims.size)
         assertEquals(childClustersSize, childClusters.size)
+        assertEquals(isSensitive, this.isSensitive)
     }
 
     private companion object {
-        const val FORMAT = "format"
+        val credentialFormat = CredentialFormat.VC_SD_JWT.format
         const val ROOT_DIGEST = "rootDigest"
         const val NESTED_1_DIGEST = "nestedDigest1"
         const val NESTED_2_DIGEST = "nestedDigest2"
@@ -389,7 +407,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Text,
             captureBaseDigest = ROOT_DIGEST,
             name = "claim1",
-            dataSources = mapOf(FORMAT to element1Path),
+            dataSources = mapOf(credentialFormat to element1Path),
             labels = mapOf(LANGUAGE to CLAIM_1_NAME),
         )
 
@@ -397,7 +415,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Text,
             captureBaseDigest = ROOT_DIGEST,
             name = "claim2",
-            dataSources = mapOf(FORMAT to element2Path),
+            dataSources = mapOf(credentialFormat to element2Path),
             labels = mapOf(LANGUAGE to CLAIM_2_NAME),
         )
 
@@ -405,7 +423,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Array(AttributeType.Text),
             captureBaseDigest = ROOT_DIGEST,
             name = "array",
-            dataSources = mapOf(FORMAT to arrayPath),
+            dataSources = mapOf(credentialFormat to arrayPath),
             labels = mapOf(LANGUAGE to ARRAY_NAME),
             order = 3,
         )
@@ -413,7 +431,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Reference(NESTED_1_DIGEST),
             captureBaseDigest = ROOT_DIGEST,
             name = "object1",
-            dataSources = mapOf(FORMAT to element1Path),
+            dataSources = mapOf(credentialFormat to element1Path),
             labels = mapOf(LANGUAGE to CLAIM_1_NAME),
             order = 1,
         )
@@ -422,7 +440,7 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Reference(NESTED_2_DIGEST),
             captureBaseDigest = ROOT_DIGEST,
             name = "object2",
-            dataSources = mapOf(FORMAT to element2Path),
+            dataSources = mapOf(credentialFormat to element2Path),
             labels = mapOf(LANGUAGE to CLAIM_2_NAME),
             order = 2,
             isSensitive = true,
@@ -432,14 +450,14 @@ class GenerateOcaDisplaysForObjectsImplTest {
             attributeType = AttributeType.Text,
             captureBaseDigest = NESTED_1_DIGEST,
             name = "claim1",
-            dataSources = mapOf(FORMAT to nestedElement1Path),
+            dataSources = mapOf(credentialFormat to nestedElement1Path),
         )
 
         val nestedClaim2OcaData = OcaClaimData(
             attributeType = AttributeType.Text,
             captureBaseDigest = NESTED_2_DIGEST,
             name = "claim2",
-            dataSources = mapOf(FORMAT to nestedElement2Path),
+            dataSources = mapOf(credentialFormat to nestedElement2Path),
         )
         val claim1 = mockk<CredentialClaim>()
         val claim2 = mockk<CredentialClaim>()

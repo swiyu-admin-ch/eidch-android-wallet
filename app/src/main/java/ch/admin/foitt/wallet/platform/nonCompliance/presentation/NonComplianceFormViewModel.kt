@@ -2,6 +2,9 @@ package ch.admin.foitt.wallet.platform.nonCompliance.presentation
 
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ErrorCode
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.platform.activityList.domain.usecase.GetActivityActorDisplaysFlow
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetadataDisplayData
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetDrawableFromImageData
@@ -148,7 +151,8 @@ class NonComplianceFormViewModel @AssistedInject constructor(
                             _isLoading.value = false
                             mapToUiState(activityActorDisplayData = activityActorDisplayData)
                         },
-                        failure = {
+                        failure = { error ->
+                            error.log(ViewmodelPrefixes.NON_COMPLIANCE_FORM)
                             _isLoading.value = false
                             NonComplianceActorUiState(
                                 name = reportingData.actorDisplayData.localizedActorName,
@@ -187,8 +191,8 @@ class NonComplianceFormViewModel @AssistedInject constructor(
         )
     }
 
-    private fun navigateToErrorScreen() {
-        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic()))
+    private fun navigateToErrorScreen(errorCode: ErrorCode) {
+        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic(errorCode.value)))
     }
 
     fun validateDescriptionInput(description: String) {
@@ -258,8 +262,9 @@ class NonComplianceFormViewModel @AssistedInject constructor(
                     nonComplianceEventRepository.setEvent(event)
                     onClose()
                 },
-                failure = {
-                    navigateToErrorScreen()
+                failure = { error ->
+                    error.log(ViewmodelPrefixes.NON_COMPLIANCE_FORM)
+                    navigateToErrorScreen(error.errorOccurrence.errorCode)
                 }
             )
         }.trackCompletion(_isLoading)

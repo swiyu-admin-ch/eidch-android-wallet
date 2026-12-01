@@ -64,7 +64,7 @@ object ClientMetaDataMock {
                 ]
               },
               "encrypted_response_enc_values_supported": [
-                "A128GCM", "A256GCM"
+                "A256GCM"
               ],
               "client_name":"My Example",
               "logo_uri":"someURI"

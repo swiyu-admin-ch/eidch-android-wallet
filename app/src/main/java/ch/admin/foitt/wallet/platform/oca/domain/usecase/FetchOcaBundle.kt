@@ -7,6 +7,6 @@ import com.github.michaelbull.result.Result
 interface FetchOcaBundle {
     suspend operator fun invoke(
         uri: String,
-        integrity: String?, // uri#integrity is mandatory for https url, but optional for data uri
+        integrity: String?,
     ): Result<RawOcaBundle, FetchOcaBundleError>
 }

@@ -59,7 +59,7 @@ class HandleCredentialResultImplTest {
 
     @Test
     fun `Saving a credential runs specific steps`() = runTest {
-        val result = useCase.invoke(
+        val result = useCase(
             issuerUrl = ISSUER_URL,
             anyVerifiedCredential = createAnyVerifiedCredential(),
             identityTrustStatement = mockTrustStatement,
@@ -91,7 +91,7 @@ class HandleCredentialResultImplTest {
                 rawAndParsedCredentialInfo = any(),
                 credentialConfig = any(),
             )
-        } returns Err(CredentialError.InvalidCredentialOffer)
+        } returns Err(CredentialError.createMissingPayloadError())
 
         useCase(
             issuerUrl = ISSUER_URL,

@@ -8,5 +8,5 @@ enum class NonComplianceIssuerReportReason(override val type: String) : NonCompl
     SENSITIVE_DATA_NOT_DECLARED("SensitiveDataNotDeclared"),
     FALSE_IDENTITY("FalseIdentity"),
     ILLEGAL_CONTENT_OR_PURPOSE("IllegalContentOrPurpose"),
-    OTHER("Other")
+    OTHER_ISSUANCE("OtherIssuance")
 }

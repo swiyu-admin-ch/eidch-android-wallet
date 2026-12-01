@@ -1,18 +1,16 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.anycredential.Validity
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
 import ch.admin.foitt.openid4vc.domain.usecase.ValidateIssuerMetadataJwt
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.openid4vc.util.assertErrorType
 import ch.admin.foitt.openid4vc.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.unmockkAll
@@ -25,7 +23,7 @@ import java.time.Instant
 class ValidateIssuerMetadataJwtImplTest {
 
     @MockK
-    private lateinit var mockVerifyJwtSignatureFromDid: VerifyJwtSignatureFromDid
+    private lateinit var mockValidateJwt: ValidateJwt
 
     @MockK
     private lateinit var jwt: Jwt
@@ -35,7 +33,7 @@ class ValidateIssuerMetadataJwtImplTest {
     @BeforeEach
     fun setUp() {
         MockKAnnotations.init(this)
-        useCase = ValidateIssuerMetadataJwtImpl(mockVerifyJwtSignatureFromDid)
+        useCase = ValidateIssuerMetadataJwtImpl(validateJwt = mockValidateJwt)
         setupDefaultMocks()
     }
 
@@ -47,30 +45,6 @@ class ValidateIssuerMetadataJwtImplTest {
     @Test
     fun `UseCase should just run for a valid jwt`() = runTest {
         useCase(ISSUER, jwt, TYPE).assertOk()
-
-        coVerify(exactly = 1) {
-            mockVerifyJwtSignatureFromDid(KEY_ID, jwt)
-        }
-    }
-
-    @Test
-    fun `UseCase should just run for a valid jwt without specifying type`() = runTest {
-        useCase(ISSUER, jwt, null).assertOk()
-
-        coVerify(exactly = 1) {
-            mockVerifyJwtSignatureFromDid(KEY_ID, jwt)
-        }
-    }
-
-    @Test
-    fun `UseCase should just run for a valid EdDSA signed jwt`() = runTest {
-        every { jwt.algorithm } returns "EdDSA"
-
-        useCase(ISSUER, jwt, TYPE).assertOk()
-
-        coVerify(exactly = 1) {
-            mockVerifyJwtSignatureFromDid(KEY_ID, jwt)
-        }
     }
 
     @Test
@@ -78,10 +52,17 @@ class ValidateIssuerMetadataJwtImplTest {
         every { jwt.algorithm } returns "Ed25519"
 
         useCase(ISSUER, jwt, TYPE).assertOk()
+    }
 
-        coVerify(exactly = 1) {
-            mockVerifyJwtSignatureFromDid(KEY_ID, jwt)
-        }
+    @Test
+    fun `UseCase should just run for a valid jwt without specifying type`() = runTest {
+        useCase(ISSUER, jwt, null).assertOk()
+    }
+
+    @Test
+    fun `UseCase should map jwt validation errors`() = runTest {
+        coEvery { mockValidateJwt(any()) } returns Err(JwtError.createExpiredError())
+        useCase(ISSUER, jwt, TYPE).assertErrorType(CredentialOfferError.InvalidSignedMetadata::class)
     }
 
     @Test
@@ -122,46 +103,17 @@ class ValidateIssuerMetadataJwtImplTest {
         useCase(ISSUER, jwt, TYPE).assertErrorType(CredentialOfferError.InvalidSignedMetadata::class)
     }
 
-    @Test
-    fun `UseCase should return an error when jwt is not valid`() = runTest {
-        every { jwt.jwtValidity } returns Validity.Expired(Instant.now())
-
-        useCase(ISSUER, jwt, TYPE).assertErrorType(CredentialOfferError.InvalidSignedMetadata::class)
-    }
-
-    @Test
-    fun `UseCase should return an error when key identifier is missing`() = runTest {
-        every { jwt.keyId } returns null
-
-        useCase(ISSUER, jwt, TYPE).assertErrorType(CredentialOfferError.InvalidSignedMetadata::class)
-    }
-
-    @Test
-    fun `UseCase should return an error when jwt signature verification fails`() = runTest {
-        coEvery {
-            mockVerifyJwtSignatureFromDid(kid = KEY_ID, jwt = jwt)
-        } returns Err(JwtError.InvalidJwt)
-
-        useCase(ISSUER, jwt, TYPE).assertErrorType(CredentialOfferError.InvalidSignedMetadata::class)
-    }
-
     private fun setupDefaultMocks() {
         every { jwt.algorithm } returns "ES256"
         every { jwt.type } returns TYPE
         every { jwt.issuedAt } returns MOCK_INSTANT
         every { jwt.subject } returns ISSUER
-        every { jwt.expInstant } returns MOCK_INSTANT.plusSeconds(2)
-        every { jwt.keyId } returns KEY_ID
-        every { jwt.jwtValidity } returns Validity.Valid
 
-        coEvery {
-            mockVerifyJwtSignatureFromDid(kid = KEY_ID, jwt = jwt)
-        } returns Ok(Unit)
+        coEvery { mockValidateJwt(jwt = jwt) } returns Ok(Unit)
     }
 
     private companion object {
         const val ISSUER = "issuer"
-        const val KEY_ID = "$ISSUER#key-01"
         const val TYPE = "type"
         val MOCK_INSTANT: Instant = Instant.now()
     }

@@ -14,11 +14,7 @@ import ch.admin.foitt.openid4vc.domain.usecase.GetSignedMetadataDid
 import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.VerifyVcSdJwtSignature
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyDisplays
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateAnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.SaveCredentialFromDeferred
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
@@ -52,6 +48,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.URL
 
 class SaveCredentialFromDeferredImplTest {
@@ -64,9 +61,6 @@ class SaveCredentialFromDeferredImplTest {
 
     @MockK
     private lateinit var mockFetchVcMetadataByFormat: FetchVcMetadataByFormat
-
-    @MockK
-    private lateinit var mockFetchTrustForIssuance: FetchTrustForIssuance
 
     @MockK
     private lateinit var mockOcaBundler: OcaBundler
@@ -108,15 +102,6 @@ class SaveCredentialFromDeferredImplTest {
     private lateinit var mockTrustCheckResult: TrustCheckResult
 
     @MockK
-    private lateinit var mockAnyDisplays: AnyDisplays
-
-    @MockK
-    private lateinit var mockAnyIssuerDisplay: AnyIssuerDisplay
-
-    @MockK
-    private lateinit var mockAnyCredentialDisplay: AnyCredentialDisplay
-
-    @MockK
     private lateinit var mockCluster: Cluster
 
     private lateinit var useCase: SaveCredentialFromDeferred
@@ -129,7 +114,6 @@ class SaveCredentialFromDeferredImplTest {
             getSignedMetadataDid = mockGetSignedMetadataDid,
             getActorEnvironment = mockGetActorEnvironment,
             fetchVcMetadataByFormat = mockFetchVcMetadataByFormat,
-            fetchTrustForIssuance = mockFetchTrustForIssuance,
             ocaBundler = mockOcaBundler,
             generateAnyDisplays = mockGenerateAnyDisplays,
             credentialOfferRepository = mockCredentialOfferRepository,
@@ -157,20 +141,22 @@ class SaveCredentialFromDeferredImplTest {
         } returns Ok(mockVcMetadata)
 
         coEvery {
-            mockFetchTrustForIssuance(any(), any(), any(), any())
-        } returns Ok(mockTrustCheckResult)
-
-        coEvery {
             mockOcaBundler(any())
         } returns Ok(mockOcaBundle)
 
         coEvery {
-            mockGenerateAnyDisplays(any(), any(), any(), any(), any())
-        } returns Ok(mockAnyDisplays)
+            mockGenerateAnyDisplays(any(), any(), any())
+        } returns Ok(listOf(mockCluster))
 
         coEvery {
             mockCredentialOfferRepository.saveCredentialFromDeferred(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                credentialId = any(),
+                payloads = any(),
+                validFrom = any(),
+                validUntil = any(),
+                issuer = any(),
+                clusters = any(),
+                rawCredentialData = any(),
             )
         } returns Ok(1L)
 
@@ -186,11 +172,9 @@ class SaveCredentialFromDeferredImplTest {
         every { mockRawAndParsedIssuerCredentialInfo.issuerCredentialInfo } returns mockIssuerCredentialInfo
         every { mockRawAndParsedIssuerCredentialInfo.rawIssuerCredentialInfo } returns mockIssuerCredentialInfoJwt
         every { mockIssuerCredentialInfo.credentialConfigurations } returns listOf(mockAnyCredentialConfiguration)
+        every { mockAnyCredentialConfiguration.protectedIssuanceAuthorizationTrustStatement } returns null
         every { mockAnyCredentialConfiguration.identifier } returns selectedConfigurationId01
         every { mockTrustCheckResult.identityTrustStatement } returns null
-        every { mockAnyDisplays.issuerDisplays } returns listOf(mockAnyIssuerDisplay)
-        every { mockAnyDisplays.credentialDisplays } returns listOf(mockAnyCredentialDisplay)
-        every { mockAnyDisplays.clusters } returns listOf(mockCluster)
     }
 
     @Test
@@ -211,17 +195,9 @@ class SaveCredentialFromDeferredImplTest {
             mockGetSignedMetadataDid(mockIssuerCredentialInfoJwt)
             mockGetActorEnvironment(vcIssuer01)
             mockFetchVcMetadataByFormat(mockVcSdJwtCredential)
-            mockFetchTrustForIssuance(
-                identityTrustStatement = mockTrustStatement,
-                protectedIssuanceAuthorizationTrustStatement = null,
-                issuerDid = vcIssuer01,
-                vcSchemaId = vcSchemaId01
-            )
             mockOcaBundler(vcRawOcaBundle01.rawOcaBundle)
             mockGenerateAnyDisplays(
                 anyCredential = mockVcSdJwtCredential,
-                issuerInfo = mockIssuerCredentialInfo,
-                trustStatement = null,
                 credentialConfiguration = any(),
                 ocaBundle = mockOcaBundle,
             )
@@ -231,8 +207,6 @@ class SaveCredentialFromDeferredImplTest {
                 validFrom = null,
                 validUntil = null,
                 issuer = vcIssuer01,
-                issuerDisplays = listOf(mockAnyIssuerDisplay),
-                credentialDisplays = listOf(mockAnyCredentialDisplay),
                 clusters = listOf(mockCluster),
                 rawCredentialData = any(),
             )
@@ -241,7 +215,9 @@ class SaveCredentialFromDeferredImplTest {
 
     @Test
     fun `A credential signature verification error is handled`() = runTest {
-        coEvery { mockVerifyVcSdJwtSignature(any(), any(), any()) } returns Err(VcSdJwtError.InvalidJwt)
+        coEvery {
+            mockVerifyVcSdJwtSignature(any(), any(), any())
+        } returns Err(VcSdJwtError.createInvalidVcSdJwtError(Throwable()))
 
         useCase(
             deferredCredentialEntity = deferredCredentialWithBinding01,
@@ -251,7 +227,7 @@ class SaveCredentialFromDeferredImplTest {
         ).assertErrorType(CredentialError.IntegrityCheckFailed::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -260,17 +236,17 @@ class SaveCredentialFromDeferredImplTest {
         val exception = IllegalStateException("metadata error")
         coEvery {
             mockGetSignedMetadataDid(mockIssuerCredentialInfoJwt)
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
         useCase(
             deferredCredentialEntity = deferredCredentialWithBinding01,
             credentialResponse = credentialResponse01,
             rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
             identityV2TrustStatement = mockTrustStatement,
-        ).assertErrorType(CredentialError.Unexpected::class)
+        ).assertErrorType(CredentialError.General::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -286,7 +262,7 @@ class SaveCredentialFromDeferredImplTest {
         ).assertErrorType(CredentialError.UnverifiedIssuer::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -302,7 +278,7 @@ class SaveCredentialFromDeferredImplTest {
         ).assertErrorType(CredentialError.UnverifiedIssuer::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -318,13 +294,13 @@ class SaveCredentialFromDeferredImplTest {
         ).assertErrorType(CredentialError.UnknownRegistry::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
     @Test
     fun `A VcMetadata fetching error is handled`() = runTest {
-        coEvery { mockFetchVcMetadataByFormat(any()) } returns Err(OcaError.NetworkError)
+        coEvery { mockFetchVcMetadataByFormat(any()) } returns Err(OcaError.createNetworkError(IOException()))
 
         useCase(
             deferredCredentialEntity = deferredCredentialWithBinding01,
@@ -334,37 +310,22 @@ class SaveCredentialFromDeferredImplTest {
         ).assertErrorType(CredentialError.NetworkError::class)
 
         coVerify(exactly = 0) {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
         }
-    }
-
-    @Test
-    fun `A fetchTrustForIssuance error is handled`() = runTest {
-        val exception = IllegalStateException("trust error")
-        coEvery {
-            mockFetchTrustForIssuance(any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
-
-        useCase(
-            deferredCredentialEntity = deferredCredentialWithBinding01,
-            credentialResponse = credentialResponse01,
-            rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
-            identityV2TrustStatement = mockTrustStatement,
-        ).assertErrorType(CredentialError.Unexpected::class)
     }
 
     @Test
     fun `A credential offer repository error is handled`() = runTest {
         coEvery {
-            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns Err(SsiError.Unexpected(Exception("my exception")))
+            mockCredentialOfferRepository.saveCredentialFromDeferred(any(), any(), any(), any(), any(), any(), any())
+        } returns Err(SsiError.createGeneralError(Exception("my exception")))
 
         useCase(
             deferredCredentialEntity = deferredCredentialWithBinding01,
             credentialResponse = credentialResponse01,
             rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
             identityV2TrustStatement = mockTrustStatement,
-        ).assertErrorType(CredentialError.Unexpected::class)
+        ).assertErrorType(CredentialError.General::class)
     }
 
     @Suppress("MayBeConstant")

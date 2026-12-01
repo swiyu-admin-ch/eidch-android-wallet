@@ -5,14 +5,11 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.AnyCredent
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.RawAndParsedIssuerCredentialInfo
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialResult
-import ch.admin.foitt.wallet.platform.credential.domain.model.GenerateCredentialDisplaysError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toFetchCredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateAnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.HandleDeferredCredentialResult
 import ch.admin.foitt.wallet.platform.database.domain.model.RawCredentialData
 import ch.admin.foitt.wallet.platform.oca.domain.model.FetchVcMetadataByFormatError
 import ch.admin.foitt.wallet.platform.oca.domain.usecase.FetchDeferredVcMetadataByFormat
-import ch.admin.foitt.wallet.platform.oca.domain.usecase.OcaBundler
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialOfferRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialOfferRepository
 import ch.admin.foitt.wallet.platform.utils.compress
@@ -26,8 +23,6 @@ import javax.inject.Inject
 
 class HandleDeferredCredentialResultImpl @Inject constructor(
     private val fetchDeferredVcMetadataByFormat: FetchDeferredVcMetadataByFormat,
-    private val ocaBundler: OcaBundler,
-    private val generateAnyDisplays: GenerateAnyDisplays,
     private val credentialOfferRepository: CredentialOfferRepository,
 ) : HandleDeferredCredentialResult {
     override suspend fun invoke(
@@ -41,18 +36,6 @@ class HandleDeferredCredentialResultImpl @Inject constructor(
             .bind()
 
         val rawOcaBundle = vcMetadata.rawOcaBundle?.rawOcaBundle
-        val ocaBundle = rawOcaBundle?.let {
-            ocaBundler(it).get()
-        }
-
-        val displays = generateAnyDisplays(
-            anyCredential = null,
-            issuerInfo = rawAndParsedCredentialInfo.issuerCredentialInfo,
-            trustStatement = null,
-            credentialConfiguration = credentialConfig,
-            ocaBundle = ocaBundle,
-        ).mapError(GenerateCredentialDisplaysError::toFetchCredentialError).bind()
-
         val rawCredentialData = RawCredentialData(
             credentialId = -1,
             rawOcaBundle = rawOcaBundle?.toByteArray()?.compress(),
@@ -69,8 +52,6 @@ class HandleDeferredCredentialResultImpl @Inject constructor(
             keyBindings = deferredCredential.keyBindings,
             dpopKeyBinding = deferredCredential.dpopKeyBinding,
             format = deferredCredential.format,
-            issuerDisplays = displays.issuerDisplays,
-            credentialDisplays = displays.credentialDisplays,
             rawCredentialData = rawCredentialData,
             selectedConfigurationId = credentialConfig.identifier,
             issuerUrl = issuerUrl

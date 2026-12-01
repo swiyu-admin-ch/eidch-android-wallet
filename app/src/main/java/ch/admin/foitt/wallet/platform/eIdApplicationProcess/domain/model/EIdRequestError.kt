@@ -16,6 +16,7 @@ import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequ
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.InvalidDeferredCredentialOffer
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.InvalidKeyAttestation
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.NetworkError
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.NoEMRTD
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.RequestInWrongState
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdRequestError.Unexpected
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError
@@ -74,6 +75,8 @@ interface EIdRequestError {
 
     data object RequestInWrongState : SIdAPIError, PairWalletError, PairCurrentWalletError
 
+    data object NoEMRTD : ApplyRequestError, SIdAPIError
+
     data object UnauthorizedPairing : VerifyWalletPairingError, StartAutoVerificationError
 
     data class Unexpected(val cause: Throwable?) :
@@ -130,14 +133,14 @@ internal fun SIdRepositoryError.toAbortSIdProcessError(): AbortSIdProcessError =
 }
 
 internal fun RequestClientAttestationError.toAbortSIdProcessError(): AbortSIdProcessError = when (this) {
-    is AttestationError.NetworkError -> NetworkError
+    is AttestationError.NetworkError,
     is AttestationError.SocketTimeoutError -> NetworkError
-    is AttestationError.Unexpected -> Unexpected(throwable)
-    is AttestationError.ValidationError -> Unexpected(Exception(message))
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
+    is AttestationError.ValidationError -> Unexpected(Exception(errorOccurrence.details))
 }
 
 internal fun GenerateProofOfPossessionError.toAbortSIdProcessError(): AbortSIdProcessError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun EIdRequestCaseRepositoryError.toVerifyWalletPairingError(): VerifyWalletPairingError = when (this) {
@@ -152,8 +155,8 @@ internal fun SIdRepositoryError.toStartOnlineSessionError(): StartOnlineSessionE
 internal fun RequestClientAttestationError.toStartOnlineSessionError(): StartOnlineSessionError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun SIdRepositoryError.toApplyRequestError(): ApplyRequestError = when (this) {
@@ -169,8 +172,8 @@ internal fun SIdRepositoryError.toStartAutoVerificationError(): StartAutoVerific
 internal fun RequestClientAttestationError.toStartAutoVerificationError(): StartAutoVerificationError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun SIdRepositoryError.toPairWalletError(): PairWalletError = when (this) {
@@ -189,32 +192,32 @@ internal fun SIdRepositoryError.toSetEIdPeerPushIdError(): SetEIdPeerPushIdError
 }
 
 internal fun RequestClientAttestationError.toSetEIdPeerPushIdError(): SetEIdPeerPushIdError = when (this) {
-    AttestationError.NetworkError -> NetworkError
+    is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> Unexpected(null)
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toSetEIdPeerPushIdError(): SetEIdPeerPushIdError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun JsonParsingError.toSetEIdPeerPushIdError(): SetEIdPeerPushIdError = when (this) {
-    is JsonError.Unexpected -> Unexpected(throwable)
+    is JsonError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun RequestClientAttestationError.toPairWalletError(): PairWalletError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun RequestClientAttestationError.toWalletPairingStateError(): WalletPairingStateError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun EIdRequestCaseRepositoryError.toPairCurrentWalletError(): PairCurrentWalletError = when (this) {
@@ -229,40 +232,40 @@ internal fun PairWalletError.toPairCurrentWalletError(): PairCurrentWalletError 
 }
 
 internal fun ProcessInvitationError.toPairCurrentWalletError(): PairCurrentWalletError = when (this) {
-    InvitationError.NetworkError -> NetworkError
-    InvitationError.CredentialOfferExpired,
+    is InvitationError.NetworkError -> NetworkError
+    is InvitationError.CredentialOfferExpired,
     is InvitationError.EmptyWallet,
-    InvitationError.IncompatibleDeviceKeyStorage,
-    InvitationError.InvalidCredentialOffer,
-    InvitationError.InvalidInput,
+    is InvitationError.IncompatibleDeviceKeyStorage,
+    is InvitationError.InvalidCredentialOffer,
+    is InvitationError.InvalidInput,
     is InvitationError.InvalidPresentation,
     is InvitationError.InvalidClientPresentation,
     is InvitationError.InvalidTransactionData,
-    InvitationError.InvalidPresentationRequest,
+    is InvitationError.InvalidPresentationRequest,
     is InvitationError.NoCompatibleCredential,
-    is InvitationError.Unexpected,
-    InvitationError.UnknownIssuer,
-    InvitationError.UnknownVerifier,
+    is InvitationError.General,
+    is InvitationError.UnknownIssuer,
+    is InvitationError.UnknownVerifier,
     is InvitationError.MetadataMisconfiguration,
-    InvitationError.CredentialRequestDenied,
-    InvitationError.InsufficientScope,
-    InvitationError.InvalidCredentialOffer,
-    InvitationError.InvalidCredentialRequest,
-    InvitationError.InvalidEncryptionParameters,
-    InvitationError.InvalidClient,
-    InvitationError.InvalidNonce,
-    InvitationError.InvalidProof,
-    InvitationError.InvalidRequest,
-    InvitationError.InvalidToken,
-    InvitationError.InvalidRequestBearerToken,
-    InvitationError.UnauthorizedClient,
-    InvitationError.UnauthorizedGrantType,
-    InvitationError.UnknownCredentialConfiguration,
-    InvitationError.UnknownCredentialIdentifier,
-    InvitationError.UnsupportedKeyStorageSecurityLevel -> InvalidDeferredCredentialOffer
-    InvitationError.UnverifiedIssuer,
+    is InvitationError.CredentialRequestDenied,
+    is InvitationError.InsufficientScope,
+    is InvitationError.InvalidCredentialOffer,
+    is InvitationError.InvalidCredentialRequest,
+    is InvitationError.InvalidEncryptionParameters,
+    is InvitationError.InvalidClient,
+    is InvitationError.InvalidNonce,
+    is InvitationError.InvalidProof,
+    is InvitationError.InvalidRequest,
+    is InvitationError.InvalidToken,
+    is InvitationError.InvalidRequestBearerToken,
+    is InvitationError.UnauthorizedClient,
+    is InvitationError.UnauthorizedGrantType,
+    is InvitationError.UnknownCredentialConfiguration,
+    is InvitationError.UnknownCredentialIdentifier,
+    is InvitationError.UnsupportedKeyStorageSecurityLevel -> InvalidDeferredCredentialOffer
+    is InvitationError.UnverifiedIssuer,
     is InvitationError.UnverifiedVerifier,
-    InvitationError.UnauthorizedIssuance,
+    is InvitationError.UnauthorizedIssuance,
     is InvitationError.UnknownRegistry -> InvalidDeferredCredentialOffer
 }
 
@@ -287,37 +290,37 @@ internal fun EIdRequestFileRepositoryError.toAvSubmitCaseError(): AvSubmitCaseEr
 }
 
 internal fun JsonParsingError.toAvSubmitCaseError(): AvSubmitCaseError = when (this) {
-    is JsonError.Unexpected -> Unexpected(throwable)
+    is JsonError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun RequestClientAttestationError.toApplyRequestError(): ApplyRequestError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toApplyRequestError(): ApplyRequestError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(this.throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toStartOnlineSessionError(): StartOnlineSessionError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(this.throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toPairWalletError(): PairWalletError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(this.throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GenerateProofOfPossessionError.toStartAutoVerificationError(): StartAutoVerificationError = when (this) {
-    is AttestationError.Unexpected -> Unexpected(this.throwable)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun RequestClientAttestationError.toStateRequestError(): StateRequestError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun SIdRepositoryError.toStateRequestError(): StateRequestError = when (this) {
@@ -328,8 +331,8 @@ internal fun SIdRepositoryError.toStateRequestError(): StateRequestError = when 
 internal fun RequestClientAttestationError.toGuardianVerificationError(): GuardianVerificationError = when (this) {
     is AttestationError.NetworkError -> NetworkError
     is AttestationError.ValidationError -> InvalidClientAttestation
-    AttestationError.SocketTimeoutError -> Unexpected(null)
-    is AttestationError.Unexpected -> Unexpected(throwable)
+    is AttestationError.SocketTimeoutError -> Unexpected(null)
+    is AttestationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun SIdRepositoryError.toGuardianVerificationError(): GuardianVerificationError = when (this) {
@@ -342,7 +345,7 @@ internal fun EIdRequestStateRepositoryError.toUpdateEIdRequestStateError() = whe
 }
 
 internal fun JsonParsingError.toApplyRequestError(): ApplyRequestError = when (this) {
-    is JsonError.Unexpected -> Unexpected(this.throwable)
+    is JsonError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun Throwable.toEIdRequestCaseRepositoryError(message: String): EIdRequestCaseRepositoryError {
@@ -390,6 +393,7 @@ internal suspend fun Throwable.toSIdClientError(message: String): SIdAPIError {
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 private suspend fun ClientRequestException.toSIdClientError(): SIdAPIError {
     val statusCode = this.response.status.value
     val errors = runSuspendCatching { this.response.body<SIdErrorResponse>() }
@@ -400,6 +404,7 @@ private suspend fun ClientRequestException.toSIdClientError(): SIdAPIError {
     return when (statusCode) {
         HttpStatusCode.UnprocessableEntity.value -> {
             when {
+                errors.contains(SIdError.NO_EMRTD) -> NoEMRTD
                 errors.contains(SIdError.INSUFFICIENT_KEY_STORAGE_RESISTANCE) -> InsufficientKeyStorageResistance
                 errors.contains(SIdError.INVALID_KEY_ATTESTATION) -> InvalidKeyAttestation
                 errors.contains(SIdError.INVALID_CLIENT_ATTESTATION) -> InvalidClientAttestation
@@ -426,22 +431,36 @@ private suspend fun ClientRequestException.toSIdClientError(): SIdAPIError {
 suspend fun Throwable.toValidateAttestationsError(message: String): ValidateAttestationsError = when (
     val apiError = this.toSIdClientError(message)
 ) {
-    is InsufficientKeyStorageResistance -> apiError
-    is InvalidClientAttestation -> apiError
-    is InvalidKeyAttestation -> apiError
-    is RequestInWrongState -> Unexpected(IllegalStateException("Request in wrong state"))
-    is Unexpected -> apiError
+    is InsufficientKeyStorageResistance,
+    is InvalidClientAttestation,
+    is InvalidKeyAttestation,
+    is Unexpected,
     is NetworkError -> apiError
+    is RequestInWrongState -> Unexpected(IllegalStateException("Request in wrong state"))
+    is NoEMRTD -> Unexpected(IllegalStateException("No eMRTD"))
+}
+
+suspend fun Throwable.toApplyRequestError(): ApplyRequestError = when (
+    val apiError = this.toSIdClientError("fetchSIdCase error")
+) {
+    is InsufficientKeyStorageResistance -> Unexpected(IllegalStateException("Insufficient key storage resistance"))
+    is InvalidKeyAttestation -> Unexpected(IllegalStateException("Invalid key attestation"))
+    is RequestInWrongState -> Unexpected(IllegalStateException("Request in wrong state"))
+    is InvalidClientAttestation,
+    is NoEMRTD,
+    is NetworkError,
+    is Unexpected -> apiError
 }
 
 suspend fun Throwable.toPairWalletError(): PairWalletError = when (
     val apiError = this.toSIdClientError("pairWallet error")
 ) {
     is InsufficientKeyStorageResistance -> Unexpected(IllegalStateException("Insufficient key storage resistance"))
-    is InvalidClientAttestation -> apiError
     is InvalidKeyAttestation -> Unexpected(IllegalStateException("Invalid key attestation"))
-    is RequestInWrongState -> apiError
-    is NetworkError -> apiError
+    is NoEMRTD -> Unexpected(IllegalStateException("No eMRTD"))
+    is InvalidClientAttestation,
+    is RequestInWrongState,
+    is NetworkError,
     is Unexpected -> apiError
 }
 
@@ -459,7 +478,7 @@ internal fun GetKeyPairError.toPairWalletError(): PairWalletError = when (this) 
         Timber.e(t = throwable)
         Unexpected(throwable)
     }
-    is KeyPairError.Unexpected -> Unexpected(cause = throwable)
+    is KeyPairError.General -> Unexpected(cause = errorOccurrence.throwable)
 }
 
 internal fun EIdRequestCaseRepositoryError.toPairWalletError(): PairWalletError = when (this) {
@@ -467,7 +486,7 @@ internal fun EIdRequestCaseRepositoryError.toPairWalletError(): PairWalletError 
 }
 
 internal fun JsonParsingError.toPairWalletError(): PairWalletError = when (this) {
-    is JsonError.Unexpected -> Unexpected(throwable)
+    is JsonError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun DecryptJWEError.toPairWalletError(): PairWalletError = when (this) {
@@ -477,11 +496,11 @@ internal fun DecryptJWEError.toPairWalletError(): PairWalletError = when (this) 
         Unexpected(throwable)
     }
     is JWEError.UnsupportedHeader -> {
-        val throwable = IllegalStateException("pairWallet: unsupported JWE header: $reason")
+        val throwable = IllegalStateException("pairWallet: unsupported JWE header: ${errorOccurrence.details}")
         Timber.e(t = throwable)
         Unexpected(throwable)
     }
-    is JWEError.Unexpected -> Unexpected(cause = throwable)
+    is JWEError.General -> Unexpected(cause = errorOccurrence.throwable)
 }
 
 internal fun GetKeyPairError.toCreateAutoVerificationDPoPError(): CreateAutoVerificationDPoPError = when (this) {
@@ -490,11 +509,11 @@ internal fun GetKeyPairError.toCreateAutoVerificationDPoPError(): CreateAutoVeri
         Timber.e(t = throwable)
         Unexpected(throwable)
     }
-    is KeyPairError.Unexpected -> Unexpected(cause = throwable)
+    is KeyPairError.General -> Unexpected(cause = errorOccurrence.throwable)
 }
 
 internal fun CreateDPoPProofJwtError.toCreateAutoVerificationDPoPError(): CreateAutoVerificationDPoPError = when (this) {
-    is CredentialOfferError.Unexpected -> Unexpected(cause)
+    is CredentialOfferError.General -> Unexpected(errorOccurrence.throwable)
     is CredentialOfferError.UnsupportedCryptographicSuite -> {
         val throwable = Exception("DPoP: unsupported cryptographic suite")
         Timber.e(t = throwable)

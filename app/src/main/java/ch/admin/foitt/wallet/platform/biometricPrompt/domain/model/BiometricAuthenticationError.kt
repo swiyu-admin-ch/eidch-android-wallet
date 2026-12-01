@@ -9,6 +9,7 @@ sealed interface BiometricAuthenticationError : AppError {
     data class PromptCancelled(override val errorOccurrence: ErrorOccurrence) : BiometricAuthenticationError
     data class PromptLocked(override val errorOccurrence: ErrorOccurrence) : BiometricAuthenticationError
     data class PromptFailure(override val errorOccurrence: ErrorOccurrence) : BiometricAuthenticationError
+    data class BiometricsUnavailable(override val errorOccurrence: ErrorOccurrence) : BiometricAuthenticationError
     data class General(override val errorOccurrence: ErrorOccurrence) : BiometricAuthenticationError
 
     companion object {
@@ -41,15 +42,13 @@ sealed interface BiometricAuthenticationError : AppError {
                 errorCode = ErrorCodes.BiometricAuthentication.generalError(),
                 logLevel = LogLevel.DYNATRACE,
                 throwable = throwable,
-                details = throwable.message,
             )
         )
 
-        fun createGeneralError(message: String) = General(
+        fun createBiometricsUnavailableError() = BiometricsUnavailable(
             ErrorOccurrence(
-                errorCode = ErrorCodes.BiometricAuthentication.generalError(),
+                errorCode = ErrorCodes.BiometricAuthentication.biometricsUnavailableError(),
                 logLevel = LogLevel.DYNATRACE,
-                details = message,
             )
         )
     }

@@ -8,26 +8,39 @@ import androidx.room.Transaction
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialWithAuthenticationAndKeyBinding
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredProgressionState
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DeferredCredentialDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(deferredCredential: DeferredCredentialEntity): Long
+    suspend fun insert(deferredCredential: DeferredCredentialEntity): Long
 
     @Transaction
     @Query("DELETE FROM DeferredCredentialEntity WHERE credentialId = :id")
-    fun deleteById(id: Long): Int
+    suspend fun deleteById(id: Long): Int
 
     @Transaction
     @Query("SELECT * FROM DeferredCredentialEntity WHERE credentialId = :id")
-    fun getById(id: Long): DeferredCredentialWithAuthenticationAndKeyBinding
+    suspend fun getById(id: Long): DeferredCredentialWithAuthenticationAndKeyBinding
 
     @Transaction
     @Query("SELECT * FROM DeferredCredentialEntity")
-    fun getAll(): List<DeferredCredentialWithAuthenticationAndKeyBinding>
+    suspend fun getAll(): List<DeferredCredentialWithAuthenticationAndKeyBinding>
+
+    @Transaction
+    @Query("SELECT * FROM DeferredCredentialEntity WHERE credentialId = :id")
+    fun getByIdFlow(id: Long): Flow<DeferredCredentialEntity>
+
+    @Transaction
+    @Query("SELECT * FROM DeferredCredentialEntity WHERE credentialId = :id")
+    fun getNullableByIdFlow(id: Long): Flow<DeferredCredentialEntity?>
+
+    @Transaction
+    @Query("SELECT * FROM DeferredCredentialEntity")
+    fun getAllFlow(): Flow<List<DeferredCredentialEntity>>
 
     @Query("SELECT credentialId FROM DeferredCredentialEntity")
-    fun getAllIds(): List<Long>
+    suspend fun getAllIds(): List<Long>
 
     @Transaction
     @Query(

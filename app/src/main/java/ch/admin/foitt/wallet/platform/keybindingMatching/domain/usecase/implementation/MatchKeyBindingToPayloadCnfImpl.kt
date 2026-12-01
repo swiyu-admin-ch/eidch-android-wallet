@@ -51,13 +51,7 @@ class MatchKeyBindingToPayloadCnfImpl @Inject constructor(
             keyBindingJwkPairs.firstOrNull { (_, jwk) ->
                 cnf.jwk.x == jwk.x && cnf.jwk.y == jwk.y
             }?.first
-        } ?: Err(
-            MatchKeyBindingToPayloadCnfError.Unexpected(
-                IllegalStateException(
-                    "No matching key binding available."
-                )
-            )
-        ).bind<KeyBinding>()
+        } ?: Err(MatchKeyBindingToPayloadCnfError.createNoMatchingKeyBindingError()).bind()
     }
 
     private suspend fun KeyBinding.toJwk(): Jwk? {

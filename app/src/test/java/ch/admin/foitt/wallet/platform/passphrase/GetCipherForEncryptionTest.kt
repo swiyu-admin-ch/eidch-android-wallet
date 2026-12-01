@@ -108,7 +108,7 @@ class GetCipherForEncryptionTest {
         useCase(
             keystoreKeyConfig = mockPassConfig,
             initializationVector = byteArrayOf(0, 1),
-        ).assertErrorType(KeystoreError.General::class)
+        ).assertErrorType(KeystoreError.IvNotAllowed::class)
     }
 
     @Test

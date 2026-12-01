@@ -1,9 +1,9 @@
 package ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.implementation
 
 import ch.admin.foitt.openid4vc.di.DefaultDispatcher
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationRequest
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.CreateVcSdJwtVerifiablePresentationError
@@ -48,22 +48,25 @@ internal class CreateVcSdJwtVerifiablePresentationImpl @Inject constructor(
         coroutineBinding {
             val sdJwtWithDisclosures = runSuspendCatching {
                 credential.createVerifiableCredential(presentationContext.presentationPaths)
-            }.mapError { throwable -> throwable.toCreateVcSdJwtVerifiablePresentationError("createVerifiableCredential error") }
+            }.mapError(Throwable::toCreateVcSdJwtVerifiablePresentationError)
                 .bind()
 
             if (keyBinding != null) {
                 val base64UrlEncodedSdHash = runSuspendCatching {
                     sdJwtWithDisclosures.createDigest(credential.digestAlgorithm)
-                }.mapError { throwable -> throwable.toCreateVcSdJwtVerifiablePresentationError("sdJwtWithDisclosures.createDigest error") }
+                }.mapError(Throwable::toCreateVcSdJwtVerifiablePresentationError)
                     .bind()
 
                 val keyPair = getKeyPairForKeyBinding(keyBinding)
                     .mapError(GetKeyPairForKeyBindingError::toCreateVcSdJwtVerifiablePresentationError)
                     .bind()
 
-                val keyBindingJwt =
-                    createKeyBindingJwt(keyBinding.algorithm, base64UrlEncodedSdHash, authorizationRequest, presentationContext)
-                        .bind()
+                val keyBindingJwt = createKeyBindingJwt(
+                    keyBindingAlgorithm = keyBinding.algorithm,
+                    base64UrlEncodedSdHash = base64UrlEncodedSdHash,
+                    authorizationRequest = authorizationRequest,
+                    presentationContext = presentationContext
+                ).bind()
 
                 val jwk = getKeyBindingJwk(credential).bind()
                 val signer = ECDSASigner(keyPair.private, Curve(jwk.crv))
@@ -97,22 +100,7 @@ internal class CreateVcSdJwtVerifiablePresentationImpl @Inject constructor(
             .build()
 
         SignedJWT(jwtHeader, jwtBody)
-    }.mapError { throwable -> throwable.toCreateVcSdJwtVerifiablePresentationError("createKeyBindingJwt error") }
-
-    private suspend fun getKeyBindingJwk(
-        credential: VcSdJwtCredential
-    ): Result<Jwk, CreateVcSdJwtVerifiablePresentationError> = coroutineBinding {
-        val cnfJwk = runSuspendCatching {
-            credential.cnfJwk
-        }.mapError { throwable ->
-            throwable.toCreateVcSdJwtVerifiablePresentationError("credential.cnfJwk error")
-        }.toErrorIfNull {
-            PresentationRequestError.Unexpected(IllegalStateException("credential cnfJwk is null"))
-        }.bind()
-
-        safeJson.safeDecodeFromJsonElement<Jwk>(cnfJwk)
-            .mapError(JsonParsingError::toCreateVcSdJwtVerifiablePresentationError).bind()
-    }
+    }.mapError(Throwable::toCreateVcSdJwtVerifiablePresentationError)
 
     private fun getAudClaimValue(
         authorizationRequest: AuthorizationRequest,
@@ -126,8 +114,21 @@ internal class CreateVcSdJwtVerifiablePresentationImpl @Inject constructor(
         }
     }
 
-    companion object {
+    private suspend fun getKeyBindingJwk(
+        credential: VcSdJwtCredential
+    ): Result<Jwk, CreateVcSdJwtVerifiablePresentationError> = coroutineBinding {
+        val cnfJwk = runSuspendCatching {
+            credential.cnfJwk
+        }.mapError(Throwable::toCreateVcSdJwtVerifiablePresentationError)
+            .toErrorIfNull {
+                PresentationRequestError.createMissingCnfJwkError()
+            }.bind()
 
+        safeJson.safeDecodeFromJsonElement<Jwk>(cnfJwk)
+            .mapError(JsonParsingError::toCreateVcSdJwtVerifiablePresentationError).bind()
+    }
+
+    companion object {
         const val HEADER_TYPE = "kb+jwt"
         const val CLAIM_KEY_SD_HASH = "sd_hash"
         const val CLAIM_KEY_AUD = "aud"

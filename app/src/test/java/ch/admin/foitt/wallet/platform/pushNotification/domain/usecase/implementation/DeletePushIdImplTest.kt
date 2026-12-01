@@ -81,7 +81,7 @@ class DeletePushIdImplTest {
     fun `Failing to generate push client attestation fails delete`() = runTest {
         coEvery {
             mockGeneratePushClientAttestation(any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(PUSH_ID).assertErr()
 
@@ -94,7 +94,7 @@ class DeletePushIdImplTest {
     fun `Failing backend delete fails use case`() = runTest {
         coEvery {
             mockPushNotificationRepository.deletePushId(any(), any(), any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(PUSH_ID).assertErr()
     }

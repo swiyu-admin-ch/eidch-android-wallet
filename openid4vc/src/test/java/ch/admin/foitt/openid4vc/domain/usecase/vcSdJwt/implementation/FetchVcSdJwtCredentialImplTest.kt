@@ -1,11 +1,13 @@
 package ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.BatchCredential
 import ch.admin.foitt.openid4vc.domain.model.BatchCredentialItem
 import ch.admin.foitt.openid4vc.domain.model.VerifiableCredential
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyVerifiedBatchCredential
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyVerifiedCredential
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
+import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
 import ch.admin.foitt.openid4vc.domain.model.payloadEncryption.PayloadEncryption
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtCredential
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtError
@@ -78,7 +80,7 @@ class FetchVcSdJwtCredentialImplTest {
     fun `Fetching a vc sd jwt credential where the jwt signature validation fails returns an error`() = runTest {
         coEvery {
             mockVerifyVcSdJwtSignature(any(), any(), any())
-        } returns Err(VcSdJwtError.InvalidJwt)
+        } returns Err(JwtError.createInvalidSignatureError().mapTo(VcSdJwtError::InvalidJwt))
 
         useCase(
             verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
@@ -90,7 +92,7 @@ class FetchVcSdJwtCredentialImplTest {
     @Test
     fun `Fetching a deferred vc sd jwt credential returns a deferred credential`() = runTest {
         coEvery {
-            mockFetchVerifiableCredential.invoke(
+            mockFetchVerifiableCredential(
                 verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
                 credentialBindingKeyPairs = null,
                 payloadEncryption = mockPayloadEncryption
@@ -109,7 +111,7 @@ class FetchVcSdJwtCredentialImplTest {
     @Test
     fun `Fetching a consistent vc sd jwt batch returns a verified batch credential`() = runTest {
         coEvery {
-            mockFetchVerifiableCredential.invoke(
+            mockFetchVerifiableCredential(
                 verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
                 credentialBindingKeyPairs = null,
                 payloadEncryption = mockPayloadEncryption
@@ -128,7 +130,7 @@ class FetchVcSdJwtCredentialImplTest {
     @Test
     fun `Fetching a vc sd jwt batch that fails the consistency check returns an error`() = runTest {
         coEvery {
-            mockFetchVerifiableCredential.invoke(
+            mockFetchVerifiableCredential(
                 verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
                 credentialBindingKeyPairs = null,
                 payloadEncryption = mockPayloadEncryption
@@ -137,7 +139,7 @@ class FetchVcSdJwtCredentialImplTest {
 
         every {
             mockVerifyVcSdJwtBatchConsistency(any())
-        } returns Err(VcSdJwtError.BatchConsistencyValidationFailed)
+        } returns Err(VcSdJwtError.createBatchConsistencyValidationFailedError())
 
         useCase(
             verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
@@ -148,7 +150,7 @@ class FetchVcSdJwtCredentialImplTest {
 
     private fun initDefaultMocks() {
         coEvery {
-            mockFetchVerifiableCredential.invoke(
+            mockFetchVerifiableCredential(
                 verifiableCredentialParams = MockCredentialOffer.verifiableCredentialParamsWithoutBinding,
                 credentialBindingKeyPairs = null,
                 payloadEncryption = mockPayloadEncryption

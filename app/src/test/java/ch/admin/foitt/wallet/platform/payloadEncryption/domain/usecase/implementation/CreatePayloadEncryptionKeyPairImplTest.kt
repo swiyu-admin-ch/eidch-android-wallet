@@ -64,7 +64,7 @@ class CreatePayloadEncryptionKeyPairImplTest {
     fun `Error during payload encryption key pair creation returns error`() = runTest {
         coEvery {
             mockCreateJWSKeyPairInSoftware(SigningAlgorithm.ES256)
-        } returns Err(KeyPairError.IncompatibleDeviceProofKeyStorage)
+        } returns Err(KeyPairError.createIncompatibleDeviceProofKeyStorageError())
 
         useCase(credentialResponseEncryption).assertErrorType(PayloadEncryptionError.IncompatibleDeviceProofKeyStorage::class)
     }
@@ -79,19 +79,10 @@ class CreatePayloadEncryptionKeyPairImplTest {
     }
 
     @Test
-    fun `The strongest supported enc value wins over the one the issuer lists first`() = runTest {
-        val result = useCase(
-            credentialResponseEncryption.copy(encValuesSupported = listOf("A128GCM", "A256GCM"))
-        ).assertOk()
-
-        assertEquals("A256GCM", result.enc)
-    }
-
-    @Test
     fun `An issuer supporting no enc value of the wallet returns an error`() = runTest {
         useCase(
             credentialResponseEncryption.copy(encValuesSupported = listOf("A256CBC-HS512"))
-        ).assertErrorType(PayloadEncryptionError.Unexpected::class)
+        ).assertErrorType(PayloadEncryptionError.ValidationError::class)
     }
 
     private companion object {

@@ -48,6 +48,6 @@ class GetSoftwareKeyPairImplTest {
 
     @Test
     fun `Exceptions are caught and error is returned`() = runTest {
-        useCase(byteArrayOf(), byteArrayOf()).assertErrorType(KeyPairError.Unexpected::class)
+        useCase(byteArrayOf(), byteArrayOf()).assertErrorType(KeyPairError.General::class)
     }
 }

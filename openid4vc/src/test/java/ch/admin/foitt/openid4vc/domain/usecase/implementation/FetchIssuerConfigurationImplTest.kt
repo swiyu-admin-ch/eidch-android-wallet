@@ -68,7 +68,7 @@ class FetchIssuerConfigurationImplTest {
     fun `UseCase should return an error when the CredentialOffer repository returns an error`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchIssuerConfiguration(any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
         val result = useCase(CREDENTIAL_ISSUER)
 
@@ -80,7 +80,7 @@ class FetchIssuerConfigurationImplTest {
         success(mockSignedIssuerConfigurationResponse)
         coEvery {
             mockValidateIssuerMetadataJwt(any(), any(), any())
-        } returns Err(CredentialOfferError.InvalidSignedMetadata("test"))
+        } returns Err(CredentialOfferError.createUnsupportedMetadataAlgorithmError("HS256"))
 
         val result = useCase(issuerEndpoint = CREDENTIAL_ISSUER)
 

@@ -6,6 +6,7 @@ import ch.admin.foitt.wallet.platform.appAttestation.domain.model.ClientAttestat
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.ClientAttestationPoP
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.KeyAttestation
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.ApplyRequest
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.ApplyRequestError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.AttestationsValidationRequest
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.AutoVerificationResponse
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.CaseResponse
@@ -16,6 +17,7 @@ import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.SIdChal
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.SIdRepositoryError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.StateResponse
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.WalletPairingStateResponse
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toApplyRequestError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toPairWalletError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toSIdRepositoryError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toValidateAttestationsError
@@ -51,7 +53,7 @@ class SIdRepositoryImpl @Inject constructor(
         clientAttestation: ClientAttestation,
         clientAttestationPoP: ClientAttestationPoP,
         applyRequest: ApplyRequest,
-    ): Result<CaseResponse, SIdRepositoryError> =
+    ): Result<CaseResponse, ApplyRequestError> =
         runSuspendCatching<CaseResponse> {
             httpClient.post(environmentSetupRepo.sidBackendUrl + REST_API + "eid/apply") {
                 header(ClientAttestation.REQUEST_HEADER, clientAttestation.attestation.rawJwt)
@@ -60,7 +62,7 @@ class SIdRepositoryImpl @Inject constructor(
                 setBody(applyRequest)
             }.body()
         }.mapError { throwable ->
-            throwable.toSIdRepositoryError("fetchSIdCase error")
+            throwable.toApplyRequestError()
         }
 
     override suspend fun fetchSIdState(

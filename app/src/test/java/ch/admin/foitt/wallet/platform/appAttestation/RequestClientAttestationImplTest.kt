@@ -1,10 +1,10 @@
 package ch.admin.foitt.wallet.platform.appAttestation
 
 import android.annotation.SuppressLint
-import ch.admin.foitt.openid4vc.domain.model.JwkError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.anycredential.Validity
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
@@ -47,6 +47,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.security.KeyPair
 import java.security.Signature
 import java.time.Instant
@@ -153,11 +154,11 @@ class RequestClientAttestationImplTest {
         coVerifyOrder {
             mockClientAttestationRepository.get()
             mockAppAttestationRepository.fetchChallenge(attestationServiceUrl)
-            mockCreateJWSKeyPairInHardware.invoke(any(), any(), any(), any(), any(), any())
+            mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any(), any())
             mockClientAttestationRepository.delete(any())
-            mockCreateJwk.invoke(keyPair = keyPair, any())
+            mockCreateJwk(keyPair = keyPair, any())
             mockAppAttestationRepository.fetchClientAttestation(publicKey = any())
-            mockValidateClientAttestation.invoke(any(), any(), any())
+            mockValidateClientAttestation(any(), any(), any())
             mockClientAttestationRepository.save(mockClientAttestation)
         }
     }
@@ -178,11 +179,11 @@ class RequestClientAttestationImplTest {
 
         coVerify(exactly = 0) {
             mockAppAttestationRepository.fetchChallenge(any())
-            mockCreateJWSKeyPairInHardware.invoke(any(), any(), any(), any(), any(), any())
+            mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any(), any())
             mockClientAttestationRepository.delete(any())
-            mockCreateJwk.invoke(keyPair = keyPair, any())
+            mockCreateJwk(keyPair = keyPair, any())
             mockAppAttestationRepository.fetchClientAttestation(publicKey = any())
-            mockValidateClientAttestation.invoke(any(), any(), any())
+            mockValidateClientAttestation(any(), any(), any())
             mockClientAttestationRepository.save(mockClientAttestation)
         }
     }
@@ -190,11 +191,11 @@ class RequestClientAttestationImplTest {
     @Test
     fun `A client attestation repository failure is propagated`() = runTest {
         val exception = Exception("myException")
-        coEvery { mockClientAttestationRepository.get() } returns Err(AttestationError.Unexpected(exception))
+        coEvery { mockClientAttestationRepository.get() } returns Err(AttestationError.createGeneralError(exception))
 
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -217,7 +218,9 @@ class RequestClientAttestationImplTest {
 
     @Test
     fun `A network failure while getting the challenge is propagated`() = runTest {
-        coEvery { mockAppAttestationRepository.fetchChallenge(any()) } returns Err(AttestationError.NetworkError)
+        coEvery {
+            mockAppAttestationRepository.fetchChallenge(any())
+        } returns Err(AttestationError.createNetworkErrorError(IOException()))
         val result = useCase()
         result.assertErrorType(AttestationError.NetworkError::class)
 
@@ -234,11 +237,11 @@ class RequestClientAttestationImplTest {
     fun `A JWSKeyPair creation failure is propagated`() = runTest {
         val exception = Exception("myException")
         coEvery {
-            mockCreateJWSKeyPairInHardware.invoke(any(), any(), any(), any(), any(), any())
-        } returns Err(KeyPairError.Unexpected(exception))
+            mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any(), any())
+        } returns Err(KeyPairError.createGeneralError(exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -246,19 +249,21 @@ class RequestClientAttestationImplTest {
         val exception = Exception("myException")
         coEvery {
             mockClientAttestationRepository.delete(any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A Jwk string creation failure is propagated`() = runTest {
         val exception = Exception("myException")
-        coEvery { mockCreateJwk.invoke(any(), any()) } returns Err(JwkError.Unexpected(exception))
+        coEvery {
+            mockCreateJwk(any(), any())
+        } returns Err(JwkError.createGeneralError(throwable = exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -266,8 +271,8 @@ class RequestClientAttestationImplTest {
         val exception = Exception("myException")
         coEvery { any<JWSKeyPair>().getBase64CertificateChain() } returns Err(exception)
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -275,21 +280,21 @@ class RequestClientAttestationImplTest {
         val exception = Exception("myException")
         coEvery {
             mockAppAttestationRepository.fetchClientAttestation(publicKey = any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A client attestation validation failure is propagated`() = runTest {
         val exception = Exception("myException")
         coEvery {
-            mockValidateClientAttestation.invoke(any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+            mockValidateClientAttestation(any(), any(), any())
+        } returns Err(AttestationError.createGeneralError(exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -297,10 +302,10 @@ class RequestClientAttestationImplTest {
         val exception = Exception("myException")
         coEvery {
             mockClientAttestationRepository.save(any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
         val result = useCase()
-        val error = result.assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -333,7 +338,7 @@ class RequestClientAttestationImplTest {
         // The second caller has to pick up what the first one stored instead of rotating again,
         // which would delete the key the first caller just had attested.
         coVerify(exactly = 1) {
-            mockCreateJWSKeyPairInHardware.invoke(any(), any(), any(), any(), any(), any())
+            mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any(), any())
             mockAppAttestationRepository.fetchClientAttestation(publicKey = any())
             mockClientAttestationRepository.save(mockClientAttestation)
         }
@@ -341,7 +346,9 @@ class RequestClientAttestationImplTest {
 
     @Test
     fun `A failed rotation releases the lock for the next caller`() = runTest {
-        coEvery { mockAppAttestationRepository.fetchChallenge(any()) } returns Err(AttestationError.NetworkError)
+        coEvery {
+            mockAppAttestationRepository.fetchChallenge(any())
+        } returns Err(AttestationError.createNetworkErrorError(IOException()))
         useCase().assertErrorType(AttestationError.NetworkError::class)
 
         coEvery { mockAppAttestationRepository.fetchChallenge(attestationServiceUrl) } returns Ok(challengeResponse)

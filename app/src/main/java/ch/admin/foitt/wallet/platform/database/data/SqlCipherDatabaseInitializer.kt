@@ -14,6 +14,7 @@ import ch.admin.foitt.wallet.platform.database.data.migrations.Migration27to28
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration2to3
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration30to31
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration31to32
+import ch.admin.foitt.wallet.platform.database.data.migrations.Migration36to37
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration5to6
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration6to7
 import ch.admin.foitt.wallet.platform.database.domain.model.DatabaseError
@@ -49,7 +50,8 @@ class SqlCipherDatabaseInitializer @Inject constructor(
                     Migration26to27,
                     Migration27to28,
                     Migration30to31,
-                    Migration31to32
+                    Migration31to32,
+                    Migration36to37,
                 )
                 .build()
         }.mapError { throwable ->

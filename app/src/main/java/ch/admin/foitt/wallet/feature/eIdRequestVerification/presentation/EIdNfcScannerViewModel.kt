@@ -14,9 +14,14 @@ import ch.admin.foitt.avwrapper.AvBeamNotification
 import ch.admin.foitt.avwrapper.config.AVBeamScanNfcConfig
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.model.EIdRequestVerificationError
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.GetDocumentScanData
+import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.GetEIdRequestCase
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.SaveEIdRequestFiles
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.nfcScanner.EIdNfcScannerUiState
 import ch.admin.foitt.wallet.platform.database.domain.model.EIdRequestFileCategory
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdNfcDocumentUiConfig
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toEIdDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.toNfcUiConfig
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetStartAutoVerificationResult
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.navigation.DestinationScopedComponentManager
@@ -30,6 +35,7 @@ import ch.admin.foitt.wallet.platform.scanning.di.AvBeamSdkEntryPoint
 import ch.admin.foitt.wallet.platform.utils.openNFCSettings
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.get
+import com.github.michaelbull.result.mapOrElse
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.assisted.Assisted
@@ -48,6 +54,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +69,7 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
     private val saveEIdRequestFiles: SaveEIdRequestFiles,
     private val getDocumentScanData: GetDocumentScanData,
     private val navManager: NavigationManager,
+    private val getEIdRequestCase: GetEIdRequestCase,
     destinationScopedComponentManager: DestinationScopedComponentManager,
     @param:ApplicationContext private val appContext: Context,
     @Assisted private val caseId: String,
@@ -80,7 +89,7 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
     private val avBeam: AVBeam get() = avBeamRepository.getBeam()
 
     override val topBarState: TopBarState = TopBarState.WithCloseButton(
-        onClose = { navManager.navigateBackToHomeScreen(Destination.EIdNfcScannerScreen::class) },
+        onClose = ::onClose,
     )
 
     private var currentActivity: WeakReference<AppCompatActivity> = WeakReference(null)
@@ -105,6 +114,18 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
     init {
         computeState()
     }
+
+    val documentType: StateFlow<EIdUiDocumentType> = flow {
+        val documentType = getEIdRequestCase(caseId).mapOrElse(
+            default = { EIdUiDocumentType.PASSPORT },
+            transform = { it.selectedDocumentType.toEIdDocumentType() },
+        )
+        emit(documentType)
+    }.toStateFlow(EIdUiDocumentType.PASSPORT)
+
+    val uiConfig: StateFlow<EIdNfcDocumentUiConfig> = documentType.map { documentType ->
+        documentType.toNfcUiConfig()
+    }.toStateFlow(EIdUiDocumentType.PASSPORT.toNfcUiConfig())
 
     val uiState: StateFlow<EIdNfcScannerUiState> = combine(
         nfcScannerState,
@@ -149,7 +170,8 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
                         // Somehow it signals the start of the chip reading
                         AVBeamStatus.NfcChipClonedDetectionStart -> nfcScannerState.update { NfcScannerState.ReadingChipData }
                         // This event signal success. When it does not happen, we have to assume an error.
-                        AVBeamStatus.NfcDataReadingEndSuccess -> nfcScanIsSuccessful.update { true }
+                        AVBeamStatus.NfcDataReadingEndSuccess,
+                        AVBeamStatus.NfcChipClonedDetectionEndSuccess -> nfcScanIsSuccessful.update { true }
                         else -> {}
                     }
                 }
@@ -198,15 +220,11 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
         }
     }
 
-    fun onContinue() {
-        Timber.w("$logTag scan skipped after ${nfcFailureCounter.value} failures")
-        val startAVResult = getStartAutoVerificationResult().value
-        when {
-            startAVResult == null -> navManager.replaceCurrentWith(Destination.EIdDocumentRecordingScreen(caseId = caseId))
-            startAVResult.scanDocument -> navManager.replaceCurrentWith(Destination.EIdDocumentScannerScreen(caseId = caseId))
-            startAVResult.recordDocumentVideo -> navManager.replaceCurrentWith(Destination.EIdDocumentRecordingScreen(caseId = caseId))
-            else -> navManager.replaceCurrentWith(Destination.EIdStartSelfieVideoScreen(caseId = caseId))
+    fun onClose() {
+        if (nfcFailureCounter.value >= NFC_MIN_FAILURE) {
+            Timber.w("$logTag scan stopped after ${nfcFailureCounter.value} failures")
         }
+        navManager.navigateBackToHomeScreen(Destination.EIdNfcScannerScreen::class)
     }
 
     fun onStartNfcScan() = viewModelScope.launch {
@@ -216,12 +234,10 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
                 ?: error("Token is null")
 
             val config = AVBeamScanNfcConfig(
-                saveNfcOnMobile = true,
                 timeout = 60,
-                saveActiveAuth = true,
-                saveAdditionalFiles = true,
                 authToken = token,
                 processId = caseId,
+                saveDebugInfo = true,
             )
             val packageResult = getDocumentScanData(caseId).get()
                 ?: error("Package result is null")
@@ -239,7 +255,7 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
         }
     }
 
-    fun onEnableNfc() = appContext::openNFCSettings
+    fun onEnableNfc() = appContext.openNFCSettings()
 
     fun onLifecycleEvent(event: Lifecycle.Event, activity: AppCompatActivity) {
         currentActivity = WeakReference(activity)
@@ -401,21 +417,17 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
         Timber.e(t = it, message = "$logTag unexpected error when stopping the NFC scan")
     }
 
-    private suspend fun navigateToSummary(packageResult: AVBeamPackageResult) {
-        val lastName = packageResult.getField(113)
-        val firstName = packageResult.getField(114)
-        val documentId = packageResult.getField(115)
-        val expiryDate = packageResult.getField(119)
-        val nfcImage = packageResult.nfcAvatar
+    private fun navigateToSummary(packageResult: AVBeamPackageResult) {
+        val summary = packageResult.nfcSummary
 
         navManager.replaceCurrentWith(
             Destination.EIdNfcSummaryScreen(
                 caseId = caseId,
-                picture = nfcImage,
-                givenName = firstName,
-                surname = lastName,
-                documentId = documentId,
-                expiryDate = expiryDate,
+                picture = summary.avatar,
+                givenName = summary.firstName,
+                surname = summary.lastName,
+                documentId = summary.documentNumber,
+                expiryDate = summary.dateOfExpiry,
             )
         )
     }
@@ -446,11 +458,6 @@ class EIdNfcScannerViewModel @AssistedInject constructor(
         data object Started : ActivityState
         data object Stopped : ActivityState
     }
-    private fun AVBeamPackageResult.getField(index: Int): String = this.data?.getValue(index) ?: "-"
-    private val AVBeamPackageResult.nfcAvatar
-        get() = this.files?.value?.firstOrNull { file ->
-            file.fileDescription == "images/id_document_nfc/NFCAvatar.jpg"
-        }?.fileData ?: byteArrayOf()
 
     companion object {
         private const val SUCCESS_DELAY_MS = 1500L

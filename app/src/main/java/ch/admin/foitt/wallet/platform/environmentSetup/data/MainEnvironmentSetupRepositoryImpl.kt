@@ -28,7 +28,6 @@ class MainEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentSetu
 
     @Suppress("MaximumLineLength")
     override val attestationsServiceTrustedDids: List<String> = listOf(
-        "did:tdw:QmVxp7q4pFKRp8zf7KftJBRroNRF6dVzHns3Sq7EdjxQep:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:9f94645c-2b23-4f7d-9c8c-21c77e9995a5",
         "did:webvh:QmSnE8nCxzoFuXcJS9GoowDjX8rG3vsWy4fYbpvYEZpKEa:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:0e547c8b-64bd-467e-a21f-8b959a1d38b4",
     )
 
@@ -47,21 +46,6 @@ class MainEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentSetu
         prodTrustRegistryIdentifier to prodStatusListUrl,
         prodIntTrustRegistryIdentifier to prodIntStatusListUrl,
     )
-
-    // ---------------------------- trust protocol V1 ----------------------------
-    @Suppress("MaximumLineLength")
-    private val prodTrustV1TrustRegistryDid =
-        "did:tdw:QmerEFUx69M5AB7oyoPQG6P17MbZQUHoe2Jxz9tXk7cSdf:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:02ee8aca-041f-4683-b878-8c6efa977292"
-
-    @Suppress("MaximumLineLength")
-    private val prodIntTrustV1TrustRegistryDid =
-        "did:tdw:QmWrXWFEDenvoYWFXxSQGFCa6Pi22Cdsg2r6weGhY2ChiQ:identifier-reg.trust-infra.swiyu-int.admin.ch:api:v1:did:2e246676-209a-4c21-aceb-721f8a90b212"
-
-    override val trustV1TrustRegistryTrustedDids: Map<String, List<String>> = mapOf(
-        prodTrustRegistryUrl to listOf(prodTrustV1TrustRegistryDid),
-        prodIntTrustRegistryUrl to listOf(prodIntTrustV1TrustRegistryDid),
-    )
-    // ---------------------------- end trust protocol V1 ----------------------------
 
     // ---------------------------- trust protocol V2 ----------------------------
     @Suppress("MaximumLineLength")
@@ -101,24 +85,15 @@ class MainEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentSetu
     // ---------------------------- end trust protocol V2 ----------------------------
 
     @Suppress("MaximumLineLength")
-    private val prodMobileVersioningServiceIssuerV2 =
+    private val prodMobileVersioningServiceIssuer =
         "did:webvh:QmdQUxfqpECnuHK5b3wNmHiF6zUH41nRx9RVCzEpcKZwCE:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:c6e1fa56-248d-45c8-bfc7-42f681539f10"
 
-    @Suppress("MaximumLineLength")
-    private val prodMobileVersioningServiceIssuerV1 =
-        "did:tdw:Qmet5dXTKHmvArLVJTxrg1e9rfgQmMFxgBtf2zp4B7YTGq:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:da06c198-8544-44eb-a558-1ac87fd89f21"
-
+    // allows registry environment: PROD
     override val trustEnvironmentDidRegex: String = "^did:(?:tdw|webvh):[^:]+:identifier-reg\\.trust-infra\\.swiyu\\.admin\\.ch:.*"
-
-    @Suppress("MaximumLineLength")
-    override val demoTrustEnvironmentDidRegex: String = "^did:(?:tdw|webvh):[^:]+:identifier-reg\\.trust-infra\\.swiyu-int\\.admin\\.ch:.*"
-
-    override val baseTrustDomainRegex =
-        Regex("^did:tdw:[^:]+:([^:]+\\.swiyu(-int)?\\.admin\\.ch):[^:]+", setOf(RegexOption.MULTILINE))
 
     override val notificationBackendUrl = "https://push-api.trust-infra.swiyu.admin.ch"
 
-    override val betaIdRequestEnabled = true
+    override val betaIdRequestEnabled = false
 
     override val eIdRequestEnabled = false
 
@@ -128,7 +103,7 @@ class MainEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentSetu
 
     override val avBackendUrl: String = "https://av.admin.ch/"
 
-    override val eIdNfcWebSocketUrl: String = "wss://av.admin.ch/nfc/ws1/validate"
+    override val eIdNfcWebSocketUrl: String = "wss://av.admin.ch/nfc/ws2/validate"
 
     override val appId: String = BuildConfig.APPLICATION_ID
 
@@ -150,9 +125,9 @@ class MainEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentSetu
     override val isVersionEnforcementEnabled: Boolean = true
 
     override val versionEnforcementTrustedDids: List<String> = listOf(
-        prodMobileVersioningServiceIssuerV1,
-        prodMobileVersioningServiceIssuerV2
+        prodMobileVersioningServiceIssuer
     )
 
-    override val terminateOnInvalidIdTSEnabled: Boolean = false
+    override val vcMigrationTestingEnabled: Boolean = false
+    override val backupEnabled: Boolean = false
 }

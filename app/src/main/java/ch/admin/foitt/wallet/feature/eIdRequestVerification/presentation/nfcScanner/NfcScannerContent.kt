@@ -1,13 +1,19 @@
 package ch.admin.foitt.wallet.feature.eIdRequestVerification.presentation.nfcScanner
 
+import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.composables.AdaptiveBottomButtonBar
 import ch.admin.foitt.wallet.platform.composables.Buttons
@@ -22,11 +28,14 @@ import ch.admin.foitt.wallet.theme.WalletTheme
 
 @Composable
 internal fun NfcScannerInfoContent(
+    @RawRes animationRes: Int = R.raw.nfc_pass,
+    @StringRes titleText: Int = R.string.eidRequest_nfcScan_passport_title,
+    @ArrayRes firstBodyText: Int = R.array.eidRequest_nfcScan_passport_body,
     onStart: () -> Unit,
 ) = WalletLayouts.ScrollableColumnWithPicture(
     stickyStartContent = {
         ScreenMainAnimation(
-            animationRes = R.raw.nfc_pass,
+            animationRes = animationRes,
             fallbackImage = R.drawable.wallet_nfc_info
         )
     },
@@ -45,13 +54,24 @@ internal fun NfcScannerInfoContent(
 ) {
     Spacer(modifier = Modifier.height(Sizes.s06))
     WalletTexts.TitleScreen(
-        text = stringResource(R.string.tk_eidRequest_nfcScan_intro_primary)
+        text = stringResource(titleText)
     )
     Spacer(modifier = Modifier.height(Sizes.s06))
+    stringArrayResource(firstBodyText).forEach { item ->
+        BulletRow(text = item)
+    }
+    Spacer(modifier = Modifier.height(Sizes.s04))
+
     WalletTexts.BodyLarge(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(R.string.tk_eidRequest_nfcScan_intro_secondary)
+        text = stringResource(R.string.eidRequest_nfcScan_troubleshoot_title),
+        color = WalletTheme.colorScheme.onSurfaceVariant,
     )
+
+    Spacer(modifier = Modifier.height(Sizes.s02))
+
+    stringArrayResource(R.array.eidRequest_nfcScan_troubleshoot_items).forEach { item ->
+        BulletRow(text = item)
+    }
 }
 
 @Composable
@@ -102,17 +122,17 @@ internal fun NfcScannerErrorContent(
 
 @Composable
 internal fun NfcScannerFailureContent(
-    onContinue: () -> Unit,
+    onClose: () -> Unit,
     onRetry: () -> Unit,
 ) = NfcScannerContent(
     icon = R.drawable.wallet_ic_cross_circle_colored,
     primaryText = R.string.tk_eidRequest_nfcScan_failure_primary,
     secondaryText = R.string.tk_eidRequest_nfcScan_failure_secondary,
-    buttonText = R.string.tk_eidRequest_nfcScan_failure_button_continue,
+    buttonText = R.string.tk_eidRequest_nfcScan_failure_button_retry,
     isButtonActive = false,
-    onButtonClick = onContinue,
-    button2Text = R.string.tk_eidRequest_nfcScan_failure_button_retry,
-    onButton2Click = onRetry,
+    onButtonClick = onRetry,
+    button2Text = R.string.tk_eidRequest_nfcScan_failure_button_close,
+    onButton2Click = onClose,
 )
 
 @Composable
@@ -189,6 +209,25 @@ private fun NfcScannerContent(
         WalletTexts.BodyLarge(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(secondaryText)
+        )
+    }
+}
+
+@Composable
+private fun BulletRow(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Sizes.s02),
+    ) {
+        WalletTexts.BodyLarge(
+            text = "•",
+            color = WalletTheme.colorScheme.onSurfaceVariant,
+        )
+        WalletTexts.BodyLarge(
+            text = text,
+            color = WalletTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

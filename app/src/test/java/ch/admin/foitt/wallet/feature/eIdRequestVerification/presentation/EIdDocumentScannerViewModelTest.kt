@@ -13,8 +13,8 @@ import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.Creat
 import ch.admin.foitt.wallet.feature.eIdRequestVerification.domain.usecase.GetEIdRequestCase
 import ch.admin.foitt.wallet.platform.cameraPermissionHandler.domain.model.PermissionState
 import ch.admin.foitt.wallet.platform.cameraPermissionHandler.infra.PermissionStateHandler
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdDocumentSelection
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.GetDocumentSelection
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.usecase.SetDocumentScanResult
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.navigation.DestinationScopedComponentManager
@@ -82,7 +82,7 @@ class EIdDocumentScannerViewModelTest {
     val mockPermissionState: StateFlow<PermissionState> = MutableStateFlow(PermissionState.Granted)
 
     @MockK(relaxed = true)
-    lateinit var getDocumentType: GetDocumentType
+    lateinit var getDocumentSelection: GetDocumentSelection
 
     @MockK(relaxed = true)
     lateinit var getEIdRequestCase: GetEIdRequestCase
@@ -100,7 +100,7 @@ class EIdDocumentScannerViewModelTest {
     private lateinit var statusFlow: MutableStateFlow<AVBeamStatus>
     private lateinit var errorFlow: MutableStateFlow<AVBeamError>
     private lateinit var viewModel: EIdDocumentScannerViewModel
-    private lateinit var documentTypeFlow: MutableStateFlow<EIdUiDocumentType>
+    private lateinit var documentSelectionFlow: MutableStateFlow<EIdDocumentSelection>
 
     @BeforeEach
     fun setup() {
@@ -110,7 +110,7 @@ class EIdDocumentScannerViewModelTest {
         scanDocumentFlow = MutableStateFlow(AvBeamNotification.Empty)
         statusFlow = MutableStateFlow(AVBeamStatus.Init)
         errorFlow = MutableStateFlow(AVBeamError.None)
-        documentTypeFlow = MutableStateFlow(EIdUiDocumentType.IDENTITY_CARD)
+        documentSelectionFlow = MutableStateFlow(EIdDocumentSelection.IDENTITY_CARD)
 
         every { avBeam.initializedFlow } returns MutableStateFlow(true)
         every { avBeam.getGLView(any(), any()) } returns mockk {
@@ -137,7 +137,7 @@ class EIdDocumentScannerViewModelTest {
         } returns avBeam
 
         coEvery { areEIdDocumentsEqual(any(), any()) } returns Ok(true)
-        every { getDocumentType() } returns documentTypeFlow
+        every { getDocumentSelection() } returns documentSelectionFlow
         coEvery { permissionStateHandler.permissionState } returns mockPermissionState
         coEvery { createSDKErrorTextKeys(AVBeamError.MrzNotDetected, TextKeyType.TITLE) } returns 1
 
@@ -147,7 +147,7 @@ class EIdDocumentScannerViewModelTest {
             setTopBarState = setTopBarState,
             areEIdDocumentsEqual = areEIdDocumentsEqual,
             caseId = "",
-            getDocumentType = getDocumentType,
+            getDocumentSelection = getDocumentSelection,
             getEIdRequestCase = getEIdRequestCase,
             destinationScopedComponentManager = mockDestinationScopedComponentManager,
             permissionStateHandler = permissionStateHandler,

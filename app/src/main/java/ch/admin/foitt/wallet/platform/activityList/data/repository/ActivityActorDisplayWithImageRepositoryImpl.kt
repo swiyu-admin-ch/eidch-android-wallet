@@ -21,9 +21,7 @@ class ActivityActorDisplayWithImageRepositoryImpl @Inject constructor(
         activityId: Long
     ): Flow<Result<List<ActivityActorDisplayWithImage>, ActivityActorDisplayWithImageRepositoryError>> = daoFlow.flatMapLatest { dao ->
         dao?.getActorDisplaysByActivityId(activityId)
-            ?.catchAndMap { throwable ->
-                throwable.toActivityActorDisplayWithImageRepositoryError("error fetching ActivityActorDisplaysWithImage by activityId")
-            } ?: emptyFlow()
+            ?.catchAndMap(Throwable::toActivityActorDisplayWithImageRepositoryError) ?: emptyFlow()
     }
 
     private val daoFlow = daoProvider.activityActorDisplayWithImageDao

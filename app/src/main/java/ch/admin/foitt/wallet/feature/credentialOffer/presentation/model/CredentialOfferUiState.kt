@@ -23,7 +23,6 @@ data class CredentialOfferUiState(
                 backgroundColor = Color.Transparent,
                 contentColor = Color.Transparent,
                 borderColor = Color.Transparent,
-                isCredentialFromBetaIssuer = false
             ),
             claims = emptyList(),
         )

@@ -1,7 +1,6 @@
 package ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.BatchSize
-import ch.admin.foitt.openid4vc.domain.model.GenerateDPoPKeyPairError
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyCredentialResult
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyDeferredCredential
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyVerifiedBatchCredential
@@ -24,6 +23,7 @@ import ch.admin.foitt.openid4vc.domain.usecase.GetVerifiableCredentialParams
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialResult
+import ch.admin.foitt.wallet.platform.credential.domain.model.GetCredentialConfigError
 import ch.admin.foitt.wallet.platform.credential.domain.model.RefreshCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toFetchCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toRefreshCredentialError
@@ -42,6 +42,7 @@ import ch.admin.foitt.wallet.platform.database.domain.model.CredentialAuthentica
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithAuthentication
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
+import ch.admin.foitt.wallet.platform.holderBinding.domain.model.GenerateDPoPKeyPairError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.model.GenerateProofKeyPairError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.usecase.GenerateDPoPKeyPair
 import ch.admin.foitt.wallet.platform.holderBinding.domain.usecase.GenerateProofKeyPairs
@@ -53,8 +54,8 @@ import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredential
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteBundleItems
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteKeyStoreEntry
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessIdentityTrustStatementError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateIdentityTrustStatementError
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetSwissProfileStatus
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
@@ -80,7 +81,7 @@ internal class RefreshCredentialImpl @Inject constructor(
     private val evaluateBatchSize: EvaluateBatchSize,
     private val getSignedMetadataDid: GetSignedMetadataDid,
     private val generateProofKeyPairs: GenerateProofKeyPairs,
-    private val processIdentityTrustStatement: ProcessIdentityTrustStatement,
+    private val validateIdentityTrustStatement: ValidateIdentityTrustStatement,
     private val fetchCredentialByConfig: FetchCredentialByConfig,
     private val getBindingKeyPair: GetBindingKeyPair,
     private val handleCredentialResult: HandleCredentialResult,
@@ -181,7 +182,8 @@ internal class RefreshCredentialImpl @Inject constructor(
         val config = getCredentialConfig(
             credentials = credentialOffer.credentialConfigurationIds,
             credentialConfigurations = issuerInfo.credentialConfigurations
-        ).bind()
+        ).mapError(GetCredentialConfigError::toFetchCredentialError)
+            .bind()
 
         if (config.credentialRefreshDisabled) {
             Timber.d(message = "Refresh disabled for credential $credentialId, skipping")
@@ -220,20 +222,14 @@ internal class RefreshCredentialImpl @Inject constructor(
         ).mapError(GetPayloadEncryptionTypeError::toFetchCredentialError).bind()
 
         val dpopKeyPair = getBindingKeyPair(authentication)
-            .onErr { error ->
-                Timber.d(message = "Credential refresh: resolving the stored DPoP key pair failed: $error")
-            }
             .mapError(GetBindingKeyPairError::toFetchCredentialError).bind()
             ?: generateDPoPKeyPair(verifiableCredentialParams, actorDid)
-                .onErr { error ->
-                    Timber.d(message = "Credential refresh: generating a DPoP key pair failed: $error")
-                }
                 .mapError(GenerateDPoPKeyPairError::toFetchCredentialError)
                 .onOk { keyPair -> keyPair?.let { generatedKeyPairs += it } }
                 .bind()
 
-        val identityTrustStatement = processIdentityTrustStatement(issuerInfo.identityTrustStatement, actorDid)
-            .mapError(ProcessIdentityTrustStatementError::toFetchCredentialError)
+        val identityTrustStatement = validateIdentityTrustStatement(issuerInfo.identityTrustStatement, actorDid)
+            .mapError(ValidateIdentityTrustStatementError::toFetchCredentialError)
             .bind()
 
         val anyCredentialResult = fetchCredentialByConfig(
@@ -241,9 +237,7 @@ internal class RefreshCredentialImpl @Inject constructor(
             bindingKeyPairs = proofKeyPairs,
             payloadEncryption = payloadEncryption,
             dpopKeyPair = dpopKeyPair,
-        ).onErr { error ->
-            Timber.d(message = "Credential refresh: fetching the credential failed: $error")
-        }.mapError(FetchCredentialByConfigError::toFetchCredentialError).bind()
+        ).mapError(FetchCredentialByConfigError::toFetchCredentialError).bind()
 
         if (!shouldKeepRefreshedCredential(credentialId, anyCredentialResult)) {
             Timber.w(
@@ -309,14 +303,11 @@ internal class RefreshCredentialImpl @Inject constructor(
                 identityTrustStatement = identityTrustStatement,
                 rawAndParsedCredentialInfo = rawAndParsedCredentialInfo,
                 credentialConfig = config,
-            ).onErr { error ->
-                Timber.d(message = "Credential refresh: saving the batch credential failed: $error")
-            }.bind()
+            ).bind()
 
             is AnyDeferredCredential -> {
                 val exception = IllegalStateException("RefreshCredential: unexpectedly received a deferred credential")
-                Timber.e(t = exception)
-                Err(CredentialError.Unexpected(exception)).bind()
+                Err(CredentialError.createGeneralError(exception)).bind()
             }
 
             is AnyVerifiedCredential -> handleCredentialResult(
@@ -326,9 +317,7 @@ internal class RefreshCredentialImpl @Inject constructor(
                 identityTrustStatement = identityTrustStatement,
                 rawAndParsedCredentialInfo = rawAndParsedCredentialInfo,
                 credentialConfig = config,
-            ).onErr { error ->
-                Timber.d(message = "Credential refresh: saving the credential failed: $error")
-            }.bind()
+            ).bind()
         }
     }
 

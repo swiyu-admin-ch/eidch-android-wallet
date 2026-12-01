@@ -8,7 +8,9 @@ import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.changePassphrase.domain.usecase.ChangePassphrase
 import ch.admin.foitt.wallet.platform.messageEvents.domain.model.PassphraseChangeEvent
+import ch.admin.foitt.wallet.platform.messageEvents.domain.model.PassphraseFailedEvent
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.PassphraseChangeEventRepository
+import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.PassphraseFailedEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
 import ch.admin.foitt.wallet.platform.passphraseInput.domain.model.PassphraseInputFieldState
@@ -36,6 +38,7 @@ class ConfirmNewPassphraseViewModel @AssistedInject constructor(
     private val validatePassphrase: ValidatePassphrase,
     private val changePassphrase: ChangePassphrase,
     private val passphraseChangeEventRepository: PassphraseChangeEventRepository,
+    private val passphraseFailedEventRepository: PassphraseFailedEventRepository,
     setTopBarState: SetTopBarState,
     @Assisted private val originalPassphrase: String
 ) : ScreenViewModel(setTopBarState) {
@@ -45,7 +48,10 @@ class ConfirmNewPassphraseViewModel @AssistedInject constructor(
         fun create(originalPassphrase: String): ConfirmNewPassphraseViewModel
     }
 
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.pin_change_title)
+    override val topBarState = TopBarState.Details(
+        navManager::popBackStack,
+        R.string.settings_general_securityPrivacy_changePassword_newPassword_screenTitle
+    )
 
     private val _textFieldValue = MutableStateFlow(TextFieldValue(text = ""))
     val textFieldValue = _textFieldValue.asStateFlow()
@@ -120,6 +126,7 @@ class ConfirmNewPassphraseViewModel @AssistedInject constructor(
     fun checkRemainingConfirmationAttempts() {
         if (remainingConfirmationAttempts.value <= 0) {
             resetConfirmationAttempts()
+            passphraseFailedEventRepository.setEvent(PassphraseFailedEvent.FAILED)
             navManager.popBackStack()
         }
     }

@@ -24,8 +24,7 @@ class ResolveMetaDataIntegrityImpl @Inject constructor() : ResolveMetaDataIntegr
         } else {
             val url = safeGetUrl(metaDataIntegrity.vct).get()
             if (url == null && metaDataIntegrity.vctIntegrity != null) {
-                val exception = IllegalStateException("Vct is not a url, but vct#integrity is provided")
-                Err(OcaError.Unexpected(exception))
+                Err(OcaError.createIntegrityWithoutVctUrlError())
             } else {
                 Ok(url to metaDataIntegrity.vctIntegrity)
             }

@@ -1,10 +1,10 @@
 package ch.admin.foitt.wallet.platform.invitation.domain.usecase.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOffer
 import ch.admin.foitt.openid4vc.domain.model.proximity.ProximityPresentationRequest
-import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.model.FetchCredentialResult
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchAndSaveCredential
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.CompatibleCredential
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.CredentialPresentationError
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.PresentationRequestWithRaw
@@ -25,7 +25,6 @@ import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -40,9 +39,6 @@ class ProcessInvitationImplTest {
 
     @MockK
     private lateinit var mockValidateInvitation: ValidateInvitation
-
-    @MockK
-    private lateinit var mockFetchAndSaveCredential: FetchAndSaveCredential
 
     @MockK
     private lateinit var mockProcessPresentationRequest: ProcessPresentationRequest
@@ -66,7 +62,6 @@ class ProcessInvitationImplTest {
 
         useCase = ProcessInvitationImpl(
             validateInvitation = mockValidateInvitation,
-            fetchAndSaveCredential = mockFetchAndSaveCredential,
             processPresentationRequest = mockProcessPresentationRequest,
             proximityEngagement = mockProximityEngagement,
         )
@@ -78,22 +73,11 @@ class ProcessInvitationImplTest {
     }
 
     @Test
-    fun `Processing a valid credential offer returns a credential id`() = runTest {
+    fun `Processing a valid credential offer returns the offer without fetching the credential`() = runTest {
         val result = useCase(INVITATION_URI)
 
-        val expected = ProcessInvitationResult.CredentialOffer(CREDENTIAL_ID)
+        val expected = ProcessInvitationResult.CredentialOfferReceived(mockCredentialOffer)
         assertEquals(expected, result.assertOk())
-    }
-
-    @Test
-    fun `Processing a valid credential maps errors from fetching credential`() = runTest {
-        val exception = IllegalStateException()
-        coEvery { mockValidateInvitation(INVITATION_URI) } returns Ok(mockCredentialOffer)
-        coEvery { mockFetchAndSaveCredential(mockCredentialOffer) } returns Err(CredentialError.Unexpected(exception))
-
-        val result = useCase(INVITATION_URI)
-
-        result.assertErrorType(InvitationError.Unexpected::class)
     }
 
     @Test
@@ -132,49 +116,27 @@ class ProcessInvitationImplTest {
         coEvery { mockValidateInvitation(INVITATION_URI) } returns Ok(mockPresentationRequestWithRaw)
         coEvery {
             mockProcessPresentationRequest(mockPresentationRequestWithRaw)
-        } returns Err(CredentialPresentationError.Unexpected(exception))
+        } returns Err(CredentialPresentationError.createGeneralError(throwable = exception))
 
-        val result = useCase(INVITATION_URI)
-
-        result.assertErrorType(InvitationError.Unexpected::class)
+        useCase(INVITATION_URI).assertErrorType(InvitationError.General::class)
 
         coVerify(exactly = 1) {
-            mockProcessPresentationRequest.invoke(any())
+            mockProcessPresentationRequest(any())
         }
     }
 
     @Test
     fun `Processing an invalid invitation maps errors from validating invitation`() = runTest {
-        coEvery { mockValidateInvitation(INVITATION_URI) } returns Err(InvitationError.Unexpected)
+        coEvery { mockValidateInvitation(INVITATION_URI) } returns Err(InvitationError.createGeneralError())
 
-        val result = useCase(INVITATION_URI)
-
-        result.assertErrorType(InvitationError.Unexpected::class)
+        useCase(INVITATION_URI).assertErrorType(InvitationError.General::class)
     }
 
     @Test
     fun `Processing an unsupported invitation type returns an error`() = runTest {
         coEvery { mockValidateInvitation(INVITATION_URI) } returns Ok(mockk())
 
-        val result = useCase(INVITATION_URI)
-
-        result.assertErrorType(InvitationError.Unexpected::class)
-    }
-
-    @Test
-    fun `Processing a valid deferred credential succeeds`() = runTest {
-        val deferredCredential = FetchCredentialResult.DeferredCredential(CREDENTIAL_ID)
-
-        coEvery { mockFetchAndSaveCredential(credentialOffer = mockCredentialOffer) } returns Ok(deferredCredential)
-
-        val result = useCase(INVITATION_URI).assertSuccessType(ProcessInvitationResult.DeferredCredential::class)
-
-        assertEquals(deferredCredential.credentialId, result.credentialId)
-
-        coVerifyOrder {
-            mockValidateInvitation(INVITATION_URI)
-            mockFetchAndSaveCredential(mockCredentialOffer)
-        }
+        useCase(INVITATION_URI).assertErrorType(InvitationError.General::class)
     }
 
     @Test
@@ -201,9 +163,7 @@ class ProcessInvitationImplTest {
             mockProximityEngagement(PROXIMITY_QR)
         } returns flowOf(Ok(ProximityEngagementEvent.QrCode(PROXIMITY_QR)))
 
-        val result = useCase(INVITATION_URI)
-
-        result.assertErrorType(InvitationError.Unexpected::class)
+        useCase(INVITATION_URI).assertErrorType(InvitationError.General::class)
     }
 
     @Test
@@ -212,7 +172,13 @@ class ProcessInvitationImplTest {
         coEvery { mockValidateInvitation(INVITATION_URI) } returns Ok(invitation)
         coEvery {
             mockProximityEngagement(PROXIMITY_QR)
-        } returns flowOf(Err(ProximityEngagementError.Disconnected))
+        } returns flowOf(
+            Err(
+                ProximityEngagementError.Disconnected(
+                    ErrorOccurrence(errorCode = ErrorCodes.OIDDid.networkError(), logLevel = LogLevel.DYNATRACE)
+                )
+            )
+        )
 
         val result = useCase(INVITATION_URI)
 
@@ -221,12 +187,10 @@ class ProcessInvitationImplTest {
 
     private fun setupDefaultMocks() {
         coEvery { mockValidateInvitation(INVITATION_URI) } returns Ok(mockCredentialOffer)
-        coEvery { mockFetchAndSaveCredential(mockCredentialOffer) } returns Ok(FetchCredentialResult.Credential(CREDENTIAL_ID))
     }
 
     private companion object {
         const val INVITATION_URI = "invitationUri"
-        const val CREDENTIAL_ID = 1L
         const val PROXIMITY_QR = "proximityQrData"
     }
 }

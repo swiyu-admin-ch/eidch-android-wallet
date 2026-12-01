@@ -63,6 +63,16 @@ internal object WalletColors {
     val orange80 = Color(0xFFFFB59C)
     val orange95 = Color(0xFFFFEDE8)
 
+    val systemRed = Color(0xFFFF3B30)
+    val systemRedDark = Color(0xFFFF453A)
+    val systemYellow = Color(0xFFFFCC00)
+    val systemYellowDark = Color(0xFFFFD60A)
+    val systemGreen = Color(0xFF34C759)
+    val systemGreenDark = Color(0xFF30D158)
+
+    val strengthTrack = Color(0x33092740)
+    val strengthTrackDark = Color(0x808291A0)
+
     val accentPurple = Color(0xFF500A5A)
     val accentBlueDark = Color(0xFFAABEDC)
 

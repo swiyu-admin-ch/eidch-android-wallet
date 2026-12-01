@@ -57,11 +57,10 @@ fun MenuBottomSheet(
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.surfaceContainerHighest),
                     modifier = Modifier
-                        .clickable(onClick = callback)
-                        .spaceBarKeyClickable(callback)
-                        .semantics {
-                            role = Role.Button
-                        },
+                        .clickable(
+                            role = Role.Button,
+                            onClick = callback
+                        ),
                     leadingContent = {
                         Icon(
                             painter = painterResource(R.drawable.wallet_ic_update),
@@ -71,7 +70,7 @@ fun MenuBottomSheet(
                     },
                     headlineContent = {
                         WalletTexts.BodyLarge(
-                            text = stringResource(id = R.string.tk_displayrefresh_menu_primarybutton),
+                            text = stringResource(id = R.string.credentialUpdate_menu_primarybutton),
                             color = WalletTheme.colorScheme.onBackground,
                         )
                     },

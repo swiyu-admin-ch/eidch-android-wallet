@@ -25,9 +25,9 @@ internal class DeleteKeyPairImpl @Inject constructor(
             keyStore.load(null)
             keyStore.deleteEntry(keyId)
         }.mapError { throwable ->
-            KeyPairError.Unexpected(throwable)
+            KeyPairError.createGeneralError(throwable = throwable)
         }.toErrorIfNull {
-            KeyPairError.DeleteFailed
+            KeyPairError.createDeleteFailedError()
         }
     }
 }

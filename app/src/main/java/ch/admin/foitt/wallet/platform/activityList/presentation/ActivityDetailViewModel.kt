@@ -3,6 +3,9 @@ package ch.admin.foitt.wallet.platform.activityList.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ErrorCode
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityDetail
 import ch.admin.foitt.wallet.platform.activityList.domain.usecase.DeleteActivity
@@ -31,6 +34,7 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
 import ch.admin.foitt.wallet.platform.utils.openLink
 import ch.admin.foitt.wallet.platform.utils.toPainter
 import com.github.michaelbull.result.mapBoth
+import com.github.michaelbull.result.onErr
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -39,8 +43,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -87,20 +91,20 @@ class ActivityDetailViewModel @AssistedInject constructor(
     private val actorImageData = MutableStateFlow<ByteArray?>(null)
 
     val activityDetailUiState = refreshableStateFlow(ActivityDetailScreenUiState.EMPTY) {
-        getActivityDetailFlow(credentialId = credentialId, activityId = activityId)
-            .map { result ->
-                result.mapBoth(
-                    success = { activityDetail ->
-                        _isLoading.value = false
-                        actorImageData.value = activityDetail?.activity?.actorImageData
-                        mapToUiState(activityDetail)
-                    },
-                    failure = {
-                        navigateToErrorScreen()
-                        null
-                    }
-                )
-            }.filterNotNull()
+        getActivityDetailFlow(credentialId = credentialId, activityId = activityId).mapNotNull { result ->
+            result.mapBoth(
+                success = { activityDetail ->
+                    _isLoading.value = false
+                    actorImageData.value = activityDetail?.activity?.actorImageData
+                    mapToUiState(activityDetail)
+                },
+                failure = { error ->
+                    error.log(ViewmodelPrefixes.ACTIVITY_DETAIL)
+                    navigateToErrorScreen(error.errorOccurrence.errorCode)
+                    null
+                }
+            )
+        }
     }
 
     private val _isSnackbarVisible = MutableStateFlow(false)
@@ -108,7 +112,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            nonComplianceEventRepository.event.collect { event ->
+            nonComplianceEventRepository.event.collectLatest { event ->
                 when (event) {
                     NonComplianceEvent.None -> _isSnackbarVisible.value = false
                     NonComplianceEvent.ReportSent -> {
@@ -175,7 +179,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
     }
 
     fun onDeleteActivityConfirmed() = viewModelScope.launch {
-        deleteActivity(activityId)
+        deleteActivity(activityId).onErr { error -> error.log(ViewmodelPrefixes.ACTIVITY_DETAIL) }
         activityEventRepository.setEvent(ActivityEvent.DELETED)
         onBack()
     }
@@ -198,7 +202,8 @@ class ActivityDetailViewModel @AssistedInject constructor(
                     ),
                     rawData = null,
                     issuerDid = null,
-                    activityType = activityDetailUiState.stateFlow.value.activity.activityType
+                    activityType = activityDetailUiState.stateFlow.value.activity.activityType,
+                    trustStatus = activityDetailUiState.stateFlow.value.activity.actorTrust,
                 ),
             )
         )
@@ -210,8 +215,8 @@ class ActivityDetailViewModel @AssistedInject constructor(
 
     private fun onMoreInformation(@StringRes uriResource: Int) = appContext.openLink(uriResource)
 
-    private fun navigateToErrorScreen() {
-        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic()))
+    private fun navigateToErrorScreen(errorCode: ErrorCode) {
+        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.generic(errorCode.value)))
     }
 
     companion object {

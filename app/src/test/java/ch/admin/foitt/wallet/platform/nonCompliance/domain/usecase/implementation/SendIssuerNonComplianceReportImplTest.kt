@@ -160,10 +160,10 @@ class SendIssuerNonComplianceReportImplTest {
         val illegalReason = NonComplianceIssuerReportReason.ILLEGAL_CONTENT_OR_PURPOSE
         coEvery {
             mockBundleItemRepo.getAllByCredentialId(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("error")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("error")))
 
         useCase(ACTIVITY_ID, illegalReason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
@@ -185,26 +185,26 @@ class SendIssuerNonComplianceReportImplTest {
     fun `Sending non compliance report maps errors from getting the activity`() = runTest {
         coEvery {
             mockCredentialActivityRepository.getById(ACTIVITY_ID)
-        } returns Err(ActivityListError.Unexpected(IllegalStateException("error")))
+        } returns Err(ActivityListError.createGeneralError(IllegalStateException("error")))
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Sending non compliance report maps errors from getting the VC entity`() = runTest {
         coEvery {
             mockVerifiableCredentialRepository.getById(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("error")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("error")))
 
         useCase(ACTIVITY_ID, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Sending non compliance report for issuer with null activityId returns an error`() = runTest {
         useCase(null, reason, DESCRIPTION, CONTEXT, EMAIL)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     private fun setupDefaultMocks() {

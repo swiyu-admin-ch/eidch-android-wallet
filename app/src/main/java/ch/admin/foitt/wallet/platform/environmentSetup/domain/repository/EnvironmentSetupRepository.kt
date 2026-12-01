@@ -8,11 +8,8 @@ interface EnvironmentSetupRepository {
     val attestationsServiceTrustedDids: List<String>
     val trustRegistryMapping: Map<String, String>
     val statusListMapping: Map<String, String>
-    val trustV1TrustRegistryTrustedDids: Map<String, List<String>>
     val trustRegistryTrustedDids: Map<String, Map<String, List<String>>>
     val trustEnvironmentDidRegex: String
-    val demoTrustEnvironmentDidRegex: String
-    val baseTrustDomainRegex: Regex
     val notificationBackendUrl: String
     val betaIdRequestEnabled: Boolean
     val eIdRequestEnabled: Boolean
@@ -31,5 +28,6 @@ interface EnvironmentSetupRepository {
     val isProximityEngagementEnabled: Boolean
     val isVersionEnforcementEnabled: Boolean
     val versionEnforcementTrustedDids: List<String>
-    val terminateOnInvalidIdTSEnabled: Boolean
+    val vcMigrationTestingEnabled: Boolean
+    val backupEnabled: Boolean
 }

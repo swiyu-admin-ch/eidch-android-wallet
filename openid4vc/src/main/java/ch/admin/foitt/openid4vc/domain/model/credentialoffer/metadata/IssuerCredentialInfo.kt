@@ -36,20 +36,26 @@ data class IssuerCredentialInfo(
     @SerialName("credential_issuer")
     val credentialIssuer: URL,
     @Serializable(with = JwtSerializer::class)
-    @SerialName("credential_issuer_identity_trust_statement")
-    val identityTrustStatement: Jwt?, // optional for now until trust protocol 1.0 is contracted
+    @SerialName(CREDENTIAL_ISSUER_IDENTITY_TRUST_STATEMENT)
+    val identityTrustStatement: Jwt,
     @SerialName("credential_request_encryption")
     val credentialRequestEncryption: CredentialRequestEncryption,
     @SerialName("credential_response_encryption")
     val credentialResponseEncryption: CredentialResponseEncryption,
     @Serializable(with = AnyCredentialConfigurationListSerializer::class)
-    @SerialName("credential_configurations_supported")
+    @SerialName(CREDENTIAL_CONFIGURATIONS_SUPPORTED)
     val credentialConfigurations: List<AnyCredentialConfiguration>,
-    @SerialName("display")
+    @SerialName(ISSUER_DISPLAY)
     val display: List<OidIssuerDisplay>?,
     @SerialName("batch_credential_issuance")
     val batchCredentialIssuance: BatchCredentialIssuance? = null,
-)
+) {
+    companion object {
+        const val CREDENTIAL_ISSUER_IDENTITY_TRUST_STATEMENT = "credential_issuer_identity_trust_statement"
+        const val CREDENTIAL_CONFIGURATIONS_SUPPORTED = "credential_configurations_supported"
+        const val ISSUER_DISPLAY = "display"
+    }
+}
 
 @Serializable
 data class BatchCredentialIssuance(
@@ -92,13 +98,17 @@ sealed class AnyCredentialConfiguration {
     @SerialName("scope")
     abstract val scope: String?
 
-    abstract val protectedIssuanceAuthorizationTrustStatement: Jwt? // optional for now until trust protocol 1.0 is contracted
+    abstract val protectedIssuanceAuthorizationTrustStatement: Jwt?
 
     abstract val cryptographicBindingMethodsSupported: List<String>?
     abstract val credentialSigningAlgValuesSupported: List<SignatureAlgorithm>
     abstract val proofTypesSupported: Map<ProofType, ProofTypeConfig>
     abstract val credentialMetadata: CredentialMetadata?
     abstract val credentialRefreshDisabled: Boolean
+
+    companion object {
+        const val CREDENTIAL_METADATA = "credential_metadata"
+    }
 }
 
 @Serializable
@@ -139,11 +149,15 @@ data class KeyAttestationConfig(
 
 @Serializable
 data class CredentialMetadata(
-    @SerialName("display")
+    @SerialName(CREDENTIAL_DISPLAY)
     val display: List<OidCredentialDisplay>? = null,
     @SerialName("claims")
     val claims: List<Claim>? = null,
-)
+) {
+    companion object {
+        const val CREDENTIAL_DISPLAY = "display"
+    }
+}
 
 @Serializable
 data class Claim(
@@ -183,7 +197,7 @@ data class OidCredentialDisplay(
     @SerialName("logo")
     val logo: Logo? = null,
     @SerialName("name")
-    val name: String,
+    val name: String? = null,
     @SerialName("background_color")
     val backgroundColor: String? = null,
     @SerialName("text_color")

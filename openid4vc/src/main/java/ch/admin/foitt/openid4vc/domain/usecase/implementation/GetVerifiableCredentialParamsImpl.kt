@@ -32,19 +32,17 @@ internal class GetVerifiableCredentialParamsImpl @Inject constructor(
     ): Result<VerifiableCredentialParams, GetVerifiableCredentialParamsError> = coroutineBinding {
         val issuerEndpoint = credentialOffer.credentialIssuer
         if (credentialConfiguration.identifier !in credentialOffer.credentialConfigurationIds) {
-            return@coroutineBinding Err(CredentialOfferError.InvalidCredentialOffer).bind<VerifiableCredentialParams>()
+            Err(CredentialOfferError.createCredentialConfigIdMismatchError()).bind()
         }
 
         credentialConfiguration.proofTypesSupported.let { proofTypes ->
             if (proofTypes.isNotEmpty() && proofTypes.keys.none { it == ProofType.JWT }) {
-                return@coroutineBinding Err(CredentialOfferError.UnsupportedProofType).bind<VerifiableCredentialParams>()
+                Err(CredentialOfferError.createUnsupportedProofTypeError()).bind()
             }
 
             credentialConfiguration.cryptographicBindingMethodsSupported?.let { bindingMethods ->
                 if (bindingMethods.intersect(supportedBindingMethods).isEmpty()) {
-                    return@coroutineBinding Err(
-                        CredentialOfferError.UnsupportedCryptographicSuite
-                    ).bind<VerifiableCredentialParams>()
+                    Err(CredentialOfferError.createUnsupportedCryptographicSuiteError()).bind()
                 }
             }
         }

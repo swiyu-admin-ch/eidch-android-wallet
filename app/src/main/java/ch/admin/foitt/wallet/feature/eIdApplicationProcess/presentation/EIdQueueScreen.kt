@@ -44,7 +44,7 @@ private fun EIdQueueScreenContent(
                 buttons = listOf(
                     {
                         Buttons.FilledPrimary(
-                            text = stringResource(R.string.tk_global_continue),
+                            text = stringResource(R.string.global_continue_body),
                             onClick = onNext,
                         )
                     },

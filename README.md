@@ -9,6 +9,7 @@ as part of the electronic identity (E-ID) project.
 - [Overview](#overview)
 - [Installation and building](#installation-and-building)
 - [swiyu Sandbox Wallet](#swiyu-sandbox-wallet)
+- [Error codes](#error-codes)
 - [Missing Features and Known Issues](#missing-features-and-known-issues)
 - [Contributions and feedback](#contributions-and-feedback)
 - [License](#license)
@@ -68,6 +69,12 @@ The sandbox wallet currently registers only the following URI schemes:
 - `openid4vp`
 - `swiyu-sandbox`
 - `swiyu-verify-sandbox`
+
+## Error codes
+
+All error codes of the app and their descriptions are listed in the table [AppErrors](./resources/AppErrors.md).
+
+The table is generated from the source code.
 
 ## Missing Features and Known Issues
 

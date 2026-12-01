@@ -1,11 +1,9 @@
 package ch.admin.foitt.wallet.feature.credentialOffer.mock
 
 import ch.admin.foitt.wallet.feature.credentialOffer.domain.model.CredentialOffer
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.model.toDisplayStatus
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimCluster
@@ -16,34 +14,17 @@ object MockCredentialOffer {
     const val CREDENTIAL_ID = 5L
     const val ISSUER = "issuer"
 
-    private val credentialDisplay1 = CredentialDisplay(
-        entity = CredentialDisplayEntity(
-            id = 23,
-            credentialId = CREDENTIAL_ID,
-            locale = "locale1",
-            name = "name1",
-            backgroundColor = "#ff000000"
-        ),
-        logo = null
+    private val credentialDisplay1 = AnyCredentialDisplay(
+        locale = "locale1",
+        name = "name1",
+        backgroundColor = "#ff000000",
     )
-
-    private val credentialDisplay2 = CredentialDisplay(
-        entity = CredentialDisplayEntity(
-            id = 24,
-            credentialId = CREDENTIAL_ID,
-            locale = "locale2",
-            name = "name2",
-        ),
-        logo = null
-    )
-
-    val credentialDisplays = listOf(credentialDisplay1, credentialDisplay2)
 
     val credentialDisplayData = CredentialDisplayData(
         credentialId = CREDENTIAL_ID,
         status = CredentialStatus.VALID.toDisplayStatus(),
         credentialDisplay = credentialDisplay1,
-        actorEnvironment = ActorEnvironment.PRODUCTION,
+        logoData = null,
         progressionState = VerifiableProgressionState.ACCEPTED,
         createdAt = 1,
     )

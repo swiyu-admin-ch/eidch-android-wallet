@@ -1,39 +1,22 @@
 package ch.admin.foitt.wallet.feature.credentialDetail.presentation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,14 +26,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.admin.foitt.wallet.R
+import ch.admin.foitt.wallet.feature.credentialDetail.presentation.composables.CredentialRefreshToast
 import ch.admin.foitt.wallet.feature.credentialDetail.presentation.model.BatchIssuanceInfoUiState
-import ch.admin.foitt.wallet.feature.credentialDetail.presentation.model.BatchIssuanceToastEvent
+import ch.admin.foitt.wallet.feature.credentialDetail.presentation.model.RefreshToastEvent
 import ch.admin.foitt.wallet.platform.composables.Buttons
 import ch.admin.foitt.wallet.platform.composables.LoadingOverlay
-import ch.admin.foitt.wallet.platform.composables.Toast
 import ch.admin.foitt.wallet.platform.composables.presentation.clusterLazyListItem
 import ch.admin.foitt.wallet.platform.composables.presentation.horizontalSafeDrawing
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.LazyColumn
@@ -61,11 +43,6 @@ import ch.admin.foitt.wallet.platform.scaffold.presentation.LocalScaffoldPadding
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlin.time.Duration.Companion.milliseconds
-
-private const val ToastDisplayTimeMillis = 4000L
 
 @Composable
 fun BatchIssuanceInfoScreen(
@@ -73,16 +50,7 @@ fun BatchIssuanceInfoScreen(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
     val isRenewing = viewModel.isRenewing.collectAsStateWithLifecycle().value
-
-    var toastEvent by remember { mutableStateOf<BatchIssuanceToastEvent?>(null) }
-    LaunchedEffect(Unit) {
-        // collectLatest so a new event restarts the auto-dismiss timer.
-        viewModel.toastEvents.collectLatest { event ->
-            toastEvent = event
-            delay(ToastDisplayTimeMillis.milliseconds)
-            toastEvent = null
-        }
-    }
+    val toastEvent = viewModel.toastEvents.collectAsStateWithLifecycle().value
 
     BatchIssuanceInfoScreen(
         uiState = uiState,
@@ -97,7 +65,7 @@ fun BatchIssuanceInfoScreen(
 private fun BatchIssuanceInfoScreen(
     uiState: BatchIssuanceInfoUiState,
     isRenewing: Boolean,
-    toastEvent: BatchIssuanceToastEvent?,
+    toastEvent: RefreshToastEvent,
     onMoreInfo: () -> Unit,
     onRenew: () -> Unit,
 ) {
@@ -110,7 +78,7 @@ private fun BatchIssuanceInfoScreen(
             onRenew = onRenew,
         )
 
-        BatchIssuanceToast(toastEvent = toastEvent)
+        CredentialRefreshToast(toastEvent = toastEvent)
 
         LoadingOverlay(showOverlay = uiState is BatchIssuanceInfoUiState.Initial || isRenewing)
     }
@@ -356,69 +324,6 @@ private fun LazyListScope.exhaustedUsageDetails(
     }
 }
 
-@Composable
-private fun BoxScope.BatchIssuanceToast(
-    toastEvent: BatchIssuanceToastEvent?,
-) {
-    AnimatedVisibility(
-        visible = toastEvent != null,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .horizontalSafeDrawing(),
-        label = "batchIssuanceToast",
-        enter = slideInVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMediumLow,
-                visibilityThreshold = IntOffset.VisibilityThreshold,
-            ),
-            initialOffsetY = { fullHeight -> fullHeight },
-        ),
-        exit = slideOutVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMediumLow,
-                visibilityThreshold = IntOffset.VisibilityThreshold,
-            ),
-            targetOffsetY = { fullHeight -> fullHeight },
-        ),
-    ) {
-        // Keep the last non-null event so the toast keeps its content while sliding out.
-        val event = remember(this) { toastEvent }
-        Box(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(start = Sizes.s08, end = Sizes.s08, bottom = Sizes.s06)
-        ) {
-            when (event) {
-                BatchIssuanceToastEvent.RENEWAL_SUCCESS -> RenewalSuccessToast()
-                BatchIssuanceToastEvent.RENEWAL_FAILURE -> RenewalErrorToast()
-                null -> Unit
-            }
-        }
-    }
-}
-
-@Composable
-private fun RenewalSuccessToast() {
-    Toast(
-        text = R.string.tk_credential_issuanceType_renewUsages_successToast_title,
-        backgroundColor = WalletTheme.colorScheme.tertiary,
-        textColor = WalletTheme.colorScheme.onTertiary,
-        iconStart = R.drawable.wallet_ic_circled_checkmark,
-        iconStartColor = WalletTheme.colorScheme.onTertiary,
-    )
-}
-
-@Composable
-private fun RenewalErrorToast() {
-    Toast(
-        text = R.string.tk_credential_issuanceType_renewUsages_failureToast_title,
-        backgroundColor = WalletTheme.colorScheme.lightErrorFixed,
-        textColor = WalletTheme.colorScheme.onLightErrorFixed,
-        iconStart = R.drawable.wallet_ic_error,
-        iconStartColor = WalletTheme.colorScheme.onLightErrorFixed,
-    )
-}
-
 private val previewNormalUsage = BatchIssuanceInfoUiState.Ready.Normal(
     availableUsages = "12",
     lastRenewal = "05.12.2025, 10:34",
@@ -432,7 +337,7 @@ private val previewExhaustedUsage = BatchIssuanceInfoUiState.Ready.Exhausted(
 private data class BatchIssuanceInfoPreviewState(
     val uiState: BatchIssuanceInfoUiState,
     val isRenewing: Boolean = false,
-    val toastEvent: BatchIssuanceToastEvent? = null,
+    val toastEvent: RefreshToastEvent = RefreshToastEvent.None,
 )
 
 private class BatchIssuanceInfoPreviewParams : PreviewParameterProvider<BatchIssuanceInfoPreviewState> {
@@ -442,11 +347,15 @@ private class BatchIssuanceInfoPreviewParams : PreviewParameterProvider<BatchIss
         BatchIssuanceInfoPreviewState(uiState = previewExhaustedUsage, isRenewing = true),
         BatchIssuanceInfoPreviewState(
             uiState = previewExhaustedUsage,
-            toastEvent = BatchIssuanceToastEvent.RENEWAL_FAILURE,
+            toastEvent = RefreshToastEvent.Failure(
+                R.string.tk_credential_issuanceType_renewUsages_failureToast_title
+            ),
         ),
         BatchIssuanceInfoPreviewState(
             uiState = previewNormalUsage,
-            toastEvent = BatchIssuanceToastEvent.RENEWAL_SUCCESS,
+            toastEvent = RefreshToastEvent.Success(
+                R.string.tk_credential_issuanceType_renewUsages_successToast_title
+            ),
         ),
     )
 }
@@ -474,7 +383,7 @@ private fun BatchIssuanceInfoScreenExhaustedPreview() {
         BatchIssuanceInfoScreen(
             uiState = previewExhaustedUsage,
             isRenewing = false,
-            toastEvent = null,
+            toastEvent = RefreshToastEvent.None,
             onMoreInfo = {},
             onRenew = {},
         )

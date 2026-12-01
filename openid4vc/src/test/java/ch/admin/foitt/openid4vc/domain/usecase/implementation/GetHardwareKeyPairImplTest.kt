@@ -61,20 +61,24 @@ class GetHardwareKeyPairImplTest {
 
     @Test
     fun `get existing key returns ok`() = runTest(testDispatcher) {
-        val alias = "alias"
-        every { mockKeyStore.getEntry(alias, any()) } returns mockKeyStoreEntry
-        useCase(keyId = alias, provider = "some provider").assertOk()
+        every { mockKeyStore.getEntry(KEY_ALIAS, any()) } returns mockKeyStoreEntry
+        useCase(keyId = KEY_ALIAS, provider = PROVIDER).assertOk()
     }
 
     @Test
     fun `get non-existing key returns KeyPairError_NotFound`() = runTest(testDispatcher) {
-        every { mockKeyStore.getEntry("alias", any()) } returns null
-        useCase(keyId = "alias", provider = "some provider").assertErrorType(KeyPairError.NotFound::class)
+        every { mockKeyStore.getEntry(KEY_ALIAS, any()) } returns null
+        useCase(keyId = KEY_ALIAS, provider = PROVIDER).assertErrorType(KeyPairError.NotFound::class)
     }
 
     @Test
-    fun `loading non-existing key store returns KeyPairError_Unexpected`() = runTest(testDispatcher) {
+    fun `loading non-existing key store returns KeyPairError_General`() = runTest(testDispatcher) {
         every { mockKeyStore.load(any()) } throws (IOException())
-        useCase(keyId = "alias", provider = "some provider").assertErrorType(KeyPairError.Unexpected::class)
+        useCase(keyId = KEY_ALIAS, provider = PROVIDER).assertErrorType(KeyPairError.General::class)
+    }
+
+    private companion object {
+        const val KEY_ALIAS = "alias"
+        const val PROVIDER = "some provider"
     }
 }

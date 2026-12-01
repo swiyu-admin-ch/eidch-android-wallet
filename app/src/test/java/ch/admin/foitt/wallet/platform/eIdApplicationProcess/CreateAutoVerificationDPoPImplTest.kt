@@ -101,7 +101,7 @@ class CreateAutoVerificationDPoPImplTest {
         val exception = Exception("HardwareKeypair error")
         coEvery {
             mockGetHardwareKeyPair(any(), any())
-        } returns Err(KeyPairError.Unexpected(exception))
+        } returns Err(KeyPairError.createGeneralError(throwable = exception))
 
         val result = useCase(
             url = requestUrl,
@@ -125,7 +125,7 @@ class CreateAutoVerificationDPoPImplTest {
                 any(),
                 any(),
             )
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
         val result = useCase(
             url = requestUrl,

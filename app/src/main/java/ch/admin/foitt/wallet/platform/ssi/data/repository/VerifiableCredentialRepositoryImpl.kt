@@ -14,7 +14,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class VerifiableCredentialRepositoryImpl @Inject constructor(
@@ -26,18 +25,17 @@ class VerifiableCredentialRepositoryImpl @Inject constructor(
             verifiableCredentialDao().getAllIds()
         }
     }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Failed to get all verifiable credential ids")
-        SsiError.Unexpected(throwable)
+        SsiError.createGeneralError(
+            throwable = throwable,
+            details = "Failed to get all verifiable credential ids",
+        )
     }
 
     override suspend fun getById(id: Long): Result<VerifiableCredentialEntity, VerifiableCredentialRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
             verifiableCredentialDao().getById(id)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun updateProgressionStateByCredentialId(
         credentialId: Long,
@@ -49,10 +47,7 @@ class VerifiableCredentialRepositoryImpl @Inject constructor(
                 progressionState = progressionState,
             )
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun updateNextBundleIdByCredentialId(
         credentialId: Long,
@@ -64,10 +59,7 @@ class VerifiableCredentialRepositoryImpl @Inject constructor(
                 nextPresentableBundleItemId = nextPresentableBundleItemId
             )
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun updateLastRefreshAttemptAtByCredentialId(
         credentialId: Long,
@@ -79,10 +71,7 @@ class VerifiableCredentialRepositoryImpl @Inject constructor(
                 lastRefreshAttemptAt = lastRefreshAttemptAt
             )
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     private suspend fun verifiableCredentialDao(): VerifiableCredentialDao = suspendUntilNonNull {
         verifiableCredentialDaoFlow.value

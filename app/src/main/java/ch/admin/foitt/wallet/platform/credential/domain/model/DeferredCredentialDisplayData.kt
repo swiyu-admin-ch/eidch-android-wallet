@@ -1,6 +1,5 @@
 package ch.admin.foitt.wallet.platform.credential.domain.model
 
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredProgressionState
 
 data class DeferredCredentialDisplayData(
@@ -14,14 +13,15 @@ data class DeferredCredentialDisplayData(
     constructor(
         credentialId: Long,
         status: DeferredProgressionState,
-        credentialDisplay: CredentialDisplay,
+        credentialDisplay: AnyCredentialDisplay,
+        logoData: ByteArray?,
         createdAt: Long,
     ) : this(
         credentialId = credentialId,
-        title = credentialDisplay.entity.name,
+        title = credentialDisplay.name,
         status = status,
-        logo = credentialDisplay.logo?.image,
-        backgroundColor = credentialDisplay.entity.backgroundColor,
+        logo = logoData,
+        backgroundColor = credentialDisplay.backgroundColor,
         createdAt = createdAt,
     )
 

@@ -1,5 +1,6 @@
 package ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialStatusError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.UpdateAllCredentialStatuses
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.UpdateCredentialStatus
@@ -15,6 +16,7 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -46,7 +48,7 @@ class UpdateAllCredentialStatusesImplTest {
 
     @Test
     fun `Updating all credential statuses updates all credentials`() = runTest {
-        useCase()
+        assertEquals(emptyList<AppError>(), useCase())
 
         coVerify(exactly = 3) {
             mockUpdateCredentialStatus(any())
@@ -54,10 +56,11 @@ class UpdateAllCredentialStatusesImplTest {
     }
 
     @Test
-    fun `Updating all credential statuses when getting credentials fails silently fails`() = runTest {
-        coEvery { mockVerifiableCredentialRepo.getAllIds() } returns Err(SsiError.Unexpected(Exception()))
+    fun `Updating all credential statuses when getting credentials fails returns the error`() = runTest {
+        val error = SsiError.createGeneralError(Exception())
+        coEvery { mockVerifiableCredentialRepo.getAllIds() } returns Err(error)
 
-        useCase()
+        assertEquals(listOf(error), useCase())
 
         coVerify(exactly = 0) {
             mockUpdateCredentialStatus(any())
@@ -65,14 +68,11 @@ class UpdateAllCredentialStatusesImplTest {
     }
 
     @Test
-    fun `Updating all credential statuses when updating of one credential fails silently fails`() = runTest {
-        coEvery { mockUpdateCredentialStatus(verifiableCredentialsWithBundleItems[1].credential.id) } returns Err(
-            CredentialStatusError.Unexpected(
-                Exception()
-            )
-        )
+    fun `Updating all credential statuses when updating of one credential fails returns the error and continues`() = runTest {
+        val error = CredentialStatusError.createGeneralError(Exception())
+        coEvery { mockUpdateCredentialStatus(verifiableCredentialsWithBundleItems[1].credential.id) } returns Err(error)
 
-        useCase()
+        assertEquals(listOf(error), useCase())
 
         coVerify(exactly = 3) {
             mockUpdateCredentialStatus(any())

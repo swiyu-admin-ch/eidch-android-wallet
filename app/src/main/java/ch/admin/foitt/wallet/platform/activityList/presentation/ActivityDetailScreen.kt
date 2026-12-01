@@ -40,6 +40,9 @@ import ch.admin.foitt.wallet.platform.composables.AvatarSize
 import ch.admin.foitt.wallet.platform.composables.Callouts
 import ch.admin.foitt.wallet.platform.composables.LoadingOverlay
 import ch.admin.foitt.wallet.platform.composables.ToastAnimated
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadline
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineDefaults
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineStyle
 import ch.admin.foitt.wallet.platform.composables.presentation.clusterFooter
 import ch.admin.foitt.wallet.platform.composables.presentation.clusterLazyListItem
 import ch.admin.foitt.wallet.platform.composables.presentation.horizontalSafeDrawing
@@ -123,11 +126,9 @@ fun ActivityDetailScreenContent(
             .fillMaxWidth()
             .horizontalSafeDrawing(),
         state = rememberLazyListState(),
-        contentPadding = PaddingValues(top = Sizes.s02, bottom = Sizes.s04),
+        contentPadding = PaddingValues(start = Sizes.s04, end = Sizes.s04, top = Sizes.s02, bottom = Sizes.s04),
         useTopInsets = false,
     ) {
-        val paddingValues = PaddingValues(horizontal = Sizes.s04)
-
         item {
             WalletLayouts.TopInsetSpacer(
                 shouldScrollUnderTopBar = true,
@@ -143,14 +144,12 @@ fun ActivityDetailScreenContent(
             showActorName = false,
             isFirstItem = true,
             isLastItem = true,
-            paddingValues = paddingValues,
         )
 
         item { Spacer(modifier = Modifier.height(Sizes.s04)) }
 
         actorCluster(
             activityUiState = activityDetailScreenUiState.activity,
-            paddingValues = paddingValues,
             actorTrustStatus = activityDetailScreenUiState.activity.actorTrust,
             actorActorComplianceState = activityDetailScreenUiState.activity.actorCompliance,
             onActorNameTap = onActorNameTap,
@@ -164,7 +163,7 @@ fun ActivityDetailScreenContent(
             ActivityType.PRESENTATION_DECLINED -> {
                 item {
                     WalletTexts.TitleLargeEmphasized(
-                        modifier = Modifier.padding(start = Sizes.s08, end = Sizes.s08, top = Sizes.s04),
+                        modifier = Modifier.padding(start = Sizes.s04, end = Sizes.s04, top = Sizes.s04),
                         text = "Shared data",
                     )
                 }
@@ -175,15 +174,14 @@ fun ActivityDetailScreenContent(
         }
 
         item {
-            WalletTexts.ClusterHeadline(
+            ClusterHeadline(
                 text = stringResource(R.string.tk_activity_activityDetail_credential_title),
-                depth = 0
+                modifier = Modifier.padding(ClusterHeadlineDefaults.padding(ClusterHeadlineStyle.Section)),
             )
         }
 
         credentialInfoWithTrustBadgesWidget(
             credentialCardState = activityDetailScreenUiState.credential,
-            paddingValues = paddingValues,
             footerText = R.string.tk_activity_activityDetail_credential_footer,
         )
 
@@ -200,7 +198,6 @@ fun ActivityDetailScreenContent(
         buttons(
             canReport = activityDetailScreenUiState.canReport,
             activityType = activityDetailScreenUiState.activity.activityType,
-            paddingValues = paddingValues,
             onReportActor = onReportActor,
             onDeleteActivity = onDeleteActivity,
         )
@@ -219,7 +216,6 @@ fun ActivityDetailScreenContent(
 
 private fun LazyListScope.actorCluster(
     activityUiState: ActivityDetailUiState,
-    paddingValues: PaddingValues,
     actorTrustStatus: TrustStatus,
     actorActorComplianceState: ActorComplianceState,
     onActorNameTap: () -> Unit,
@@ -232,9 +228,9 @@ private fun LazyListScope.actorCluster(
             ActivityType.PRESENTATION_DECLINED -> R.string.tk_activity_activityDetail_verifier_title
         }
 
-        WalletTexts.ClusterHeadline(
+        ClusterHeadline(
             text = stringResource(title),
-            depth = 0
+            modifier = Modifier.padding(ClusterHeadlineDefaults.padding(ClusterHeadlineStyle.Section)),
         )
     }
 
@@ -242,7 +238,6 @@ private fun LazyListScope.actorCluster(
         isFirstItem = true,
         isLastItem = actorActorComplianceState != ActorComplianceState.REPORTED,
         divider = null,
-        paddingValues = paddingValues,
     ) {
         val issuerIcon =
             activityUiState.actorImage ?: painterResource(id = R.drawable.wallet_ic_actor_default)
@@ -254,7 +249,10 @@ private fun LazyListScope.actorCluster(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WalletTexts.TitleMedium(text = activityUiState.localizedActorName)
+                    WalletTexts.TitleMedium(
+                        text = activityUiState.localizedActorName,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     actorTrustStatus.toIcon()?.let {
                         Spacer(modifier = Modifier.size(Sizes.s02))
                         Icon(
@@ -287,7 +285,6 @@ private fun LazyListScope.actorCluster(
             isFirstItem = false,
             isLastItem = true,
             divider = null,
-            paddingValues = paddingValues
         ) {
             Spacer(modifier = Modifier.height(Sizes.s02))
             Callouts.ReportedActor(
@@ -299,16 +296,12 @@ private fun LazyListScope.actorCluster(
         }
     }
 
-    clusterFooter(
-        paddingValues = paddingValues,
-        text = title,
-    )
+    clusterFooter(text = title)
 }
 
 private fun LazyListScope.buttons(
     canReport: Boolean,
     activityType: ActivityType,
-    paddingValues: PaddingValues,
     onReportActor: () -> Unit,
     onDeleteActivity: () -> Unit,
 ) {
@@ -316,7 +309,6 @@ private fun LazyListScope.buttons(
         clusterLazyListItem(
             isFirstItem = true,
             isLastItem = false,
-            paddingValues = paddingValues,
         ) {
             val title = when (activityType) {
                 ActivityType.ISSUANCE -> R.string.tk_activity_activityDetail_reportIssuer_button
@@ -333,7 +325,6 @@ private fun LazyListScope.buttons(
     clusterLazyListItem(
         isFirstItem = !canReport,
         isLastItem = true,
-        paddingValues = paddingValues,
     ) {
         DestructiveActionButton(
             title = R.string.tk_activity_activityDetail_deleteEntry_button,
@@ -369,7 +360,6 @@ private fun ActivityDetailScreenPreview() {
                     backgroundColor = Color.Red,
                     contentColor = Color.White,
                     borderColor = Color.Red,
-                    isCredentialFromBetaIssuer = false
                 ),
                 claims = listOf(
                     CredentialClaimCluster(

@@ -1,11 +1,6 @@
 package ch.admin.foitt.wallet.theme
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,53 +29,6 @@ object WalletTexts {
         maxLines = 2,
         modifier = modifier,
     )
-
-    @Composable
-    fun ClusterHeadline(
-        text: String,
-        depth: Int,
-    ) {
-        if (text.isNotBlank()) {
-            // Show text if not blank. Set padding, style and textItem according to depth
-            val paddingValues = when (depth) {
-                0 -> PaddingValues(start = Sizes.s08, top = Sizes.s01, bottom = Sizes.s01, end = Sizes.s04)
-                1 -> PaddingValues(start = Sizes.s04, top = Sizes.s06, end = Sizes.s04)
-                else -> PaddingValues(start = Sizes.s04, top = Sizes.s04, end = Sizes.s04)
-            }
-
-            when (depth) {
-                0 -> TitleMediumEmphasized(
-                    text = text,
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .semantics { heading() },
-                    color = WalletTheme.colorScheme.secondary,
-                )
-
-                1 -> TitleLargeEmphasized(
-                    text = text,
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .background(WalletTheme.colorScheme.listItemBackground),
-                )
-
-                else -> TitleMediumEmphasized(
-                    text = text,
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .background(WalletTheme.colorScheme.listItemBackground),
-                )
-            }
-        } else {
-            // If text is blank, add a spacer with height according to depth
-            val height = when (depth) {
-                0 -> Sizes.s08
-                1 -> Sizes.s12
-                else -> Sizes.s10
-            }
-            Spacer(modifier = Modifier.height(height))
-        }
-    }
 
     @Composable
     fun LargeCredentialTitle(
@@ -180,12 +128,15 @@ object WalletTexts {
         text: String,
         modifier: Modifier = Modifier,
         color: Color = MaterialTheme.colorScheme.onSurface,
+        textAlign: TextAlign? = TextAlign.Start,
+        maxLines: Int = Int.MAX_VALUE,
     ) = Text(
         text = text,
         color = color,
         style = MaterialTheme.typography.labelSmall,
-        textAlign = TextAlign.Start,
+        textAlign = textAlign,
         overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
         modifier = modifier,
     )
 
@@ -358,14 +309,15 @@ object WalletTexts {
         text: String,
         modifier: Modifier = Modifier,
         textAlign: TextAlign = TextAlign.Start,
-        color: Color = WalletTheme.colorScheme.secondary
+        color: Color = WalletTheme.colorScheme.secondary,
+        maxLines: Int = Int.MAX_VALUE,
     ) = Text(
         text = text,
         color = color,
         style = WalletTheme.typography.bodyLarge,
         textAlign = textAlign,
         overflow = TextOverflow.Ellipsis,
-        maxLines = Int.MAX_VALUE,
+        maxLines = maxLines,
         modifier = modifier,
     )
 
@@ -379,6 +331,22 @@ object WalletTexts {
         text = text,
         color = color,
         style = WalletTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+        textAlign = textAlign,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = Int.MAX_VALUE,
+        modifier = modifier,
+    )
+
+    @Composable
+    fun BodyLargeBold(
+        text: String,
+        modifier: Modifier = Modifier,
+        textAlign: TextAlign = TextAlign.Start,
+        color: Color = WalletTheme.colorScheme.secondary
+    ) = Text(
+        text = text,
+        color = color,
+        style = WalletTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
         textAlign = textAlign,
         overflow = TextOverflow.Ellipsis,
         maxLines = Int.MAX_VALUE,
@@ -410,6 +378,20 @@ object WalletTexts {
         text = text,
         color = color,
         style = WalletTheme.typography.bodySmall,
+        textAlign = TextAlign.Start,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+
+    @Composable
+    fun BodySmallBold(
+        text: String,
+        modifier: Modifier = Modifier,
+        color: Color = WalletTheme.colorScheme.onBackground,
+    ) = Text(
+        text = text,
+        color = color,
+        style = WalletTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
         textAlign = TextAlign.Start,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,

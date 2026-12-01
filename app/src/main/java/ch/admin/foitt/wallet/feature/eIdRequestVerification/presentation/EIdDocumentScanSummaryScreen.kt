@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItem
@@ -81,8 +82,10 @@ fun EIdDocumentScanSummaryScreen(viewModel: EIdDocumentScanSummaryViewModel) {
             }
 
             val backsidePainter = remember(uiState.backsideImage) {
-                val bitmap = BitmapFactory.decodeByteArray(uiState.backsideImage, 0, uiState.backsideImage.size).asImageBitmap()
-                BitmapPainter(bitmap)
+                uiState.backsideImage?.let { image ->
+                    val bitmap = BitmapFactory.decodeByteArray(image, 0, image.size).asImageBitmap()
+                    BitmapPainter(bitmap)
+                }
             }
 
             EIdDocumentScanSummaryScreenContent(
@@ -100,20 +103,10 @@ fun EIdDocumentScanSummaryScreen(viewModel: EIdDocumentScanSummaryViewModel) {
 private fun EIdDocumentScanSummaryScreenContent(
     documentType: EIdUiDocumentType,
     frontsidePainter: Painter,
-    backsidePainter: Painter,
+    backsidePainter: Painter?,
     onContinue: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    val documentTypeText = stringResource(documentType.stringRes())
-    val firstScanAltText = stringResource(
-        R.string.tk_eidRequest_scanDocumentSubmit_firstScanImageAlt,
-        documentTypeText
-    )
-    val secondScanAltText = stringResource(
-        R.string.tk_eidRequest_scanDocumentSubmit_secondScanImageAlt,
-        documentTypeText
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -144,17 +137,29 @@ private fun EIdDocumentScanSummaryScreenContent(
             item {
                 Spacer(modifier = Modifier.height(Sizes.s03))
             }
-            documentImage(
-                headerText = R.string.tk_eidRequest_scanDocumentSubmit_firstScanImageTitle,
-                contentDescription = firstScanAltText,
-                painter = frontsidePainter,
-                isFirst = true,
-            )
 
-            documentImage(
-                headerText = R.string.tk_eidRequest_scanDocumentSubmit_secondScanImageTitle,
-                contentDescription = secondScanAltText,
-                painter = backsidePainter,
+            backsidePainter?.let {
+                documentImage(
+                    headerText = R.string.tk_eidRequest_scanDocumentSubmit_firstScanImageTitle,
+                    contentDescription = R.string.tk_eidRequest_scanDocumentSubmit_firstScanImageAlt,
+                    painter = frontsidePainter,
+                    documentType = documentType,
+                    isFirst = true,
+                )
+
+                documentImage(
+                    headerText = R.string.tk_eidRequest_scanDocumentSubmit_secondScanImageTitle,
+                    contentDescription = R.string.tk_eidRequest_scanDocumentSubmit_secondScanImageAlt,
+                    painter = backsidePainter,
+                    documentType = documentType,
+                    isLast = true,
+                )
+            } ?: documentImage(
+                headerText = R.string.tk_eidRequest_scanDocumentSubmit_yourScanImageTitle,
+                contentDescription = R.string.tk_eidRequest_scanDocumentSubmit_yourScanImageAlt,
+                painter = frontsidePainter,
+                documentType = documentType,
+                isFirst = true,
                 isLast = true,
             )
 
@@ -173,7 +178,7 @@ private fun EIdDocumentScanSummaryScreenContent(
                 buttons = listOf(
                     {
                         Buttons.FilledPrimary(
-                            text = stringResource(R.string.tk_global_continue),
+                            text = stringResource(R.string.global_continue_body),
                             onClick = onContinue,
                         )
                     },
@@ -192,26 +197,30 @@ private fun EIdDocumentScanSummaryScreenContent(
 private fun LazyListScope.documentImage(
     @StringRes headerText: Int,
     painter: Painter,
-    contentDescription: String,
+    @StringRes contentDescription: Int,
+    documentType: EIdUiDocumentType,
     isFirst: Boolean = false,
     isLast: Boolean = false,
 ) = this.clusterLazyListItem(
     isFirstItem = isFirst,
     isLastItem = isLast,
 ) {
+    val documentTypeText = stringResource(documentType.stringRes())
+
     ListItem(
         colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
         overlineContent = { WalletTexts.LabelMedium(text = stringResource(headerText)) },
         headlineContent = {
             Image(
                 painter = painter,
-                contentDescription = contentDescription,
+                contentDescription = stringResource(contentDescription, documentTypeText),
                 modifier = Modifier
-                    .padding(top = Sizes.s02)
+                    .padding(top = Sizes.s02, bottom = if (isLast) Sizes.s02 else Sizes.s00)
                     .fillMaxWidth()
-                    .heightIn(max = Sizes.claimImageMaxHeight)
+                    .wrapContentHeight()
+                    .heightIn(max = Sizes.scanSummaryImageMaxHeight)
                     .clip(RoundedCornerShape(Sizes.s02)),
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.FillWidth,
             )
         },
     )

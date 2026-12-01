@@ -72,7 +72,7 @@ class GetVersionEnforcementImplTest {
         coEvery { mockVersionEnforcementRepository.fetchVersionEnforcement() } returns Ok(
             VersionEnforcementRaw(body = VALID_BODY, detachedJws = JWS)
         )
-        coEvery { mockVerifyDetachedJws(JWS, VALID_BODY) } returns Err(VersionEnforcementError.SignatureValidationError)
+        coEvery { mockVerifyDetachedJws(JWS, VALID_BODY) } returns Err(VersionEnforcementError.createJwsNotDetachedError())
 
         useCase().assertErrorType(VersionEnforcementError.SignatureValidationError::class)
     }
@@ -85,7 +85,7 @@ class GetVersionEnforcementImplTest {
         )
         coEvery { mockVerifyDetachedJws(JWS, invalidBody) } returns Ok(Unit)
 
-        useCase().assertErrorType(VersionEnforcementError.Unexpected::class)
+        useCase().assertErrorType(VersionEnforcementError.General::class)
     }
 
     @Test

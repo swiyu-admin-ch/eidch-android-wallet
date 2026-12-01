@@ -29,10 +29,6 @@ class GetActorEnvironmentImplTest {
             mockEnvironmentSetupRepository.trustEnvironmentDidRegex
         } returns "^did:(?:tdw|webvh):[^:]+:identifier-reg\\.trust-infra\\.swiyu\\.admin\\.ch:.*"
 
-        coEvery {
-            mockEnvironmentSetupRepository.demoTrustEnvironmentDidRegex
-        } returns "^did:(?:tdw|webvh):[^:]+:identifier-reg\\.trust-infra\\.swiyu-int\\.admin\\.ch:.*"
-
         useCase = GetActorEnvironmentImpl(
             environmentSetupRepository = mockEnvironmentSetupRepository,
         )
@@ -49,14 +45,6 @@ class GetActorEnvironmentImplTest {
         val result = useCase(prodIssuer)
 
         assertEquals(ActorEnvironment.PRODUCTION, result)
-    }
-
-    @Test
-    fun `Getting a BETA payload should return Beta`() = runTest {
-        val betaIssuer = "did:tdw:foo=:identifier-reg.trust-infra.swiyu-int.admin.ch:bar"
-        val result = useCase(betaIssuer)
-
-        assertEquals(ActorEnvironment.BETA, result)
     }
 
     @Test

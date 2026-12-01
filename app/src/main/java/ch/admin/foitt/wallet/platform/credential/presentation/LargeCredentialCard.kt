@@ -48,9 +48,6 @@ fun LargeCredentialCard(
     contentColor = Color.Unspecified,
 ) {
     val contentColor = credentialCardState.contentColor
-    if (credentialCardState.isCredentialFromBetaIssuer) {
-        DemoWatermark(color = contentColor)
-    }
     if (credentialCardState.useDefaultBackground) {
         CredentialBackgroundFallbackPattern()
     }
@@ -85,7 +82,6 @@ fun LargeCredentialCard(
         Badges(
             credentialState = credentialCardState,
             textColor = credentialCardState.contentColor,
-            isCredentialFromBetaIssuer = credentialCardState.isCredentialFromBetaIssuer,
         )
     }
 }
@@ -142,14 +138,9 @@ private fun CredentialText(
 
 @Composable
 private fun Badges(
-    isCredentialFromBetaIssuer: Boolean,
     credentialState: CredentialCardState,
     textColor: Color,
 ) = Row {
-    if (isCredentialFromBetaIssuer) {
-        DemoBadge()
-        Spacer(modifier = Modifier.width(Sizes.s02))
-    }
     if (credentialState.deferredStatus != null) {
         DeferredCredentialStatusBadge(credentialState.deferredStatus)
     } else {

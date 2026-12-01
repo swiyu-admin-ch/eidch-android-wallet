@@ -24,7 +24,5 @@ internal class TypeMetadataRepositoryImpl @Inject constructor(
         httpClient.get(url) {
             contentType(ContentType.Application.Json)
         }.body()
-    }.mapError { throwable ->
-        throwable.toTypeMetadataRepositoryError("Fetch type metadata error")
-    }
+    }.mapError(Throwable::toTypeMetadataRepositoryError)
 }

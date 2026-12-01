@@ -1,6 +1,8 @@
 package ch.admin.foitt.wallet.platform.deeplink.domain.usecase.implementation
 
 import androidx.annotation.CheckResult
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.platform.deeplink.domain.repository.DeepLinkIntentRepository
 import ch.admin.foitt.wallet.platform.deeplink.domain.usecase.HandleDeeplink
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
@@ -8,11 +10,9 @@ import ch.admin.foitt.wallet.platform.invitation.domain.model.ProcessInvitationE
 import ch.admin.foitt.wallet.platform.invitation.domain.model.ProcessInvitationResult
 import ch.admin.foitt.wallet.platform.invitation.domain.model.toErrorDestination
 import ch.admin.foitt.wallet.platform.invitation.domain.usecase.ProcessInvitation
-import ch.admin.foitt.wallet.platform.messageEvents.domain.model.CredentialEvent
-import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
-import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.CredentialOfferScreen
+import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.CredentialOfferLoadingScreen
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.PresentationCredentialListScreen
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.PresentationRequestReviewScreen
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.PresentationRequestScreen
@@ -26,7 +26,6 @@ class HandleDeeplinkImpl @Inject constructor(
     private val deepLinkIntentRepository: DeepLinkIntentRepository,
     private val environmentSetupRepository: EnvironmentSetupRepository,
     private val processInvitation: ProcessInvitation,
-    private val credentialEventRepository: CredentialEventRepository,
 ) : HandleDeeplink {
 
     @CheckResult
@@ -81,21 +80,14 @@ class HandleDeeplinkImpl @Inject constructor(
                 },
             )
 
-        return nextDirection?.let {
-            navigateTo(
-                direction = nextDirection,
-                fromOnboarding = fromOnboarding,
-            )
-        } ?: NavigationAction {}
+        return navigateTo(
+            direction = nextDirection,
+            fromOnboarding = fromOnboarding,
+        )
     }
 
-    private fun handleSuccess(invitation: ProcessInvitationResult): Destination? = when (invitation) {
-        is ProcessInvitationResult.CredentialOffer -> CredentialOfferScreen(credentialId = invitation.credentialId)
-        is ProcessInvitationResult.DeferredCredential -> {
-            // Currently, receiving a deferred credential has a silent success
-            credentialEventRepository.setEvent(CredentialEvent.ACCEPTED)
-            null
-        }
+    private fun handleSuccess(invitation: ProcessInvitationResult): Destination = when (invitation) {
+        is ProcessInvitationResult.CredentialOfferReceived -> CredentialOfferLoadingScreen(credentialOffer = invitation.credentialOffer)
 
         is ProcessInvitationResult.PresentationRequest -> PresentationRequestScreen(
             compatibleCredential = invitation.credential,
@@ -113,7 +105,10 @@ class HandleDeeplinkImpl @Inject constructor(
         )
     }
 
-    private fun handleFailure(invitationError: ProcessInvitationError): Destination = invitationError.toErrorDestination(null, null)
+    private fun handleFailure(invitationError: ProcessInvitationError): Destination {
+        invitationError.log(ViewmodelPrefixes.DEEPLINK)
+        return invitationError.toErrorDestination(uri = null, state = null)
+    }
 
     private fun navigateTo(direction: Destination, fromOnboarding: Boolean) = NavigationAction {
         if (fromOnboarding) {

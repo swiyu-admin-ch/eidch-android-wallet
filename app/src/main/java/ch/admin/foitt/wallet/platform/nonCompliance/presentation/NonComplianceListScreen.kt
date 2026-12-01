@@ -235,8 +235,8 @@ private fun LazyListScope.nonComplianceListItem(
                 R.string.nonCompliance_reportType_verificationNotRegistered_body
         NonComplianceVerifierReportReason.FALSE_IDENTITY_VERIFIER ->
             R.string.nonCompliance_reportType_falseIdentity_title to R.string.nonCompliance_reportType_falseIdentityVerifier_body
-        NonComplianceVerifierReportReason.OTHER,
-        NonComplianceIssuerReportReason.OTHER ->
+        NonComplianceVerifierReportReason.OTHER_VERIFICATION,
+        NonComplianceIssuerReportReason.OTHER_ISSUANCE ->
             R.string.nonCompliance_reportType_other_title to R.string.nonCompliance_reportType_other_body
     }
     ListItem(

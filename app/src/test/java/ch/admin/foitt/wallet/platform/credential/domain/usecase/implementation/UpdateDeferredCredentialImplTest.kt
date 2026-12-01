@@ -7,13 +7,8 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.Credential
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerCredentialInfo
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.RawAndParsedIssuerCredentialInfo
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyDisplays
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateAnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.UpdateDeferredCredential
-import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.Credential
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialAuthenticationEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialAuthenticationWithDpopBinding
@@ -25,7 +20,6 @@ import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRe
 import ch.admin.foitt.wallet.platform.utils.compress
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
-import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -47,9 +41,6 @@ class UpdateDeferredCredentialImplTest {
     private lateinit var mockDeferredCredentialRepository: DeferredCredentialRepository
 
     @MockK
-    private lateinit var mockGenerateAnyDisplays: GenerateAnyDisplays
-
-    @MockK
     private lateinit var mockCredentialOfferRepository: CredentialOfferRepository
 
     @MockK
@@ -62,18 +53,6 @@ class UpdateDeferredCredentialImplTest {
     private lateinit var mockAnyCredentialConfiguration: AnyCredentialConfiguration
 
     @MockK
-    private lateinit var mockAnyDisplays: AnyDisplays
-
-    @MockK
-    private lateinit var mockAnyIssuerDisplay: AnyIssuerDisplay
-
-    @MockK
-    private lateinit var mockAnyCredentialDisplay: AnyCredentialDisplay
-
-    @MockK
-    private lateinit var mockCluster: Cluster
-
-    @MockK
     private lateinit var mockIssuerCredentialInfoJwt: Jwt
 
     private lateinit var useCase: UpdateDeferredCredential
@@ -84,7 +63,6 @@ class UpdateDeferredCredentialImplTest {
 
         useCase = UpdateDeferredCredentialImpl(
             deferredCredentialRepository = mockDeferredCredentialRepository,
-            generateAnyDisplays = mockGenerateAnyDisplays,
             credentialOfferRepository = mockCredentialOfferRepository,
         )
 
@@ -110,13 +88,7 @@ class UpdateDeferredCredentialImplTest {
         } returns Ok(1)
 
         coEvery {
-            mockGenerateAnyDisplays(any(), any(), any(), any(), any())
-        } returns Ok(mockAnyDisplays)
-
-        coEvery {
             mockCredentialOfferRepository.updateDeferredCredentialMetaData(
-                any(),
-                any(),
                 any(),
                 any(),
             )
@@ -126,9 +98,6 @@ class UpdateDeferredCredentialImplTest {
         coEvery { mockRawAndParsedIssuerCredentialInfo.rawIssuerCredentialInfo } returns mockIssuerCredentialInfoJwt
         coEvery { mockIssuerCredentialInfo.credentialConfigurations } returns listOf(mockAnyCredentialConfiguration)
         coEvery { mockAnyCredentialConfiguration.identifier } returns SELECTED_CONFIG_ID_1
-        coEvery { mockAnyDisplays.issuerDisplays } returns listOf(mockAnyIssuerDisplay)
-        coEvery { mockAnyDisplays.credentialDisplays } returns listOf(mockAnyCredentialDisplay)
-        coEvery { mockAnyDisplays.clusters } returns listOf(mockCluster)
 
         every { mockIssuerCredentialInfoJwt.payloadString } returns RAW_ISSUER_CREDENTIAL_INFO
     }
@@ -148,17 +117,8 @@ class UpdateDeferredCredentialImplTest {
                 polledAt = currentTime,
                 pollInterval = POLL_INTERVAL_1,
             )
-            mockGenerateAnyDisplays(
-                anyCredential = null,
-                issuerInfo = mockIssuerCredentialInfo,
-                trustStatement = null,
-                credentialConfiguration = mockAnyCredentialConfiguration,
-                ocaBundle = null,
-            )
             mockCredentialOfferRepository.updateDeferredCredentialMetaData(
                 credentialId = credentialEntity01.id,
-                issuerDisplays = listOf(mockAnyIssuerDisplay),
-                credentialDisplays = listOf(mockAnyCredentialDisplay),
                 rawMetadata = RAW_ISSUER_CREDENTIAL_INFO_COMPRESSED,
             )
         }
@@ -172,7 +132,7 @@ class UpdateDeferredCredentialImplTest {
             rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
         )
 
-        result.assertErrorType(CredentialError.Unexpected::class)
+        result.assertErrorType(CredentialError.ValidationError::class)
 
         coVerify(exactly = 0) {
             mockDeferredCredentialRepository.updateStatus(
@@ -184,50 +144,32 @@ class UpdateDeferredCredentialImplTest {
             mockCredentialOfferRepository.updateDeferredCredentialMetaData(
                 any(),
                 any(),
+            )
+        }
+    }
+
+    @Test
+    fun `An issuer credential info missing selected configuration id returns an early error`() = runTest {
+        coEvery { mockIssuerCredentialInfo.credentialConfigurations } returns emptyList()
+
+        val result = useCase(
+            deferredCredentialEntity = deferredCredentialWithBinding01,
+            credentialResponse = deferredCredentialResponse01,
+            rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
+        )
+
+        result.assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
+
+        coVerify(exactly = 0) {
+            mockDeferredCredentialRepository.updateStatus(
+                credentialId = any(),
+                progressionState = any(),
+                polledAt = any(),
+                pollInterval = any(),
+            )
+            mockCredentialOfferRepository.updateDeferredCredentialMetaData(
                 any(),
-                any()
-            )
-        }
-    }
-
-    @Test
-    fun `New metadata containing a different credential configuration id does not update the credential`() = runTest {
-        coEvery { mockAnyCredentialConfiguration.identifier } returns "other id"
-
-        useCase(
-            deferredCredentialEntity = deferredCredentialWithBinding01,
-            credentialResponse = deferredCredentialResponse01,
-            rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
-        )
-
-        coVerify(exactly = 0) {
-            mockCredentialOfferRepository.updateDeferredCredentialMetaData(
-                credentialId = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
-                rawMetadata = any(),
-            )
-        }
-    }
-
-    @Test
-    fun `Error during generating new displays from metadata does not update the credential`() = runTest {
-        coEvery {
-            mockGenerateAnyDisplays(any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(IllegalStateException("display generation error")))
-
-        useCase(
-            deferredCredentialEntity = deferredCredentialWithBinding01,
-            credentialResponse = deferredCredentialResponse01,
-            rawAndParsedIssuerCredentialInfo = mockRawAndParsedIssuerCredentialInfo,
-        )
-
-        coVerify(exactly = 0) {
-            mockCredentialOfferRepository.updateDeferredCredentialMetaData(
-                credentialId = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
-                rawMetadata = any(),
+                any(),
             )
         }
     }

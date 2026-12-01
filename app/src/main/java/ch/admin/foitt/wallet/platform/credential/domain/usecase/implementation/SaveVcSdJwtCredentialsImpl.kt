@@ -26,11 +26,11 @@ import java.net.URL
 import javax.inject.Inject
 
 class SaveVcSdJwtCredentialsImpl @Inject constructor(
+    private val fetchTrustForIssuance: FetchTrustForIssuance,
     private val fetchVcMetadataByFormat: FetchVcMetadataByFormat,
     private val ocaBundler: OcaBundler,
     private val generateAnyDisplays: GenerateAnyDisplays,
     private val credentialOfferRepository: CredentialOfferRepository,
-    private val fetchTrustForIssuance: FetchTrustForIssuance,
 ) : SaveVcSdJwtCredentials {
     override suspend fun invoke(
         credentialId: Long,
@@ -41,11 +41,8 @@ class SaveVcSdJwtCredentialsImpl @Inject constructor(
         credentialConfig: AnyCredentialConfiguration,
     ): Result<Long, FetchCredentialError> = coroutineBinding {
         val vcSdJwtCredential = vcSdJwtCredentials.first()
-        val vcMetadata = fetchVcMetadataByFormat(vcSdJwtCredential)
-            .mapError(FetchVcMetadataByFormatError::toFetchCredentialError)
-            .bind()
 
-        val trustCheckResult = fetchTrustForIssuance(
+        fetchTrustForIssuance(
             identityTrustStatement = identityTrustStatement,
             protectedIssuanceAuthorizationTrustStatement = credentialConfig.protectedIssuanceAuthorizationTrustStatement,
             issuerDid = vcSdJwtCredential.issuer,
@@ -53,15 +50,17 @@ class SaveVcSdJwtCredentialsImpl @Inject constructor(
         ).mapError(FetchTrustForIssuanceError::toFetchCredentialError)
             .bind()
 
+        val vcMetadata = fetchVcMetadataByFormat(vcSdJwtCredential)
+            .mapError(FetchVcMetadataByFormatError::toFetchCredentialError)
+            .bind()
+
         val rawOcaBundle = vcMetadata.rawOcaBundle?.rawOcaBundle
         val ocaBundle = rawOcaBundle?.let {
             ocaBundler(it).get()
         }
 
-        val displays = generateAnyDisplays(
+        val clustersDisplays = generateAnyDisplays(
             anyCredential = vcSdJwtCredential,
-            issuerInfo = rawAndParsedCredentialInfo.issuerCredentialInfo,
-            trustStatement = trustCheckResult?.identityTrustStatement,
             credentialConfiguration = credentialConfig,
             ocaBundle = ocaBundle,
         ).mapError(GenerateCredentialDisplaysError::toFetchCredentialError).bind()
@@ -80,9 +79,7 @@ class SaveVcSdJwtCredentialsImpl @Inject constructor(
             validFrom = vcSdJwtCredential.validFromInstant?.epochSecond,
             validUntil = vcSdJwtCredential.validUntilInstant?.epochSecond,
             issuer = vcSdJwtCredential.issuer,
-            issuerDisplays = displays.issuerDisplays,
-            credentialDisplays = displays.credentialDisplays,
-            clusters = displays.clusters,
+            clusters = clustersDisplays,
             rawCredentialData = rawCredentialData,
             selectedConfigurationId = credentialConfig.identifier,
             issuerUrl = issuerUrl

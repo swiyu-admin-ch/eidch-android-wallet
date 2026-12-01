@@ -2,88 +2,62 @@ package ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.implement
 
 import ch.admin.foitt.didResolver.domain.DidResolverHelper
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
-import ch.admin.foitt.openid4vc.domain.model.jwt.VerifyJwtSignatureFromDidError
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.model.jwt.ValidateJwtError
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialStatusError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.TokenStatusListResponse
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ValidateTokenStatusStatusListError
+import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ValidateTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toValidateTokenStatusListError
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toValidateTokenStatusStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.ValidateTokenStatusList
 import ch.admin.foitt.wallet.platform.utils.JsonParsingError
 import ch.admin.foitt.wallet.platform.utils.SafeJson
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
-import timber.log.Timber
-import java.time.Instant
 import javax.inject.Inject
 
 class ValidateTokenStatusListImpl @Inject constructor(
+    private val validateJwt: ValidateJwt,
     private val didResolverHelper: DidResolverHelper,
     private val getActorEnvironment: GetActorEnvironment,
-    private val verifyJwtSignatureFromDid: VerifyJwtSignatureFromDid,
     private val safeJson: SafeJson,
 ) : ValidateTokenStatusList {
     override suspend fun invoke(
         credentialIssuer: String,
         statusListJwt: String,
         subject: String,
-    ): Result<TokenStatusListResponse, ValidateTokenStatusStatusListError> = coroutineBinding {
+    ): Result<TokenStatusListResponse, ValidateTokenStatusListError> = coroutineBinding {
         val jwt = runSuspendCatching {
-            val jwt = Jwt(statusListJwt)
-
-            check(jwt.type == SUPPORTED_STATUS_TYPE) { "Status list token is not of proper type" }
-            checkNotNull(jwt.issuedAt) { "Status list token iat claim is missing" }
-            check(subject == jwt.subject) { "Subject does not match" }
-            jwt.expInstant?.let { expirationTime ->
-                check(expirationTime.isAfter(Instant.now())) { "Status list token is expired" }
-            }
-
-            jwt
+            Jwt(statusListJwt)
         }.mapError { throwable ->
-            throwable.toValidateTokenStatusStatusListError("ValidateTokenStatusList error")
+            throwable.toValidateTokenStatusListError("ValidateTokenStatusList jwt parsing error")
         }.bind()
 
-        val keyId = runSuspendCatching {
-            checkNotNull(jwt.keyId) { "keyId is missing" }
-        }.mapError { throwable ->
-            throwable.toValidateTokenStatusStatusListError("ValidateTokenStatusList error")
-        }.bind()
+        validateJwt(jwt).mapError(ValidateJwtError::toValidateTokenStatusListError).bind()
 
+        val keyId = jwt.keyId ?: Err(CredentialStatusError.createMissingKeyIdError()).bind()
         val did = didResolverHelper.getDidStringFromAbsoluteKeyId(keyId)
             .mapError { throwable ->
-                throwable.toValidateTokenStatusStatusListError("ValidateTokenStatusList error")
+                throwable.toValidateTokenStatusListError("ValidateTokenStatusList error")
             }.bind()
 
-        val actorEnvironment = getActorEnvironment(did)
-        runSuspendCatching {
-            check(actorEnvironment != ActorEnvironment.EXTERNAL) { "actor is not in registries" }
-        }.mapError { throwable ->
-            Timber.e(t = throwable, message = "status list not in swiyu registry")
-            CredentialStatusError.UnknownRegistry
-        }.bind()
-        runSuspendCatching {
-            check(credentialIssuer == did) { "Issuers do not match" }
-        }.mapError { throwable ->
-            throwable.toValidateTokenStatusStatusListError("ValidateTokenStatusList error")
-        }.bind()
-
-        verifyJwtSignatureFromDid(
-            kid = keyId,
-            jwt = jwt,
-        ).mapError(VerifyJwtSignatureFromDidError::toValidateTokenStatusListError)
-            .bind()
+        when {
+            jwt.type != SUPPORTED_STATUS_TYPE -> Err(CredentialStatusError.createInvalidTypeError()).bind()
+            jwt.issuedAt == null -> Err(CredentialStatusError.createMissingIssuedAtError()).bind()
+            jwt.subject != subject -> Err(CredentialStatusError.createSubjectMismatchError()).bind()
+            getActorEnvironment(did) == ActorEnvironment.EXTERNAL -> Err(CredentialStatusError.createUnknownRegistryError()).bind()
+            credentialIssuer != did -> Err(CredentialStatusError.createIssuerMismatchError()).bind()
+        }
 
         parseResponse(jwt.payloadString).bind()
     }
 
-    private fun parseResponse(payload: String) =
-        safeJson.safeDecodeStringTo<TokenStatusListResponse>(string = payload)
-            .mapError(JsonParsingError::toValidateTokenStatusListError)
+    private fun parseResponse(payload: String) = safeJson.safeDecodeStringTo<TokenStatusListResponse>(string = payload)
+        .mapError(JsonParsingError::toValidateTokenStatusListError)
 
     companion object {
         private const val SUPPORTED_STATUS_TYPE = "statuslist+jwt"

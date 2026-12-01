@@ -29,7 +29,10 @@ class ActivityListSettingsViewModel @Inject constructor(
     private val navManager: NavigationManager,
     setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.tk_settings_activityHistory_title)
+    override val topBarState = TopBarState.Details(
+        navManager::popBackStack,
+        R.string.settings_general_securityPrivacy_dataProtection_activityHistory_screenTitle
+    )
 
     val areActivitiesEnabled = areActivitiesEnabledFlow()
 

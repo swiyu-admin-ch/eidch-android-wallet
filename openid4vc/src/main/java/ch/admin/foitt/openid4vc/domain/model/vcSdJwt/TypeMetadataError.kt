@@ -1,49 +1,69 @@
 package ch.admin.foitt.openid4vc.domain.model.vcSdJwt
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.utils.JsonError
 import ch.admin.foitt.openid4vc.utils.JsonParsingError
-import ch.admin.foitt.openid4vc.utils.SafeGetError
-import ch.admin.foitt.openid4vc.utils.SafeGetUrlError
 import ch.admin.foitt.sriValidator.domain.model.SRIError
-import timber.log.Timber
 import java.io.IOException
 
-interface TypeMetadataError {
-    data object InvalidData : FetchTypeMetadataError
-    data object NetworkError :
+interface TypeMetadataError : AppError {
+    data class InvalidData(override val errorOccurrence: ErrorOccurrence) : FetchTypeMetadataError
+    data class NetworkError(override val errorOccurrence: ErrorOccurrence) :
         TypeMetadataRepositoryError,
         FetchTypeMetadataError
-    data class Unexpected(val cause: Throwable?) :
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         TypeMetadataRepositoryError,
         FetchTypeMetadataError
-}
 
-sealed interface TypeMetadataRepositoryError
-sealed interface FetchTypeMetadataError
+    companion object {
+        fun createInvalidDataError() = InvalidData(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.OIDTypeMetadata.invalidDataError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
 
-internal fun Throwable.toTypeMetadataRepositoryError(message: String): TypeMetadataRepositoryError {
-    Timber.e(t = this, message = message)
-    return when (this) {
-        is IOException -> TypeMetadataError.NetworkError
-        else -> TypeMetadataError.Unexpected(this)
+        fun createNetworkErrorError(throwable: Throwable?) = NetworkError(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.OIDTypeMetadata.networkError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createGeneralError(throwable: Throwable?) = General(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.OIDTypeMetadata.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
     }
 }
 
-internal fun SafeGetUrlError.toFetchTypeMetadataByFormatError(): FetchTypeMetadataError = when (this) {
-    SafeGetError.Unexpected -> TypeMetadataError.Unexpected(null)
+sealed interface TypeMetadataRepositoryError : TypeMetadataError
+sealed interface FetchTypeMetadataError : TypeMetadataError
+
+internal fun Throwable.toTypeMetadataRepositoryError(): TypeMetadataRepositoryError = when (this) {
+    is IOException -> TypeMetadataError.createNetworkErrorError(throwable = this)
+    else -> TypeMetadataError.createGeneralError(throwable = this)
 }
 
 internal fun TypeMetadataRepositoryError.toFetchTypeMetadataByFormatError(): FetchTypeMetadataError = when (this) {
-    is TypeMetadataError.NetworkError -> this
-    is TypeMetadataError.Unexpected -> this
+    is TypeMetadataError.NetworkError -> mapTo(TypeMetadataError::NetworkError)
+    is TypeMetadataError.General -> mapTo(TypeMetadataError::General)
 }
 
 internal fun JsonParsingError.toFetchTypeMetadataByFormatError(): FetchTypeMetadataError = when (this) {
-    is JsonError.Unexpected -> TypeMetadataError.Unexpected(throwable)
+    is JsonError.General -> mapTo(TypeMetadataError::General)
 }
 
 internal fun SRIError.toFetchTypeMetadataByFormatError(): FetchTypeMetadataError = when (this) {
-    is SRIError.ValidationFailed,
+    is SRIError.ValidationError,
     is SRIError.MalformedIntegrity,
-    is SRIError.UnsupportedAlgorithm -> TypeMetadataError.InvalidData
+    is SRIError.UnsupportedAlgorithm -> mapTo(TypeMetadataError::InvalidData)
 }

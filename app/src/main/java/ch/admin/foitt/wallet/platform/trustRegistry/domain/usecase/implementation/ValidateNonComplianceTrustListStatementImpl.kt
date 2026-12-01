@@ -9,18 +9,22 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceTr
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceTrustListStatement.Companion.CLAIM_NAME_NON_COMPLIANT_ACTORS
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceTrustListStatement.Companion.CLAIM_NAME_REASON
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.NonComplianceTrustListStatement.Companion.TYPE
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatementV2.Companion.CLAIM_NAME_JTI
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatementV2.Companion.CLAIM_NAME_PROFILE_VERSION
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateNonComplianceTrustListStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateTrustStatementJwtError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateTrustStatementStatusError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toUnexpected
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toTrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toValidateNonComplianceTrustListStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.IsTrustedDid
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateNonComplianceTrustListStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementJwt
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementStatus
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.util.validateType
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
+import com.github.michaelbull.result.binding
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
@@ -45,48 +49,51 @@ class ValidateNonComplianceTrustListStatementImpl @Inject constructor(
         ).mapError(ValidateTrustStatementJwtError::toValidateNonComplianceTrustListStatementError)
             .bind()
 
+        val typ = trustStatement.validateType(TYPE).bind()
+
+        val trustStatementStatusResult = validateTrustStatementStatus(
+            trustStatement = trustStatement,
+        ).mapError(ValidateTrustStatementStatusError::toValidateNonComplianceTrustListStatementError)
+            .bind()
+
+        isTrustedDid(
+            keyId = trustStatementStatusResult.kid,
+            trustStatementType = TYPE,
+        ).mapError(IsTrustedDidError::toValidateNonComplianceTrustListStatementError)
+            .bind()
+
+        val alg = SignatureAlgorithm.fromStdName(trustStatement.algorithm)
+            ?: Err(TrustRegistryError.createUnsupportedAlgorithmError()).bind()
+        val iat = trustStatement.issuedAt ?: Err(TrustRegistryError.createMissingIssuedAtError()).bind()
+        val exp = trustStatement.expInstant ?: Err(TrustRegistryError.createMissingExpirationError()).bind()
+
         runSuspendCatching {
-            val typ = checkNotNull(trustStatement.type) { "type must not be null" }
-            check(typ == TYPE) { "type is not non-compliance trust list statement" }
-
-            val trustStatementStatusResult = validateTrustStatementStatus(
-                trustStatement = trustStatement,
-            ).mapError(ValidateTrustStatementStatusError::toValidateNonComplianceTrustListStatementError)
-                .bind()
-
-            isTrustedDid(
-                keyId = trustStatementStatusResult.kid,
-                trustStatementType = TYPE,
-            ).mapError(IsTrustedDidError::toValidateNonComplianceTrustListStatementError)
-                .bind()
-
             NonComplianceTrustListStatement(
                 typ = typ,
-                alg = SignatureAlgorithm.fromStdNameOrThrow(trustStatement.algorithm),
+                alg = alg,
                 kid = trustStatementStatusResult.kid,
                 profileVersion = trustStatement.signedJwt.header.getCustomParam(CLAIM_NAME_PROFILE_VERSION).toString(),
-                jti = checkNotNull(trustStatement.signedJwt.jwtClaimsSet.getStringClaim(CLAIM_NAME_JTI)) {
-                    "jti must not be null"
-                },
-                iat = checkNotNull(trustStatement.issuedAt) { "iat must not be null" }.epochSecond,
-                exp = checkNotNull(trustStatement.expInstant) { "exp must not be null" }.epochSecond,
+                jti = trustStatement.signedJwt.jwtClaimsSet.getStringClaim(CLAIM_NAME_JTI),
+                iat = iat.epochSecond,
+                exp = exp.epochSecond,
                 status = trustStatementStatusResult.status,
-                nonCompliantActors = trustStatement.payloadJson.toNonCompliantActors(),
+                nonCompliantActors = trustStatement.payloadJson.toNonCompliantActors().bind(),
             )
-        }.mapError(Throwable::toUnexpected).bind()
+        }.mapError(Throwable::toTrustRegistryError).bind()
     }
 
-    private fun JsonObject.toNonCompliantActors(): List<NonComplianceTrustListStatement.NonCompliantActor> {
-        val actors = checkNotNull(this[CLAIM_NAME_NON_COMPLIANT_ACTORS]) {
-            "non compliant actors must not be null"
-        }.jsonArray
+    private fun JsonObject.toNonCompliantActors():
+        Result<List<NonComplianceTrustListStatement.NonCompliantActor>, ValidateNonComplianceTrustListStatementError> = binding {
+        val actorsJson = this@toNonCompliantActors[CLAIM_NAME_NON_COMPLIANT_ACTORS]
+            ?: Err(TrustRegistryError.createMissingNonCompliantActorsError()).bind()
+        val actors = actorsJson.jsonArray
 
-        return actors.map { actorElement ->
+        actors.map { actorElement ->
             val actorJson = actorElement.jsonObject
             val baseReason = when (val reason = actorJson[CLAIM_NAME_REASON]) {
                 null,
-                JsonNull -> error("reason must not be null")
-                is JsonObject -> error("reason must not be an object")
+                JsonNull -> Err(TrustRegistryError.createMissingNonComplianceReasonError()).bind()
+                is JsonObject -> Err(TrustRegistryError.createInvalidNonComplianceReasonError()).bind()
                 else -> mapOf(DisplayLanguage.FALLBACK to reason.jsonPrimitive.content)
             }
             val localizedReasons = actorJson.mapNotNull { (key, value) ->
@@ -98,9 +105,10 @@ class ValidateNonComplianceTrustListStatementImpl @Inject constructor(
                 }
             }.toMap()
             val reason = (baseReason + localizedReasons).takeIf { it.isNotEmpty() }
+            val actor = actorJson[CLAIM_NAME_ACTOR] ?: Err(TrustRegistryError.createMissingNonCompliantActorError()).bind()
 
             NonComplianceTrustListStatement.NonCompliantActor(
-                actor = checkNotNull(actorJson[CLAIM_NAME_ACTOR]) { "actor must not be null" }.jsonPrimitive.content,
+                actor = actor.jsonPrimitive.content,
                 reason = reason,
             )
         }

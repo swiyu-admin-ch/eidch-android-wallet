@@ -29,9 +29,9 @@ internal class GetHardwareKeyPairImpl @Inject constructor(
                 KeyPair(privateKeyEntry.certificate.publicKey, privateKeyEntry.privateKey)
             }
         }.mapError { throwable ->
-            KeyPairError.Unexpected(throwable)
+            KeyPairError.createGeneralError(throwable = throwable)
         }.toErrorIfNull {
-            KeyPairError.NotFound
+            KeyPairError.createNotFoundError()
         }
     }
 }

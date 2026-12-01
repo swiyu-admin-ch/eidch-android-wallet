@@ -5,6 +5,7 @@ import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityDetailDi
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityWithActorDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetadataDisplayData
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialDisplayData
 import ch.admin.foitt.wallet.platform.database.domain.model.ActivityActorDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.ActivityActorDisplayWithImage
@@ -19,7 +20,6 @@ import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimClusterEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimWithDisplays
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClusterWithDisplays
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.ImageEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.NonComplianceReasonDisplayEntity
@@ -128,7 +128,8 @@ object ActivityListMocks {
         activityId = activity.id,
         activityType = activity.type,
         date = "07.10.2025 13:43",
-        localizedActorName = actorDisplay1.actorDisplay.name
+        localizedActorName = actorDisplay1.actorDisplay.name,
+        actorTrust = TrustStatus.TRUSTED
     )
 
     val activityActorDisplayData = ActorMetadataDisplayData(
@@ -152,7 +153,7 @@ object ActivityListMocks {
     val mockVerifiableCredential = mockk<VerifiableCredentialEntity> {
         every { nextPresentableBundleItemId } returns BUNDLE_ITEM_ID
     }
-    val mockCredentialDisplays = listOf(mockk<CredentialDisplay>())
+    val mockCredentialDisplays = listOf(mockk<AnyCredentialDisplay>())
     val claimWithDisplays1 = CredentialClaimWithDisplays(
         claim = CredentialClaim(
             id = 1,
@@ -211,7 +212,6 @@ object ActivityListMocks {
             format = CredentialFormat.VC_SD_JWT,
             issuerUrl = URL("https://someexample.com")
         ),
-        credentialDisplays = mockCredentialDisplays,
         clusters = clusters,
         bundleItems = listOf(
             BundleItemEntity(

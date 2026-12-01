@@ -4,23 +4,20 @@ import android.content.Context
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointerComponent
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.toPointerString
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.model.toDisplayStatus
+import ch.admin.foitt.wallet.platform.credential.domain.model.getDisplayStatus
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.MapToCredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.ResolveClaimTemplate
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimWithDisplays
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
-import ch.admin.foitt.wallet.platform.database.domain.model.ImageEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedAndThemedDisplay
 import ch.admin.foitt.wallet.platform.theme.domain.model.Theme
+import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import io.mockk.MockKAnnotations
@@ -36,6 +33,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 
 class MapToCredentialDisplayDataImplTest {
     @MockK
@@ -48,7 +48,7 @@ class MapToCredentialDisplayDataImplTest {
     private lateinit var mockResolveClaimTemplate: ResolveClaimTemplate
 
     @MockK
-    private lateinit var mockGetActorEnvironment: GetActorEnvironment
+    private lateinit var mockGetImageDataFromUri: GetImageDataFromUri
 
     @MockK
     private lateinit var mockVerifiableCredential: VerifiableCredentialEntity
@@ -64,9 +64,9 @@ class MapToCredentialDisplayDataImplTest {
 
         useCase = MapToCredentialDisplayDataImpl(
             resolveClaimTemplate = mockResolveClaimTemplate,
-            getActorEnvironment = mockGetActorEnvironment,
             context = mockAppContext,
             getLocalizedAndThemedDisplay = mockGetLocalizedAndThemedDisplay,
+            getImageDataFromUri = mockGetImageDataFromUri,
         )
 
         setupDefaultMocks()
@@ -77,19 +77,30 @@ class MapToCredentialDisplayDataImplTest {
         unmockkAll()
     }
 
-    @Test
-    fun `Valid input returns credential display data`() = runTest {
-        val result =
-            useCase(mockVerifiableCredential, credentialDisplays, claims, CredentialFormat.VC_SD_JWT, CredentialStatus.VALID)
+    @ParameterizedTest
+    @MethodSource("validInputTestCases")
+    fun `Valid input returns credential display data`(
+        status: CredentialStatus,
+        format: CredentialFormat,
+        progressionState: VerifiableProgressionState,
+    ) = runTest {
+        every { mockVerifiableCredential.progressionState } returns progressionState
+
+        val result = useCase(
+            verifiableCredential = mockVerifiableCredential,
+            credentialDisplays = credentialDisplays,
+            claims = claims,
+            credentialFormat = format,
+            status = status,
+        )
 
         val displayData = result.assertOk()
         assertEquals(CREDENTIAL_ID, displayData.credentialId)
-        assertEquals(CredentialStatus.VALID.toDisplayStatus(), displayData.status)
+        assertEquals(mockVerifiableCredential.getDisplayStatus(status, null), displayData.status)
         assertEquals(NAME, displayData.title)
         assertEquals(RESOLVED_DESCRIPTION, displayData.subtitle)
         assertEquals(LOGO_BYTEARRAY, displayData.logo)
         assertEquals(BACKGROUND_COLOR, displayData.backgroundColor)
-        assertEquals(ActorEnvironment.PRODUCTION, displayData.actorEnvironment)
         assertEquals(progressionState, displayData.progressionState)
     }
 
@@ -110,28 +121,6 @@ class MapToCredentialDisplayDataImplTest {
         coVerify(exactly = 0) { mockResolveClaimTemplate(any(), any()) }
     }
 
-    @TestFactory
-    fun `Credential issuer environment check is indicated in the result`(): List<DynamicTest> {
-        val input = listOf(
-            ActorEnvironment.PRODUCTION,
-            ActorEnvironment.BETA,
-            ActorEnvironment.EXTERNAL
-        )
-        return input.map { actorEnvironment ->
-            DynamicTest.dynamicTest("Environment: ${actorEnvironment.name} should be correctly displayed") {
-                runTest {
-                    coEvery { mockGetActorEnvironment(ISSUER) } returns actorEnvironment
-
-                    val result =
-                        useCase(mockVerifiableCredential, credentialDisplays, claims, CredentialFormat.VC_SD_JWT, CredentialStatus.VALID)
-
-                    val displayData = result.assertOk()
-                    assertEquals(actorEnvironment, displayData.actorEnvironment)
-                }
-            }
-        }
-    }
-
     @Test
     fun `Mapping the credential display data maps errors from the GetLocalizedDisplay use case`() = runTest {
         coEvery {
@@ -140,7 +129,7 @@ class MapToCredentialDisplayDataImplTest {
 
         val result =
             useCase(mockVerifiableCredential, credentialDisplays, claims, CredentialFormat.VC_SD_JWT, CredentialStatus.VALID)
-        result.assertErrorType(CredentialError.Unexpected::class)
+        result.assertErrorType(CredentialError.General::class)
     }
 
     @Test
@@ -298,9 +287,9 @@ class MapToCredentialDisplayDataImplTest {
         every { mockVerifiableCredential.credentialId } returns CREDENTIAL_ID
         every { mockVerifiableCredential.validFrom } returns 0
         every { mockVerifiableCredential.validUntil } returns 17768026519L
-        every { mockVerifiableCredential.issuer } returns ISSUER
         every { mockVerifiableCredential.progressionState } returns progressionState
         every { mockVerifiableCredential.createdAt } returns CREATED_AT
+        coEvery { mockGetImageDataFromUri(any()) } returns LOGO_BYTEARRAY
 
         claims = listOf(
             CredentialClaimWithDisplays(
@@ -345,12 +334,10 @@ class MapToCredentialDisplayDataImplTest {
                 preferredTheme = Theme.LIGHT
             )
         } returns credentialDisplay
-        coEvery { mockGetActorEnvironment(ISSUER) } returns ActorEnvironment.PRODUCTION
     }
 
     private companion object {
         const val CREDENTIAL_ID = 1L
-        const val ISSUER = "issuer"
         const val NAME = "name"
         const val DESCRIPTION = "description"
         const val RESOLVED_DESCRIPTION = "resolved description"
@@ -361,8 +348,10 @@ class MapToCredentialDisplayDataImplTest {
         val progressionState = VerifiableProgressionState.ACCEPTED
         val claim1Path = listOf(ClaimsPathPointerComponent.String("claim1Key"))
         val claim1PathString = claim1Path.toPointerString()
-        val claim2Path = listOf(ClaimsPathPointerComponent.String("claim2Key"))
+        val claim2Path = listOf(ClaimsPathPointerComponent.String(KEY_2_NAME))
         val claim2PathString = claim2Path.toPointerString()
+
+        const val KEY_2_NAME = "claim2Key"
 
         val credentialDisplay = createCredentialDisplay(DESCRIPTION)
 
@@ -403,21 +392,22 @@ class MapToCredentialDisplayDataImplTest {
             value = null,
         )
 
-        fun createCredentialDisplay(template: String? = null) = CredentialDisplay(
-            CredentialDisplayEntity(
-                id = 1,
-                credentialId = 1,
-                locale = "locale",
-                name = NAME,
-                description = template,
-                logoHash = LOGO_HASH,
-                backgroundColor = BACKGROUND_COLOR,
-            ),
-            logo = ImageEntity(
-                id = 1,
-                hash = LOGO_HASH,
-                image = LOGO_BYTEARRAY,
-            ),
+        fun createCredentialDisplay(template: String? = null) = AnyCredentialDisplay(
+            locale = "locale",
+            name = NAME,
+            description = template,
+            logo = LOGO_HASH,
+            backgroundColor = BACKGROUND_COLOR,
+        )
+
+        @JvmStatic
+        fun validInputTestCases() = listOf(
+            Arguments.of(CredentialStatus.VALID, CredentialFormat.VC_SD_JWT, VerifiableProgressionState.ACCEPTED),
+            Arguments.of(CredentialStatus.VALID, CredentialFormat.DC_SD_JWT, VerifiableProgressionState.UNACCEPTED),
+            Arguments.of(CredentialStatus.SUSPENDED, CredentialFormat.VC_SD_JWT, VerifiableProgressionState.ACCEPTED),
+            Arguments.of(CredentialStatus.REVOKED, CredentialFormat.DC_SD_JWT, VerifiableProgressionState.UNACCEPTED),
+            Arguments.of(CredentialStatus.UNSUPPORTED, CredentialFormat.VC_SD_JWT, VerifiableProgressionState.ACCEPTED),
+            Arguments.of(CredentialStatus.UNKNOWN, CredentialFormat.UNKNOWN, VerifiableProgressionState.UNACCEPTED),
         )
     }
 }

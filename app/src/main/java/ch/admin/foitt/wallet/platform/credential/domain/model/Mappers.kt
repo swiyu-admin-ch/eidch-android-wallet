@@ -61,16 +61,12 @@ private fun BindingScope<AnyCredentialError>.bundleItemWithKeyBindingToAnyCreden
 
         CredentialFormat.UNKNOWN -> error("Unsupported credential format")
     }
-}.mapError { throwable ->
-    throwable.toAnyCredentialError("Credential.toAnyCredential() error")
-}.bind()
+}.mapError { throwable -> throwable.toAnyCredentialError("Credential.toAnyCredential() error") }.bind()
 
 fun CredentialKeyBindingEntity.toKeyBinding(): Result<KeyBinding, KeyBindingError> = binding {
     val signingAlgorithm = runSuspendCatching {
         SigningAlgorithm.valueOf(algorithm)
-    }.mapError { throwable ->
-        throwable.toKeyBindingError("SigningAlgorithm.valueOf($algorithm) error")
-    }.bind()
+    }.mapError { throwable -> throwable.toKeyBindingError("SigningAlgorithm.valueOf($algorithm) error") }.bind()
 
     KeyBinding(
         identifier = id,

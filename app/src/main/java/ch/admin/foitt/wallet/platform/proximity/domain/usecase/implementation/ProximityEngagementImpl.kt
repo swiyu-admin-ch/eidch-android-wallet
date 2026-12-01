@@ -52,7 +52,7 @@ class ProximityEngagementImpl @Inject constructor(
             is ProximityEngagementUpdate.Request -> {
                 val requestObject = validatePresentationRequest(
                     verificationProcessType = VerificationProcessType.PROXIMITY,
-                    requestObject = RequestObject(Jwt(update.request), null, null)
+                    requestObject = RequestObject(jwt = Jwt(update.request), clientId = null, origin = update.origin)
                 ).mapError(ValidatePresentationRequestError::toProximityEngagementError)
                     .bind()
                 val withFlowContext = update.origin

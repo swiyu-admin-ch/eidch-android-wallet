@@ -10,14 +10,15 @@ import ch.admin.foitt.openid4vc.domain.model.presentationRequest.ClientMetaData
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.ClientName
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.LogoUri
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.VerifierInfo
-import uniffi.heidi_dcql_rust.CredentialQuery
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.CredentialQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 
 object MockPresentationRequest {
 
     const val VERIFIER_ATTESTATION_CLIENT_ID = "test app"
     const val CLIENT_ID = "did:example:12345"
     const val CLIENT_ID_WITH_PREFIX = "decentralized_identifier:$CLIENT_ID"
+    const val ORIGIN = "iso-18013-5://some-session-transcript-hash"
     const val VALID_JWT =
         "eyJraWQiOiJkaWQ6ZXhhbXBsZToxMjM0NSNrZXktMDEiLCJhbGciOiJFUzI1NiIsInR5cCI6Im9hdXRoLWF1dGh6LXJlcStqd3QifQ.eyJyZXNwb25zZV91cmkiOiJodHRwczovL2V4YW1wbGUuY29tIiwiYXVkIjoiZGlkOmV4YW1wbGU6MTIzNDUiLCJpc3MiOiJkaWQ6ZXhhbXBsZToxMjM0NSIsInJlc3BvbnNlX3R5cGUiOiJ2cF90b2tlbiIsInByZXNlbnRhdGlvbl9kZWZpbml0aW9uIjp7ImlkIjoiM2ZhODVmNjQtMDAwMC0wMDAwLWIzZmMtMmM5NjNmNjZhZmE2IiwibmFtZSI6InN0cmluZyIsInB1cnBvc2UiOiJzdHJpbmciLCJpbnB1dF9kZXNjcmlwdG9ycyI6W3siaWQiOiIzZmE4NWY2NC01NzE3LTQ1NjItYjNmYy0yYzk2M2Y2NmFmYTYiLCJuYW1lIjoiQSBuYW1lIiwiZm9ybWF0Ijp7InZjK3NkLWp3dCI6eyJzZC1qd3RfYWxnX3ZhbHVlcyI6WyJFUzI1NiJdLCJrYi1qd3RfYWxnX3ZhbHVlcyI6WyJFUzI1NiJdfX0sImNvbnN0cmFpbnRzIjp7ImZpZWxkcyI6W3sicGF0aCI6WyIkLmxhc3ROYW1lIl19XX19XX0sIm5vbmNlIjoiSTAyRmliTEY0azVFc2ZETzJqZ2pEb29QNEEvWnVrUTMiLCJjbGllbnRfaWQiOiJkZWNlbnRyYWxpemVkX2lkZW50aWZpZXI6ZGlkOmV4YW1wbGU6MTIzNDUiLCJjbGllbnRfbWV0YWRhdGEiOnsiY2xpZW50X25hbWUiOiJSZWYgVGVzdCIsImxvZ29fdXJpIjoid3d3LmV4YW1wbGUuaWNvIn0sInJlc3BvbnNlX21vZGUiOiJkaXJlY3RfcG9zdCIsInN0YXRlIjoic3RhdGUifQ.5-3bMiZSxToZHrP8rsQPmSQPsJ5j4aOLrl6WdvBHan5I2JimhoIoU-kHTg0zDMXATosDSOdTYUTY0xlxv1RGNA"
 
@@ -50,7 +51,7 @@ object MockPresentationRequest {
         ),
         dcqlQuery = null,
         state = null,
-        expectedOrigins = emptyList(),
+        expectedOrigins = listOf(ORIGIN),
         verifierInfo = listOf(
             VerifierInfo("jwt", Jwt(VALID_IDTS)),
             VerifierInfo("jwt", Jwt(VALID_VQPS))
@@ -74,6 +75,13 @@ object MockPresentationRequest {
             )
         ),
         scope = null,
+    )
+
+    val authorizationRequestWithVqPSAndDCQLQueryWithoutScope = authorizationRequestWithoutVqPS.copy(
+        verifierInfo = listOf(
+            VerifierInfo("jwt", Jwt(VALID_IDTS)),
+            VerifierInfo("jwt", Jwt(VALID_VQPS))
+        ),
     )
     val authorizationRequestDcApi = authorizationRequestWithoutVqPS.copy(
         verifierInfo = listOf(),

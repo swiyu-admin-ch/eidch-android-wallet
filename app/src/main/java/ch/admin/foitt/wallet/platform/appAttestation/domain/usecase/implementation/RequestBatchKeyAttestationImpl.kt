@@ -1,9 +1,9 @@
 package ch.admin.foitt.wallet.platform.appAttestation.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.KeyStorageSecurityLevel
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
+import ch.admin.foitt.openid4vc.domain.model.jwk.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
 import ch.admin.foitt.openid4vc.utils.Constants

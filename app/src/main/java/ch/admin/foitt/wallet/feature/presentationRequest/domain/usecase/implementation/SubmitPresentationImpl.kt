@@ -13,6 +13,7 @@ import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toNextAnyCredentialToPresent
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.CompatibleCredential
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.PresentationRequestWithRaw
+import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.ProximitySubmissionError
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.VerificationProcessType
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithBundleItemsWithKeyBinding
 import ch.admin.foitt.wallet.platform.proximity.domain.usecase.GetProximityRepositoryForScope
@@ -64,19 +65,19 @@ class SubmitPresentationImpl @Inject constructor(
         val authorizationResponseResponse = when (presentationRequestWithRaw.verificationProcessType) {
             VerificationProcessType.NETWORK -> {
                 submitNetwork(
-                    presentationRequestWithRaw,
-                    authorizationResponseConfig
+                    presentationRequestWithRaw = presentationRequestWithRaw,
+                    authorizationResponseConfig = authorizationResponseConfig,
                 ).onErr {
                     updateBundleIdToPresent(verifiableCredentialWithBundleItemsWithKeyBinding)
                 }.bind()
             }
 
             VerificationProcessType.PROXIMITY -> {
-                submitProximity(
-                    authorizationResponseConfig
-                ).onErr {
-                    updateBundleIdToPresent(verifiableCredentialWithBundleItemsWithKeyBinding)
-                }.bind()
+                submitProximity(authorizationResponseConfig)
+                    .onErr {
+                        updateBundleIdToPresent(verifiableCredentialWithBundleItemsWithKeyBinding)
+                    }.bind()
+
                 null
             }
         }
@@ -90,8 +91,8 @@ class SubmitPresentationImpl @Inject constructor(
         verifiableCredentialWithBundleItemsWithKeyBinding: VerifiableCredentialWithBundleItemsWithKeyBinding
     ): Result<Unit, SubmitPresentationError> = coroutineBinding {
         val nextPresentableBundleItemId = bundleItemRepository.onPresented(
-            verifiableCredentialWithBundleItemsWithKeyBinding.credential.id,
-            verifiableCredentialWithBundleItemsWithKeyBinding.nextBundleItemToPresent.id
+            credentialId = verifiableCredentialWithBundleItemsWithKeyBinding.credential.id,
+            bundleItemId = verifiableCredentialWithBundleItemsWithKeyBinding.nextBundleItemToPresent.id
         ).mapError(BundleItemRepositoryError::toSubmitPresentationError)
             .bind()
 
@@ -104,18 +105,14 @@ class SubmitPresentationImpl @Inject constructor(
 
     private suspend fun submitProximity(
         authorizationResponseConfig: AuthorizationResponseConfig,
-    ): Result<Unit, SubmitPresentationError> {
-        return getProximityRepositoryForScope().submit(authorizationResponseConfig)
-            .mapError { error ->
-                error.toSubmitPresentationError()
-            }
-    }
+    ): Result<Unit, SubmitPresentationError> = getProximityRepositoryForScope().submit(authorizationResponseConfig)
+        .mapError(ProximitySubmissionError::toSubmitPresentationError)
 
     private suspend fun submitNetwork(
         presentationRequestWithRaw: PresentationRequestWithRaw,
         authorizationResponseConfig: AuthorizationResponseConfig,
     ): Result<AuthorizationResponseResponse, SubmitPresentationError> = submitAnyCredentialNetworkPresentation(
-        presentationRequestWithRaw.authorizationRequest,
-        authorizationResponseConfig
+        authorizationRequest = presentationRequestWithRaw.authorizationRequest,
+        authorizationResponseConfig = authorizationResponseConfig
     ).mapError(SubmitAnyCredentialPresentationError::toSubmitPresentationError)
 }

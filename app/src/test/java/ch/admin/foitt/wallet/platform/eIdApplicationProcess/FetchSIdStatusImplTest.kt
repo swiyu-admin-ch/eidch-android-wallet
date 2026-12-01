@@ -87,7 +87,7 @@ class FetchSIdStatusImplTest {
     @Test
     fun `A client attestation error is propagated`() = runTest {
         val exception = Exception("testException")
-        coEvery { mockRequestClientAttestation(any(), any()) } returns Err(AttestationError.Unexpected(exception))
+        coEvery { mockRequestClientAttestation(any(), any()) } returns Err(AttestationError.createGeneralError(exception))
 
         val result = fetchSIdStatus("caseId")
         val error = result.assertErrorType(EIdRequestError.Unexpected::class)

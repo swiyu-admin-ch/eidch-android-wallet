@@ -66,12 +66,6 @@ private fun CredentialCardWithIcon(
     color = credentialState.backgroundColor,
     contentColor = Color.Unspecified,
 ) {
-    if (credentialState.isCredentialFromBetaIssuer) {
-        DemoWatermark(
-            color = credentialState.contentColor,
-            large = false,
-        )
-    }
     if (credentialState.useDefaultBackground) {
         CredentialBackgroundFallbackPattern(
             useSmall = true

@@ -10,6 +10,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":errorhandling"))
+
     implementation(libs.androidx.core.ktx)
 
     // Dagger/Hilt

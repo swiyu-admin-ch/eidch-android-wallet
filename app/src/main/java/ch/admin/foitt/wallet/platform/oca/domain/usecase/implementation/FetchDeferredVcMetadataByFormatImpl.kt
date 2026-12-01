@@ -41,7 +41,7 @@ internal class FetchDeferredVcMetadataByFormatImpl @Inject constructor(
             CredentialFormat.DC_SD_JWT, CredentialFormat.VC_SD_JWT -> fetchVcMetadataForVcSdJwt(
                 credentialConfig as VcSdJwtCredentialConfiguration
             ).bind()
-            else -> Err(OcaError.UnsupportedCredentialFormat).bind()
+            else -> Err(OcaError.createUnsupportedCredentialFormatError()).bind()
         }
     }
 

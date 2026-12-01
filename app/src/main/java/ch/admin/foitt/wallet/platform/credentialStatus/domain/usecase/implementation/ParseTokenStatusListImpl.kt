@@ -2,7 +2,7 @@ package ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.implement
 
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.ParseTokenStatusStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.TokenStatusList
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toParseTokenStatusStatusListError
+import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.toParseTokenStatusListError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.ParseTokenStatusList
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.runSuspendCatching
@@ -22,7 +22,7 @@ class ParseTokenStatusListImpl @Inject constructor() : ParseTokenStatusList {
             index = index
         )
     }.mapError { throwable ->
-        throwable.toParseTokenStatusStatusListError("ParseTokenStatusList error")
+        throwable.toParseTokenStatusListError("ParseTokenStatusList error")
     }
 
     /**

@@ -11,6 +11,8 @@ data class SwissProfile(
     val status: Status,
     @SerialName("version")
     val version: String,
+    @SerialName("renewal_attempt_interval")
+    val renewalAttemptInterval: Long? = null,
 ) {
     enum class ProfileType {
         @SerialName("swiss-profile-anchor")

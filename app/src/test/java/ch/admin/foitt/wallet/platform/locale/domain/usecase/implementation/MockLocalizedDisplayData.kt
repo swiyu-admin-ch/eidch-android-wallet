@@ -1,7 +1,6 @@
 package ch.admin.foitt.wallet.platform.locale.domain.usecase.implementation
 
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.LocalizedDisplay
 
 // Test data
@@ -44,11 +43,7 @@ internal object LocalizedAndThemedDisplayTestData {
     }
 }
 
-private fun createCredentialDisplay(locale: String) = CredentialDisplay(
-    CredentialDisplayEntity(
-        credentialId = 1,
-        locale = locale,
-        theme = "dark"
-    ),
-    logo = null
+private fun createCredentialDisplay(locale: String) = AnyCredentialDisplay(
+    locale = locale,
+    theme = "dark"
 )

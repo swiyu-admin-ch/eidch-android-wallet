@@ -136,7 +136,7 @@ fun Toast(
                 .then(if (useContentMaxWidth) Modifier.fillMaxWidth() else Modifier)
                 .then(
                     if (isSnackBarDesign) {
-                        Modifier.padding(start = Sizes.s04, top = Sizes.s01, bottom = Sizes.s01, end = Sizes.s01)
+                        Modifier.padding(start = Sizes.s04, top = Sizes.s03, bottom = Sizes.s03, end = Sizes.s01)
                     } else {
                         Modifier.padding(start = Sizes.s04, top = Sizes.s03, bottom = Sizes.s03, end = Sizes.s01)
                     }

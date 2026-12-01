@@ -5,7 +5,7 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.BatchCrede
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerCredentialInfo
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.EvaluateBatchSize
-import ch.admin.foitt.wallet.util.assertErr
+import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import io.mockk.every
 import io.mockk.mockk
@@ -24,9 +24,7 @@ class EvaluateBatchSizeImplTest {
             every { batchCredentialIssuance } returns null
         }
 
-        val error = useCase(issuerCredentialInfo).assertErr()
-
-        assertEquals(CredentialError.InvalidIssuerCredentialInfo, error)
+        useCase(issuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @ParameterizedTest
@@ -34,9 +32,7 @@ class EvaluateBatchSizeImplTest {
     fun `Returns an error when batch size is below the minimum`(batchSize: Int) {
         val issuerCredentialInfo = createIssuerCredentialInfo(batchSize = batchSize)
 
-        val error = useCase(issuerCredentialInfo).assertErr()
-
-        assertEquals(CredentialError.InvalidIssuerCredentialInfo, error)
+        useCase(issuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @ParameterizedTest

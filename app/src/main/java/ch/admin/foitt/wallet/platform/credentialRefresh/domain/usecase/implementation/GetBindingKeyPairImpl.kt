@@ -1,9 +1,9 @@
 package ch.admin.foitt.wallet.platform.credentialRefresh.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.BindingKeyPair
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
 import ch.admin.foitt.openid4vc.domain.usecase.GetKeyPairForKeyBinding
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.GetBindingKeyPairError

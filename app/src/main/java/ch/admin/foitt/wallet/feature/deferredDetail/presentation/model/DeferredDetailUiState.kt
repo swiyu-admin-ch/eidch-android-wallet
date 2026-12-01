@@ -6,7 +6,6 @@ import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiSt
 import ch.admin.foitt.wallet.platform.credential.presentation.model.CredentialCardState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 
 data class DeferredDetailUiState(
     val credential: CredentialCardState,
@@ -23,16 +22,14 @@ data class DeferredDetailUiState(
                 backgroundColor = Color.Transparent,
                 contentColor = Color.Transparent,
                 borderColor = Color.Transparent,
-                isCredentialFromBetaIssuer = false,
                 deferredStatus = null
             ),
             issuer = ActorUiState(
                 name = null,
                 painter = null,
                 trustStatus = TrustStatus.UNKNOWN,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.UNKNOWN,
-                actorComplianceState = ActorComplianceState.UNKNOWN,
+                actorComplianceState = ActorComplianceState.NOT_REPORTED,
                 nonComplianceReason = null,
             )
         )

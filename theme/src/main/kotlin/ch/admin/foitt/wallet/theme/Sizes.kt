@@ -39,7 +39,7 @@ object Sizes {
     val credentialCardSmallHeight = s20
     val credentialCardCorner = s05
     val claimImageMaxHeight = 160.dp
-
+    val scanSummaryImageMaxHeight = 250.dp
     val loginMethodHeaderMaxHeight = 200.dp
     val loginMethodHeaderMinHeight = 75.dp
 

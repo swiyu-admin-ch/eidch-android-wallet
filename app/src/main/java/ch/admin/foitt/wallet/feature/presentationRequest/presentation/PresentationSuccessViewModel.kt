@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.feature.presentationRequest.presentation
 
 import android.content.Context
 import androidx.annotation.StringRes
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.GetActorForScope
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.adapter.GetActorUiState
@@ -58,7 +60,8 @@ class PresentationSuccessViewModel @AssistedInject constructor(
             .onOk {
                 appContext.openLink(redirectUri)
                 navManager.popBackStackOrToRoot()
-            }.onErr {
+            }.onErr { error ->
+                error.log(ViewmodelPrefixes.PRESENTATION_SUCCESS)
                 navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.General.invalidRedirectUri()))
             }
     } else {

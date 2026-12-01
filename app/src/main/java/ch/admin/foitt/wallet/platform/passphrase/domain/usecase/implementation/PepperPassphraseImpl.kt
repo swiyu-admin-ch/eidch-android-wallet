@@ -23,26 +23,24 @@ internal class PepperPassphraseImpl @Inject constructor(
     override suspend fun invoke(
         passphrase: ByteArray,
         initializePepper: Boolean,
-    ): Result<PepperedData, PepperPassphraseError> {
-        return coroutineBinding {
-            val pepperInitializationVector: ByteArray? = if (!initializePepper) {
-                pepperIvRepository.get()
-            } else {
-                null
-            }
-
-            val pepperCipher = getCipherForEncryption(
-                keystoreKeyConfig = passphrasePepperKeyConfig,
-                initializationVector = pepperInitializationVector,
-            ).mapError(GetCipherForEncryptionError::toPepperPassphraseError).bind()
-
-            val passphraseBytes: ByteArray = runSuspendCatching {
-                pepperCipher.doFinal(passphrase)
-            }.mapError { throwable ->
-                PassphraseError.createGeneralError(throwable)
-            }.bind()
-
-            PepperedData(passphraseBytes, pepperCipher.iv)
+    ): Result<PepperedData, PepperPassphraseError> = coroutineBinding {
+        val pepperInitializationVector: ByteArray? = if (!initializePepper) {
+            pepperIvRepository.get()
+        } else {
+            null
         }
+
+        val pepperCipher = getCipherForEncryption(
+            keystoreKeyConfig = passphrasePepperKeyConfig,
+            initializationVector = pepperInitializationVector,
+        ).mapError(GetCipherForEncryptionError::toPepperPassphraseError).bind()
+
+        val passphraseBytes: ByteArray = runSuspendCatching {
+            pepperCipher.doFinal(passphrase)
+        }.mapError { throwable ->
+            PassphraseError.createGeneralError(throwable)
+        }.bind()
+
+        PepperedData(passphraseBytes, pepperCipher.iv)
     }
 }

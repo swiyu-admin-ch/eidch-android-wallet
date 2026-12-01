@@ -14,7 +14,6 @@ import ch.admin.foitt.wallet.platform.userInteraction.domain.usecase.UserInterac
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
-import com.github.michaelbull.result.onErr
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -43,9 +42,7 @@ class LoginWithPassphraseImpl @Inject constructor(
 
         openAppDatabase(
             passphrase = pepperedPassphraseHash.hash
-        ).onErr {
-            Timber.d("AppDatabase login failed")
-        }.mapError(OpenDatabaseError::toLoginWithPassphraseError).bind()
+        ).mapError(OpenDatabaseError::toLoginWithPassphraseError).bind()
 
         Timber.d("Pin Authentication succeeded")
     }

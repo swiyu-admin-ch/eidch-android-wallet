@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.platform.invitation.presentation
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.usecase.DeclinePresentation
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ValidateRedirectUri
@@ -34,6 +36,7 @@ class InvitationFailureViewModel @AssistedInject constructor(
     @Assisted val invitationErrorScreenState: InvitationErrorScreenState,
     @Assisted("responseUri") private val responseUri: String?,
     @Assisted("state") private val state: String?,
+    @Assisted("errorCode") val errorCode: String,
 ) : ScreenViewModel(setTopBarState) {
 
     @AssistedFactory
@@ -41,7 +44,8 @@ class InvitationFailureViewModel @AssistedInject constructor(
         fun create(
             invitationErrorScreenState: InvitationErrorScreenState,
             @Assisted("responseUri") responseUri: String?,
-            @Assisted("state") state: String?
+            @Assisted("state") state: String?,
+            @Assisted("errorCode") errorCode: String,
         ): InvitationFailureViewModel
     }
 
@@ -76,7 +80,8 @@ class InvitationFailureViewModel @AssistedInject constructor(
             authorizationResponseResponse.redirectUri?.let {
                 handleRedirectUri(it)
             } ?: backToHome()
-        }.onErr {
+        }.onErr { error ->
+            error.log(ViewmodelPrefixes.INVITATION_FAILURE)
             backToHome()
         }
     }
@@ -85,7 +90,8 @@ class InvitationFailureViewModel @AssistedInject constructor(
         .onOk {
             appContext.openLink(redirectUri)
             backToHome()
-        }.onErr {
+        }.onErr { error ->
+            error.log(ViewmodelPrefixes.INVITATION_FAILURE)
             navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.General.invalidRedirectUri()))
         }
 

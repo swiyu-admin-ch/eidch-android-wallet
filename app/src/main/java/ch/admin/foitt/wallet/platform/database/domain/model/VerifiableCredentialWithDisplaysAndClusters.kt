@@ -12,12 +12,7 @@ data class VerifiableCredentialWithDisplaysAndClusters(
         entityColumn = "id",
     )
     val credential: Credential,
-    @Relation(
-        entity = CredentialDisplayEntity::class,
-        parentColumn = "credentialId",
-        entityColumn = "credentialId",
-    )
-    val credentialDisplays: List<CredentialDisplay>,
+
     @Relation(
         entity = CredentialClaimClusterEntity::class,
         parentColumn = "credentialId",

@@ -7,8 +7,6 @@ import ch.admin.foitt.wallet.feature.presentationRequest.presentation.Presentati
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationDeclinedViewModel
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationFailureScreen
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationFailureViewModel
-import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationRequestBlockedScreen
-import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationRequestBlockedViewModel
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationRequestReviewScreen
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationRequestReviewViewModel
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.PresentationRequestScreen
@@ -70,6 +68,7 @@ object EntryProviderInstallerModule {
                         factory.create(
                             compatibleCredential = navKey.compatibleCredential,
                             presentationRequestWithRaw = navKey.presentationRequestWithRaw,
+                            errorCode = navKey.errorCode
                         )
                     }
                 )
@@ -108,13 +107,6 @@ object EntryProviderInstallerModule {
             }
         }
 
-        entry<Destination.PresentationRequestBlockedScreen> {
-            val viewModel = hiltViewModel<PresentationRequestBlockedViewModel>()
-            SyncedScaffoldScreen(viewModel = viewModel) {
-                PresentationRequestBlockedScreen(viewModel = viewModel)
-            }
-        }
-
         entry<Destination.PresentationSuccessScreen> { navKey ->
             val viewModel =
                 hiltViewModel<PresentationSuccessViewModel, PresentationSuccessViewModel.Factory>(
@@ -129,8 +121,13 @@ object EntryProviderInstallerModule {
             }
         }
 
-        entry<Destination.PresentationVerificationErrorScreen> {
-            val viewModel = hiltViewModel<PresentationVerificationErrorViewModel>()
+        entry<Destination.PresentationVerificationErrorScreen> { navKey ->
+            val viewModel =
+                hiltViewModel<PresentationVerificationErrorViewModel, PresentationVerificationErrorViewModel.Factory>(
+                    creationCallback = { factory ->
+                        factory.create(navKey.errorCode)
+                    }
+                )
             SyncedScaffoldScreen(viewModel = viewModel) {
                 PresentationVerificationErrorScreen(viewModel = viewModel)
             }

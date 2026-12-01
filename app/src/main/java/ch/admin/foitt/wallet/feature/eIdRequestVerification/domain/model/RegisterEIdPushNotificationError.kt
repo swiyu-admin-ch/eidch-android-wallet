@@ -34,22 +34,22 @@ internal fun SetEIdPeerPushIdError.toRegisterEIdPushNotificationError(): Registe
 }
 
 internal fun FetchPushDeviceTokenError.toRegisterEIdPushNotificationError(): RegisterEIdPushNotificationError = when (this) {
-    is PushNotificationError.Unexpected -> Unexpected(cause)
+    is PushNotificationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun GeneratePushClientAttestationError.toRegisterEIdPushNotificationError(): RegisterEIdPushNotificationError = when (this) {
-    PushNotificationError.InvalidClientAttestation -> InvalidClientAttestation
-    PushNotificationError.NetworkError -> NetworkError
-    is PushNotificationError.Unexpected -> Unexpected(cause)
+    is PushNotificationError.InvalidClientAttestation -> InvalidClientAttestation
+    is PushNotificationError.NetworkError -> NetworkError
+    is PushNotificationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun RegisterPushDeviceTokenError.toRegisterEIdPushNotificationError(): RegisterEIdPushNotificationError = when (this) {
-    PushNotificationError.InvalidClientAttestation -> InvalidClientAttestation
-    PushNotificationError.InvalidFormat -> InvalidFormat
-    PushNotificationError.NetworkError -> NetworkError
-    is PushNotificationError.Unexpected -> Unexpected(cause)
+    is PushNotificationError.InvalidClientAttestation -> InvalidClientAttestation
+    is PushNotificationError.InvalidFormat -> InvalidFormat
+    is PushNotificationError.NetworkError -> NetworkError
+    is PushNotificationError.General -> Unexpected(errorOccurrence.throwable)
 }
 
 internal fun JsonParsingError.toRegisterEIdPushNotificationError(): RegisterEIdPushNotificationError = when (this) {
-    is JsonError.Unexpected -> Unexpected(throwable)
+    is JsonError.General -> Unexpected(errorOccurrence.throwable)
 }

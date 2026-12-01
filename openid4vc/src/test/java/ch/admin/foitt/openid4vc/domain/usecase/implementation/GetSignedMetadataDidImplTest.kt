@@ -56,9 +56,9 @@ class GetSignedMetadataDidImplTest {
     }
 
     @Test
-    fun `Getting the signed metadata did where the did is missing the keyId header returns an error`() = runTest {
+    fun `Getting the signed metadata did where the did is missing the keyId header returns a validation error`() = runTest {
         every { mockJwt.keyId } returns null
-        useCase(mockJwt).assertErrorType(CredentialOfferError.Unexpected::class)
+        useCase(mockJwt).assertErrorType(CredentialOfferError.ValidationError::class)
     }
 
     @Test
@@ -66,7 +66,7 @@ class GetSignedMetadataDidImplTest {
         val exception = IllegalStateException("did error")
         coEvery { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KEY_ID) } returns Err(exception)
 
-        useCase(mockJwt).assertErrorType(CredentialOfferError.Unexpected::class)
+        useCase(mockJwt).assertErrorType(CredentialOfferError.General::class)
     }
 
     private companion object {

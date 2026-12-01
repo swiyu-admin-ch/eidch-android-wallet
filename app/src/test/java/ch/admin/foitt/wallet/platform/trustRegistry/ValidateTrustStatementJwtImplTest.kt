@@ -1,9 +1,8 @@
 package ch.admin.foitt.wallet.platform.trustRegistry
 
-import ch.admin.foitt.openid4vc.domain.model.anycredential.Validity
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatementV2.Companion.CLAIM_NAME_JTI
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatementV2.Companion.CLAIM_NAME_PROFILE_VERSION
@@ -29,7 +28,7 @@ import org.junit.jupiter.api.Test
 
 class ValidateTrustStatementJwtImplTest {
     @MockK
-    private lateinit var mockVerifyJwtSignatureFromDid: VerifyJwtSignatureFromDid
+    private lateinit var mockValidateJwt: ValidateJwt
 
     @MockK
     private lateinit var mockTrustStatement: Jwt
@@ -50,26 +49,19 @@ class ValidateTrustStatementJwtImplTest {
         MockKAnnotations.init(this)
 
         useCase = ValidateTrustStatementJwtImpl(
-            verifyJwtSignatureFromDid = mockVerifyJwtSignatureFromDid,
+            validateJwt = mockValidateJwt,
         )
 
         every { mockTrustStatement.algorithm } returns "ES256"
-        every { mockTrustStatement.keyId } returns KEY_ID
         every { mockTrustStatement.issuedAt } returns Instant.now()
         every { mockTrustStatement.expInstant } returns Instant.now()
-        every { mockTrustStatement.jwtValidity } returns Validity.Valid
         every { mockTrustStatement.signedJwt } returns mockSignedJWT
         every { mockSignedJWT.header } returns mockJWSHeader
         every { mockJWSHeader.getCustomParam(CLAIM_NAME_PROFILE_VERSION) } returns PROFILE_VERSION
         every { mockSignedJWT.jwtClaimsSet } returns mockJWTClaimsSet
         every { mockJWTClaimsSet.getStringClaim(CLAIM_NAME_JTI) } returns JTI
 
-        coEvery {
-            mockVerifyJwtSignatureFromDid(
-                kid = KEY_ID,
-                jwt = mockTrustStatement,
-            )
-        } returns Ok(Unit)
+        coEvery { mockValidateJwt(jwt = mockTrustStatement) } returns Ok(Unit)
     }
 
     @AfterEach
@@ -83,80 +75,62 @@ class ValidateTrustStatementJwtImplTest {
     }
 
     @Test
-    fun `A trust statement with invalid algorithm returns an error`() = runTest {
-        every { mockTrustStatement.algorithm } returns "invalid alg"
+    fun `A trust statement jwt validation error is mapped`() = runTest {
+        coEvery { mockValidateJwt(any()) } returns Err(JwtError.createExpiredError())
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
-    }
-
-    @Test
-    fun `A trust statement with missing kid returns an error`() = runTest {
-        every { mockTrustStatement.keyId } returns "missing kid"
-
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
-    }
-
-    @Test
-    fun `A trust statement where jwt signature validation fails returns an error`() = runTest {
-        val exception = IllegalStateException("jwt error")
-        coEvery {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        } returns Err(JwtError.Unexpected(exception))
-
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
     fun `A trust statement missing the profile version returns an error`() = runTest {
         every { mockJWSHeader.getCustomParam(CLAIM_NAME_PROFILE_VERSION) } returns null
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
     fun `A trust statement with invalid profile version returns an error`() = runTest {
         every { mockJWSHeader.getCustomParam(CLAIM_NAME_PROFILE_VERSION) } returns "invalid profile version"
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
     fun `A trust statement missing jti returns an error`() = runTest {
         every { mockJWTClaimsSet.getStringClaim(CLAIM_NAME_JTI) } returns null
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
     fun `A trust statement with invalid jti returns an error`() = runTest {
         every { mockJWTClaimsSet.getStringClaim(CLAIM_NAME_JTI) } returns "invalid jti"
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
     fun `A trust statement missing iat returns an error`() = runTest {
         every { mockTrustStatement.issuedAt } returns null
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
     fun `A trust statement missing exp returns an error`() = runTest {
         every { mockTrustStatement.expInstant } returns null
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A trust statement with invalid validity returns an error`() = runTest {
-        every { mockTrustStatement.jwtValidity } returns Validity.Expired(Instant.now())
+    fun `A trust statement with invalid algorithm returns an error`() = runTest {
+        every { mockTrustStatement.algorithm } returns "invalid alg"
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     private companion object {
-        const val KEY_ID = "key id"
         const val PROFILE_VERSION = "swiss-profile-trust:versionNumber"
         const val JTI = "12345678-1234-4123-a123-123456789012"
     }

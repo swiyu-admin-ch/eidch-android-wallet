@@ -75,7 +75,7 @@ class CreateAnyVerifiablePresentationImplTest {
             presentationContext = presentationContext,
         )
 
-        result.assertErrorType(PresentationRequestError.Unexpected::class)
+        result.assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     private fun setupDefaultMocks() {

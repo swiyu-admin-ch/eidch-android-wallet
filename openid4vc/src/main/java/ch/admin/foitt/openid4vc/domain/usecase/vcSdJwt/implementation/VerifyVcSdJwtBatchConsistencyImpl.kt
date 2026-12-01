@@ -30,7 +30,7 @@ internal class VerifyVcSdJwtBatchConsistencyImpl @Inject constructor(
         return if (isConsistent) {
             Ok(Unit)
         } else {
-            Err(VcSdJwtError.BatchConsistencyValidationFailed)
+            Err(VcSdJwtError.createBatchConsistencyValidationFailedError())
         }
     }
 }

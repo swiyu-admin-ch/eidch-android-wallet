@@ -46,7 +46,7 @@ internal class FetchTypeMetadataImpl @Inject constructor(
         }
 
         if (typeMetadata.vct != credentialVct) {
-            Err(TypeMetadataError.InvalidData).bind<FetchTypeMetadataError>()
+            Err(TypeMetadataError.createInvalidDataError()).bind()
         }
 
         typeMetadata

@@ -29,7 +29,6 @@ sealed interface PassphraseError : AppError {
                 errorCode = ErrorCodes.Passphrase.generalPassphraseError(),
                 logLevel = LogLevel.DYNATRACE,
                 throwable = throwable,
-                details = throwable.message,
             )
         )
     }
@@ -65,8 +64,9 @@ fun EncryptAndSavePassphraseError.toInitializePassphraseError(): InitializePassp
 }
 
 fun GetCipherForEncryptionError.toPepperPassphraseError(): PepperPassphraseError = when (this) {
-    is KeystoreError.General -> this.mapTo(PassphraseError::General)
-    is KeystoreError.InvalidKey -> this.mapTo(PassphraseError::General)
+    is KeystoreError.IvNotAllowed,
+    is KeystoreError.InvalidKey,
+    is KeystoreError.General -> mapTo(PassphraseError::General)
 }
 
 fun HashPassphraseError.toStorePassphraseError(): StorePassphraseError = when (this) {

@@ -10,12 +10,10 @@ import ch.admin.foitt.wallet.platform.actorMetadata.mock.ActorMetadataMocks.acto
 import ch.admin.foitt.wallet.platform.actorMetadata.mock.ActorMetadataMocks.nonComplianceData
 import ch.admin.foitt.wallet.platform.actorMetadata.mock.ActorMetadataMocks.nonComplianceReasons
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.navigation.domain.model.ComponentScope
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -60,10 +58,9 @@ class CacheIssuerDisplayDataImplTest {
     }
 
     @Test
-    fun `Caching the issuer display data for existing trust statement and vcSchema trust status creates the correct data`(): Unit = runTest {
+    fun `Caching the issuer display data for existing trust statement creates the correct data`(): Unit = runTest {
         val trustCheckResult = TrustCheckResult(
             identityTrustStatement = mockIdentityTrustStatement,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             nonComplianceData = nonComplianceData,
         )
 
@@ -71,10 +68,8 @@ class CacheIssuerDisplayDataImplTest {
 
         val expectedActorDisplayData = ActorDisplayData(
             name = mockMetadataNameDisplays,
-            image = mockMetadataLogoDisplays,
             imageData = mockMetadataLogoImageData,
             trustStatus = TrustStatus.TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             preferredLanguage = null,
             actorType = ActorType.ISSUER,
             actorComplianceState = actorComplianceState,
@@ -90,7 +85,6 @@ class CacheIssuerDisplayDataImplTest {
     fun `A valid trust statement will display as trusted`(): Unit = runTest {
         val trustCheckResult = TrustCheckResult(
             identityTrustStatement = mockIdentityTrustStatement,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             nonComplianceData = nonComplianceData,
         )
 
@@ -120,7 +114,6 @@ class CacheIssuerDisplayDataImplTest {
     fun `An invalid trust statement will display as not trusted`(): Unit = runTest {
         val trustCheckResult = TrustCheckResult(
             identityTrustStatement = null,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             nonComplianceData = nonComplianceData,
         )
 
@@ -134,42 +127,6 @@ class CacheIssuerDisplayDataImplTest {
         assertEquals(TrustStatus.NOT_TRUSTED, capturedDisplayData.captured.trustStatus)
     }
 
-    @Test
-    fun `A non-trusted vcSchema will display as not trusted`(): Unit = runTest {
-        val trustCheckResult = TrustCheckResult(
-            identityTrustStatement = mockIdentityTrustStatement,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
-            nonComplianceData = nonComplianceData,
-        )
-
-        useCase(trustCheckResult, credentialIssuerDisplays, nonComplianceData)
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerify {
-            mockInitializeActorForScope.invoke(actorDisplayData = capture(capturedDisplayData), any())
-        }
-
-        assertEquals(VcSchemaTrustStatus.NOT_TRUSTED, capturedDisplayData.captured.vcSchemaTrustStatus)
-    }
-
-    @Test
-    fun `A unprotected vcSchema will display as unprotected`(): Unit = runTest {
-        val trustCheckResult = TrustCheckResult(
-            identityTrustStatement = mockIdentityTrustStatement,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
-            nonComplianceData = nonComplianceData,
-        )
-
-        useCase(trustCheckResult, credentialIssuerDisplays, nonComplianceData)
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerify {
-            mockInitializeActorForScope.invoke(actorDisplayData = capture(capturedDisplayData), any())
-        }
-
-        assertEquals(VcSchemaTrustStatus.UNPROTECTED, capturedDisplayData.captured.vcSchemaTrustStatus)
-    }
-
     //region mock data
     private val mockTrustedNames = mapOf(
         "de-de" to "name DeDe",
@@ -179,17 +136,15 @@ class CacheIssuerDisplayDataImplTest {
     private val credentialIssuerDisplay01 = AnyIssuerDisplay(
         locale = "en-us",
         name = "credentialIssuer01",
-        logo = "credentialImage01",
-        logoImageData = "imageData01".toByteArray(),
-        logoAltText = null,
+        image = "imageData01".toByteArray(),
+        imageAltText = null,
     )
 
     private val credentialIssuerDisplay02 = credentialIssuerDisplay01.copy(
         locale = "de-de",
         name = "credentialIssuer02",
-        logo = "credentialImage02",
-        logoImageData = "imageData02".toByteArray(),
-        logoAltText = null,
+        image = "imageData02".toByteArray(),
+        imageAltText = null,
     )
 
     private val credentialIssuerDisplays = listOf(
@@ -200,24 +155,15 @@ class CacheIssuerDisplayDataImplTest {
     private val mockMetadataNameDisplays = credentialIssuerDisplays.map { entry ->
         ActorField(
             value = entry.name,
-            locale = entry.locale ?: DisplayLanguage.UNKNOWN,
+            locale = entry.locale,
         )
     }
 
-    private val mockMetadataLogoDisplays = credentialIssuerDisplays.mapNotNull { entry ->
-        entry.logo?.let {
-            ActorField(
-                value = entry.logo,
-                locale = entry.locale ?: DisplayLanguage.UNKNOWN,
-            )
-        }
-    }
-
     private val mockMetadataLogoImageData = credentialIssuerDisplays.mapNotNull { entry ->
-        entry.logoImageData?.let {
+        entry.image?.let {
             ActorField(
                 value = it,
-                locale = entry.locale ?: DisplayLanguage.UNKNOWN,
+                locale = entry.locale,
             )
         }
     }

@@ -178,6 +178,7 @@ dependencies {
     // AvWrapper
     implementation(libs.av.wrapper)
     implementation(libs.java.websocket)
+    implementation(libs.kinegram.emrtd)
 
     // Dcql
     implementation(libs.dcql)
@@ -264,6 +265,13 @@ dependencies {
 
     // Proximity
     implementation(libs.proximity)
+
+    // Credential manager
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services.auth) // for android 13 and below
+
+    // Password Meter
+    implementation(libs.password.meter)
 
     // Debug tooling
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -18,6 +18,7 @@ import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 class DeleteEIdRequestCaseImplTest {
 
@@ -69,7 +70,7 @@ class DeleteEIdRequestCaseImplTest {
     fun `Failed delete push id returns error`() = runTest {
         coEvery { mockEIdRequestCaseRepository.getEIdRequestCase("caseId") } returns Ok(caseWithPushId)
         coEvery { mockEIdRequestCaseRepository.deleteEIdRequestCase("caseId") } returns Ok(Unit)
-        coEvery { mockDeletePushId("pushId") } returns Err(PushNotificationError.NetworkError)
+        coEvery { mockDeletePushId("pushId") } returns Err(PushNotificationError.createNetworkErrorError(IOException()))
 
         deleteEIdRequestCase("caseId").assertErrorType(HomeError.Unexpected::class)
     }

@@ -110,7 +110,7 @@ class FetchVerifiableCredentialImplTest {
 
     @Test
     fun `when credential has software key binding it returns a VerifiableCredential with a software key binding`() = runTest {
-        val result = fetchCredentialUseCase.invoke(
+        val result = fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -131,7 +131,7 @@ class FetchVerifiableCredentialImplTest {
 
     @Test
     fun `when credential has hardware key binding it returns a VerifiableCredential with a hardware key binding`() = runTest {
-        val result = fetchCredentialUseCase.invoke(
+        val result = fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -152,7 +152,7 @@ class FetchVerifiableCredentialImplTest {
 
     @Test
     fun `when credential has no key binding (empty proof type) it returns a VerifiableCredential without key binding`() = runTest {
-        val result = fetchCredentialUseCase.invoke(
+        val result = fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsWithoutBinding,
             credentialBindingKeyPairs = null,
             payloadEncryption = payloadEncryption,
@@ -171,9 +171,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the token fails return an invalid credential offer error`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchAccessToken(any(), any(), any())
-        } returns Err(CredentialOfferError.InvalidCredentialOffer)
+        } returns Err(CredentialOfferError.createInvalidCredentialOfferError(null))
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -188,9 +188,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the token fails return an invalid credential offer error and delete the key pair for a hardware bound credential`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchAccessToken(any(), any(), any())
-        } returns Err(CredentialOfferError.InvalidCredentialOffer)
+        } returns Err(CredentialOfferError.createInvalidCredentialOfferError(null))
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -203,7 +203,7 @@ class FetchVerifiableCredentialImplTest {
 
     @Test
     fun `credential offer without pre-authorized code should return an unsupported grant type error, token not fetched`() = runTest {
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding.copy(grants = offerWithoutPreAuthorizedCode.grants),
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -218,9 +218,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the nonce fails return an invalid credential offer error`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchNonce(any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -235,9 +235,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the nonce fails return an invalid credential offer error and delete the key pair for a hardware bound credential`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchNonce(any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -252,9 +252,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when creating the CredentialRequestProof fails return an error`() = runTest {
         coEvery {
             mockCreateCredentialRequestProofsJwt(any(), any(), any())
-        } returns Err(CredentialOfferError.UnsupportedCryptographicSuite)
+        } returns Err(CredentialOfferError.createUnsupportedCryptographicSuiteError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -269,9 +269,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when creating the CredentialRequestProof fails return error and delete the key pair for a hardware bound credential`() = runTest {
         coEvery {
             mockCreateCredentialRequestProofsJwt(any(), any(), any())
-        } returns Err(CredentialOfferError.UnsupportedCryptographicSuite)
+        } returns Err(CredentialOfferError.createUnsupportedCryptographicSuiteError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -294,7 +294,7 @@ class FetchVerifiableCredentialImplTest {
             )
         } returns Ok(validDeferredCredentialResponse)
 
-        val result = fetchCredentialUseCase.invoke(
+        val result = fetchCredentialUseCase(
             verifiableCredentialParams = verifiableDeferredCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -313,9 +313,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the credential fails return error`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchCredential(any(), any(), any(), any(), any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsSoftwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_SOFTWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -330,9 +330,9 @@ class FetchVerifiableCredentialImplTest {
     fun `when fetching the credential fails return error and delete the key pair for a hardware bound credential`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchCredential(any(), any(), any(), any(), any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsHardwareBinding,
             credentialBindingKeyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
             payloadEncryption = payloadEncryption,
@@ -373,7 +373,7 @@ class FetchVerifiableCredentialImplTest {
                 preAuthorizedCode = offerWithPreAuthorizedCode.grants.preAuthorizedCode!!.preAuthorizedCode,
                 dpopProof = DPOP_TOKEN_PROOF,
             )
-        } returns Err(CredentialOfferError.UseDPoPNonce(RETRY_DPOP_NONCE))
+        } returns Err(CredentialOfferError.createUseDPoPNonceError(RETRY_DPOP_NONCE))
         coEvery {
             mockCredentialOfferRepository.fetchAccessToken(
                 tokenEndpoint = validIssuerConfig.tokenEndpoint,
@@ -393,7 +393,7 @@ class FetchVerifiableCredentialImplTest {
             )
         } returns Ok(DPOP_CREDENTIAL_PROOF)
 
-        fetchCredentialUseCase.invoke(
+        fetchCredentialUseCase(
             verifiableCredentialParams = verifiableCredentialParamsWithoutBindingWithDpop,
             credentialBindingKeyPairs = null,
             payloadEncryption = payloadEncryption,
@@ -413,9 +413,35 @@ class FetchVerifiableCredentialImplTest {
         }
     }
 
+    @Test
+    fun `when params contain a tx code it is sent with the token request and its dpop nonce retry`() = runTest {
+        coEvery {
+            mockCredentialOfferRepository.fetchAccessToken(any(), any(), any(), any())
+        } returnsMany listOf(
+            Err(CredentialOfferError.createUseDPoPNonceError(RETRY_DPOP_NONCE)),
+            Ok(validTokenResponse),
+        )
+
+        fetchCredentialUseCase(
+            verifiableCredentialParams = verifiableCredentialParamsWithoutBindingWithDpop.copy(txCode = TX_CODE),
+            credentialBindingKeyPairs = null,
+            payloadEncryption = payloadEncryption,
+            dpopKeyPair = mockBindingKeyPair,
+        ).assertOk()
+
+        coVerify(exactly = 2) {
+            mockCredentialOfferRepository.fetchAccessToken(
+                tokenEndpoint = validIssuerConfig.tokenEndpoint,
+                preAuthorizedCode = offerWithPreAuthorizedCode.grants.preAuthorizedCode!!.preAuthorizedCode,
+                dpopProof = any(),
+                txCode = TX_CODE,
+            )
+        }
+    }
+
     private fun initDefaultMocks() {
         coEvery {
-            mockCredentialOfferRepository.fetchAccessToken(validIssuerConfig.tokenEndpoint, any(), any())
+            mockCredentialOfferRepository.fetchAccessToken(validIssuerConfig.tokenEndpoint, any(), any(), any())
         } returns Ok(validTokenResponse)
         coEvery {
             mockCredentialOfferRepository.fetchNonce(validIssuerCredentialInfo.nonceEndpoint)
@@ -499,6 +525,7 @@ class FetchVerifiableCredentialImplTest {
         const val DPOP_CREDENTIAL_PROOF = "dpop-credential-proof"
         const val RETRY_DPOP_NONCE = "retry-dpop-nonce"
         const val REQUEST_PAYLOAD = "requestPayload"
+        const val TX_CODE = "123456"
 
         val issuerKeyPair = createKeyPair()
         val issuerPublicKey: ECKey = ECKey.Builder(P_256, issuerKeyPair.public as ECPublicKey).build()

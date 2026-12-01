@@ -4,7 +4,7 @@ import ch.admin.foitt.openid4vc.domain.model.Invitation
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationRequest
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationFlowContext
 import kotlinx.serialization.Serializable
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 
 @Serializable
 data class PresentationRequestWithRaw(
@@ -12,7 +12,6 @@ data class PresentationRequestWithRaw(
     val rawPresentationRequest: String,
     val verificationProcessType: VerificationProcessType,
     val presentationContext: PresentationFlowContext = PresentationFlowContext(),
-    val verifierAttestationTrusted: Boolean? = null,
     val hasVerifiedQuery: Boolean = false,
     val dcqlQuery: DcqlQuery,
 ) : Invitation

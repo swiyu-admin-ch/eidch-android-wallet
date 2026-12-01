@@ -217,7 +217,7 @@ class GetVerifiableCredentialParamsImplTest {
     fun `when fetching issuer configuration fails return error`() = runTest {
         coEvery {
             mockFetchIssuerConfiguration(CREDENTIAL_ISSUER)
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
         useCase(
             credentialConfiguration = vcSdJwtCredentialConfiguration.copy(cryptographicBindingMethodsSupported = null),
@@ -230,7 +230,7 @@ class GetVerifiableCredentialParamsImplTest {
     fun `when fetching issuer info fails return error`() = runTest {
         coEvery {
             mockFetchRawAndParsedIssuerCredentialInfo(CREDENTIAL_ISSUER)
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
         useCase(
             credentialConfiguration = vcSdJwtCredentialConfiguration.copy(cryptographicBindingMethodsSupported = null),

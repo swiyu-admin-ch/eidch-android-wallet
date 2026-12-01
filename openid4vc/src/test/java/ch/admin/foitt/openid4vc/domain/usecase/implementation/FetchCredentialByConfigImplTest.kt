@@ -83,11 +83,11 @@ class FetchCredentialByConfigImplTest {
         val exception = IllegalStateException()
         coEvery {
             mockFetchVcSdJwtCredential(any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
         val result = useCase(mockVerifiableCredentialParams, null, mockPayloadEncryptionType)
 
-        val error = result.assertErrorType(CredentialOfferError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialOfferError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 }

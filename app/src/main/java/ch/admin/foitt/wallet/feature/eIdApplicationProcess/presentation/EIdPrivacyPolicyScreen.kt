@@ -69,7 +69,7 @@ private fun EIdPrivacyPolicyScreenContent(
         Buttons.TextLink(
             text = stringResource(id = R.string.tk_getEid_dataPrivacy_link_text),
             onClick = onEIdPrivacyPolicy,
-            endIcon = painterResource(id = R.drawable.wallet_ic_chevron),
+            endIcon = painterResource(id = R.drawable.wallet_ic_external_link),
         )
     }
 }

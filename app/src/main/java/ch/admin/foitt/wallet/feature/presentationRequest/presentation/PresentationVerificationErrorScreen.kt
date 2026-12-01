@@ -14,7 +14,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.CredentialActionFe
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.theme.WalletTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,6 +30,7 @@ fun PresentationVerificationErrorScreen(viewModel: PresentationVerificationError
     }
     PresentationVerificationErrorContent(
         verifierUiState = viewModel.verifierUiState.collectAsStateWithLifecycle().value,
+        errorCode = viewModel.errorCode,
         onClose = viewModel::onClose,
         onActorNameTap = viewModel::onActorNameTap,
         onReportedActorInfo = viewModel::onReportedActorInfo
@@ -40,6 +40,7 @@ fun PresentationVerificationErrorScreen(viewModel: PresentationVerificationError
 @Composable
 private fun PresentationVerificationErrorContent(
     verifierUiState: ActorUiState,
+    errorCode: String,
     onClose: () -> Unit,
     onActorNameTap: () -> Unit,
     onReportedActorInfo: () -> Unit,
@@ -48,6 +49,7 @@ private fun PresentationVerificationErrorContent(
         issuer = verifierUiState,
         contentTextFirstParagraphText = stringResource(R.string.tk_present_result_canceledVerification_primary),
         contentTextSecondParagraphText = stringResource(R.string.tk_present_result_canceledVerification_secondary),
+        contentTextThirdParagraphText = errorCode,
         contentIcon = R.drawable.wallet_ic_error_general,
         iconAlwaysVisible = true,
         primaryButtonText = stringResource(R.string.tk_global_close),
@@ -66,11 +68,11 @@ private fun PresentationVerificationErrorPreview() {
                 name = "My Verifier Name",
                 painter = painterResource(R.drawable.wallet_ic_error_general),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.VERIFIER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",
             ),
+            errorCode = "XY123-1234",
             onClose = {},
             onActorNameTap = {},
             onReportedActorInfo = {}

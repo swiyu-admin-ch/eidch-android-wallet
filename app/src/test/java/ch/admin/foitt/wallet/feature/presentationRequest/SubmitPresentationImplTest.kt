@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import java.net.URL
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationRequestError as OpenIdPresentationRequestError
 
@@ -201,12 +201,12 @@ class SubmitPresentationImplTest {
     fun `Submitting presentation maps credential with key binding repository errors`() = runTest {
         val exception = IllegalStateException("repository failure")
         coEvery { mockVerifiableCredentialWithBundleItemsWithKeyBindingRepository.getByCredentialId(any()) } returns
-            Err(SsiError.Unexpected(exception))
+            Err(SsiError.createGeneralError(exception))
 
         val result = submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
 
-        val error = result.assertErrorType(PresentationRequestError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = result.assertErrorType(PresentationRequestError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
         coVerify(exactly = 0) { mockSubmitAnyCredentialNetworkPresentation(any(), any()) }
         coVerify(exactly = 0) { mockBundleItemRepository.onPresented(any(), any()) }
     }
@@ -217,7 +217,7 @@ class SubmitPresentationImplTest {
             Ok(createCredentialWithBundleItems(format = CredentialFormat.UNKNOWN))
 
         submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.Unexpected::class)
+            .assertErrorType(PresentationRequestError.General::class)
 
         coVerify(exactly = 0) { mockSubmitAnyCredentialNetworkPresentation(any(), any()) }
         coVerify(exactly = 0) { mockBundleItemRepository.onPresented(any(), any()) }
@@ -232,12 +232,12 @@ class SubmitPresentationImplTest {
                 authorizationRequest = any(),
                 presentationContext = any(),
             )
-        } returns Err(OpenIdPresentationRequestError.Unexpected(exception))
+        } returns Err(OpenIdPresentationRequestError.createGeneralError(exception))
 
         val error = submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.Unexpected::class)
+            .assertErrorType(PresentationRequestError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
         coVerify(exactly = 0) { mockSubmitAnyCredentialNetworkPresentation(any(), any()) }
     }
 
@@ -245,7 +245,7 @@ class SubmitPresentationImplTest {
     fun `Submitting network presentation maps submit errors and still updates bundle id`() = runTest {
         coEvery {
             mockSubmitAnyCredentialNetworkPresentation(any(), any())
-        } returns Err(OpenIdPresentationRequestError.NetworkError)
+        } returns Err(OpenIdPresentationRequestError.createNetworkError(Exception()))
 
         submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
             .assertErrorType(PresentationRequestError.NetworkError::class)
@@ -258,10 +258,12 @@ class SubmitPresentationImplTest {
 
     @Test
     fun `Submitting proximity presentation maps submit errors and still updates bundle id`() = runTest {
-        coEvery { mockProximityRepository.submit(any()) } returns Err(ProximitySubmissionError.Failed())
+        coEvery {
+            mockProximityRepository.submit(any())
+        } returns Err(ProximitySubmissionError.createUnexpectedStateError(null))
 
         submitPresentationUseCase(presentationRequestWithRawProximity, compatibleCredential)
-            .assertErrorType(PresentationRequestError.Unexpected::class)
+            .assertErrorType(PresentationRequestError.General::class)
 
         coVerify(exactly = 1) { mockBundleItemRepository.onPresented(CREDENTIAL_ID, BUNDLE_ITEM_ID) }
         coVerify(exactly = 1) {
@@ -273,35 +275,35 @@ class SubmitPresentationImplTest {
     fun `Submitting presentation returns presentation request error when submit fails even if bundle update fails`() = runTest {
         val exception = IllegalStateException("bundle update failure")
         coEvery { mockSubmitAnyCredentialNetworkPresentation(any(), any()) } returns
-            Err(OpenIdPresentationRequestError.VerificationError)
-        coEvery { mockBundleItemRepository.onPresented(any(), any()) } returns Err(SsiError.Unexpected(exception))
+            Err(OpenIdPresentationRequestError.createNetworkError(exception))
+        coEvery { mockBundleItemRepository.onPresented(any(), any()) } returns Err(SsiError.createGeneralError(exception))
 
         submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.VerificationError::class)
+            .assertErrorType(PresentationRequestError.NetworkError::class)
     }
 
     @Test
     fun `Submitting presentation returns presentation request error when submit fails even if credential update fails`() = runTest {
         val exception = IllegalStateException("credential update failure")
         coEvery { mockSubmitAnyCredentialNetworkPresentation(any(), any()) } returns
-            Err(OpenIdPresentationRequestError.VerificationError)
+            Err(OpenIdPresentationRequestError.createNetworkError(exception))
         coEvery {
             mockVerifiableCredentialRepository.updateNextBundleIdByCredentialId(any(), any())
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
         submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.VerificationError::class)
+            .assertErrorType(PresentationRequestError.NetworkError::class)
     }
 
     @Test
     fun `Submitting presentation returns bundle update error after successful submit`() = runTest {
         val exception = IllegalStateException("bundle update failure")
-        coEvery { mockBundleItemRepository.onPresented(any(), any()) } returns Err(SsiError.Unexpected(exception))
+        coEvery { mockBundleItemRepository.onPresented(any(), any()) } returns Err(SsiError.createGeneralError(exception))
 
         val error = submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.Unexpected::class)
+            .assertErrorType(PresentationRequestError.General::class)
 
-        assertEquals(exception, error.throwable)
+        assertEquals(exception, error.errorOccurrence.throwable)
         coVerify(exactly = 0) { mockVerifiableCredentialRepository.updateNextBundleIdByCredentialId(any(), any()) }
     }
 
@@ -310,11 +312,11 @@ class SubmitPresentationImplTest {
         val exception = IllegalStateException("credential update failure")
         coEvery {
             mockVerifiableCredentialRepository.updateNextBundleIdByCredentialId(any(), any())
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
         val error = submitPresentationUseCase(presentationRequestWithRawNetwork, compatibleCredential)
-            .assertErrorType(PresentationRequestError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+            .assertErrorType(PresentationRequestError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun createCredentialWithBundleItems(

@@ -25,7 +25,5 @@ class OcaRepositoryImpl @Inject constructor(
             accept(ContentType.Application.Json)
             acceptLanguageHeader()
         }.body()
-    }.mapError { throwable ->
-        throwable.toOcaRepositoryError("fetchOcaBundle error")
-    }
+    }.mapError { throwable -> throwable.toOcaRepositoryError("fetchOcaBundle error") }
 }

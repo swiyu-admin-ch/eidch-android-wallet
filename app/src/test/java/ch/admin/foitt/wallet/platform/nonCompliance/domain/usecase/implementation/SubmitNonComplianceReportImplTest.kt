@@ -77,7 +77,7 @@ class SubmitNonComplianceReportImplTest {
 
     @Test
     fun `Submitting report where client attestation fails returns error`() = runTest {
-        coEvery { mockRequestClientAttestation() } returns Err(AttestationError.ValidationError("message"))
+        coEvery { mockRequestClientAttestation() } returns Err(AttestationError.createUntrustedDidError())
 
         useCase(request).assertErrorType(NonComplianceError.InvalidClientAttestation::class)
     }
@@ -86,27 +86,27 @@ class SubmitNonComplianceReportImplTest {
     fun `Submitting report where fetching challenge fails returns error`() = runTest {
         coEvery {
             mockNonComplianceRepository.fetchChallenge()
-        } returns Err(NonComplianceError.Unexpected(IllegalStateException()))
+        } returns Err(NonComplianceError.createGeneralError(IllegalStateException()))
 
-        useCase(request).assertErrorType(NonComplianceError.Unexpected::class)
+        useCase(request).assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Submitting report where generating PoP fails returns error`() = runTest {
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(IllegalStateException()))
+        } returns Err(AttestationError.createGeneralError(IllegalStateException()))
 
-        useCase(request).assertErrorType(NonComplianceError.Unexpected::class)
+        useCase(request).assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
     fun `Submitting report where sending report fails returns error`() = runTest {
         coEvery {
             mockNonComplianceRepository.sendReport(any(), any(), any())
-        } returns Err(NonComplianceError.Unexpected(IllegalStateException()))
+        } returns Err(NonComplianceError.createGeneralError(IllegalStateException()))
 
-        useCase(request).assertErrorType(NonComplianceError.Unexpected::class)
+        useCase(request).assertErrorType(NonComplianceError.General::class)
     }
 
     private fun setupDefaultMocks() {

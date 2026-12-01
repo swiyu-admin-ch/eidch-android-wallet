@@ -5,6 +5,8 @@ import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdAttes
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdAttestationViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdDocumentSelectionScreen
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdDocumentSelectionViewModel
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdDocumentTypeSelectionScreen
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdDocumentTypeSelectionViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdExternalDeviceDetectedScreen
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdExternalDeviceDetectedViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdGuardianConsentResultScreen
@@ -19,8 +21,16 @@ import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdGuard
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdGuardianshipViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdIntroScreen
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdIntroViewModel
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNfcLogoInfoScreen
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNfcLogoInfoViewModel
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNoChipDocumentScreen
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNoChipDocumentViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNotSupportedDeviceScreen
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdNotSupportedDeviceViewModel
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdOnSiteIntroScreen
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdOnSiteIntroViewModel
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdOnSiteProcessScreen
+import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdOnSiteProcessViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdPrivacyPolicyScreen
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdPrivacyPolicyViewModel
 import ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation.EIdProcessDataConfirmationScreen
@@ -65,10 +75,48 @@ object EntryProviderInstallerModule {
             }
         }
 
-        entry<Destination.EIdDocumentSelectionScreen> {
+        entry<Destination.EIdDocumentTypeSelectionScreen> {
+            val viewModel = hiltViewModel<EIdDocumentTypeSelectionViewModel>()
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                EIdDocumentTypeSelectionScreen(viewModel = viewModel)
+            }
+        }
+
+        entry<Destination.EIdDocumentSelectionScreen> { navKey ->
             val viewModel = hiltViewModel<EIdDocumentSelectionViewModel>()
             SyncedScaffoldScreen(viewModel = viewModel) {
-                EIdDocumentSelectionScreen(viewModel = viewModel)
+                EIdDocumentSelectionScreen(
+                    viewModel = viewModel,
+                    useSwissDocuments = navKey.useSwissDocuments
+                )
+            }
+        }
+
+        entry<Destination.EIdOnSiteIntroScreen> {
+            val viewModel = hiltViewModel<EIdOnSiteIntroViewModel>()
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                EIdOnSiteIntroScreen(viewModel = viewModel)
+            }
+        }
+
+        entry<Destination.EIdOnSiteProcessScreen> {
+            val viewModel = hiltViewModel<EIdOnSiteProcessViewModel>()
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                EIdOnSiteProcessScreen(viewModel = viewModel)
+            }
+        }
+
+        entry<Destination.EIdNoChipDocumentScreen> {
+            val viewModel = hiltViewModel<EIdNoChipDocumentViewModel>()
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                EIdNoChipDocumentScreen(viewModel = viewModel)
+            }
+        }
+
+        entry<Destination.EIdNfcLogoInfoScreen> {
+            val viewModel = hiltViewModel<EIdNfcLogoInfoViewModel>()
+            SyncedScaffoldScreen(viewModel = viewModel) {
+                EIdNfcLogoInfoScreen(viewModel = viewModel)
             }
         }
 
@@ -209,8 +257,13 @@ object EntryProviderInstallerModule {
             }
         }
 
-        entry<Destination.EIdNotSupportedDeviceScreen> {
-            val viewModel = hiltViewModel<EIdNotSupportedDeviceViewModel>()
+        entry<Destination.EIdNotSupportedDeviceScreen> { navKey ->
+            val viewModel = hiltViewModel<EIdNotSupportedDeviceViewModel, EIdNotSupportedDeviceViewModel.Factory>(
+                creationCallback = { factory ->
+                    factory.create(reason = navKey.reason)
+                }
+            )
+
             SyncedScaffoldScreen(viewModel = viewModel) {
                 EIdNotSupportedDeviceScreen(viewModel = viewModel)
             }

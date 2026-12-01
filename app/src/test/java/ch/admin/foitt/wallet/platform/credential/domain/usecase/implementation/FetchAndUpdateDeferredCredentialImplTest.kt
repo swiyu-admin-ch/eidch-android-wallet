@@ -35,7 +35,7 @@ import ch.admin.foitt.wallet.platform.payloadEncryption.domain.usecase.GetPayloa
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.util.assertErr
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
@@ -79,7 +79,7 @@ class FetchAndUpdateDeferredCredentialImplTest {
     private lateinit var mockGetSignedMetadataDid: GetSignedMetadataDid
 
     @MockK
-    private lateinit var mockProcessIdentityTrustStatement: ProcessIdentityTrustStatement
+    private lateinit var mockValidateIdentityTrustStatement: ValidateIdentityTrustStatement
 
     @MockK
     private lateinit var mockCreateDPoPProofJwt: CreateDPoPProofJwt
@@ -137,7 +137,7 @@ class FetchAndUpdateDeferredCredentialImplTest {
             getPayloadEncryption = mockGetPayloadEncryption,
             createCredentialRequest = mockCreateCredentialRequest,
             getSignedMetadataDid = mockGetSignedMetadataDid,
-            processIdentityTrustStatement = mockProcessIdentityTrustStatement,
+            validateIdentityTrustStatement = mockValidateIdentityTrustStatement,
             createDPoPProofJwt = mockCreateDPoPProofJwt,
             getBindingKeyPair = mockGetBindingKeyPair,
             oidCredentialOfferRepository = mockOidCredentialOfferRepository,
@@ -177,7 +177,7 @@ class FetchAndUpdateDeferredCredentialImplTest {
         coEvery { mockGetSignedMetadataDid(mockCredentialIssuerInfoJwt) } returns Ok(ISSUER_DID)
 
         coEvery {
-            mockProcessIdentityTrustStatement(mockIdentityJwt, ISSUER_DID)
+            mockValidateIdentityTrustStatement(mockIdentityJwt, ISSUER_DID)
         } returns Ok(mockIdentityTrustStatement)
 
         coEvery {
@@ -222,11 +222,11 @@ class FetchAndUpdateDeferredCredentialImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockFetchRawAndParsedIssuerCredentialInfo(any(), any())
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
-        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.Unexpected::class)
+        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -234,11 +234,11 @@ class FetchAndUpdateDeferredCredentialImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockGetPayloadEncryption(any(), any())
-        } returns Err(PayloadEncryptionError.Unexpected(exception))
+        } returns Err(PayloadEncryptionError.createGeneralError(exception))
 
-        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.Unexpected::class)
+        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -246,11 +246,11 @@ class FetchAndUpdateDeferredCredentialImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockCreateCredentialRequest(any(), any())
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
-        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.Unexpected::class)
+        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -258,19 +258,19 @@ class FetchAndUpdateDeferredCredentialImplTest {
         val exception = Exception("signed metadata error")
         coEvery {
             mockGetSignedMetadataDid(any())
-        } returns Err(CredentialOfferError.Unexpected(exception))
+        } returns Err(CredentialOfferError.createGeneralError(exception))
 
-        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.Unexpected::class)
+        val error = useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `Error during identity trust statement processing is mapped to unverified issuer`() = runTest {
         val exception = Exception("trust error")
         coEvery {
-            mockProcessIdentityTrustStatement(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+            mockValidateIdentityTrustStatement(any(), any())
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(deferredCredentialWithBinding01).assertErrorType(CredentialError.UnverifiedIssuer::class)
     }
@@ -338,7 +338,7 @@ class FetchAndUpdateDeferredCredentialImplTest {
                 any(),
                 any(),
             )
-        } returns Err(CredentialOfferError.InvalidToken)
+        } returns Err(CredentialOfferError.createInvalidTokenError())
 
         coEvery {
             mockOidCredentialOfferRepository.fetchDeferredCredential(
@@ -376,24 +376,24 @@ class FetchAndUpdateDeferredCredentialImplTest {
         @JvmStatic
         fun invalidatingErrors(): Stream<Arguments> = Stream.of(
             Arguments.of(
-                CredentialOfferError.InvalidCredentialOffer,
-                CredentialOfferError.CredentialRequestDenied,
-                CredentialOfferError.InvalidRequestBearerToken,
-                CredentialOfferError.InvalidTransactionId,
+                CredentialOfferError.createInvalidCredentialOfferError(null),
+                CredentialOfferError.createCredentialRequestDeniedError(),
+                CredentialOfferError.createInvalidRequestBearerTokenError(),
+                CredentialOfferError.createInvalidTransactionIdError(),
             )
         )
 
         @JvmStatic
         fun unexpectedErrors(): Stream<Arguments> = Stream.of(
             Arguments.of(
-                CredentialOfferError.InsufficientScope,
-                CredentialOfferError.InvalidCredentialRequest,
-                CredentialOfferError.UnknownCredentialConfiguration,
-                CredentialOfferError.UnknownCredentialIdentifier,
-                CredentialOfferError.InvalidProof,
-                CredentialOfferError.InvalidNonce,
-                CredentialOfferError.InvalidEncryptionParameters,
-                CredentialOfferError.NetworkInfoError,
+                CredentialOfferError.createInsufficientScopeError(),
+                CredentialOfferError.createInvalidCredentialRequestError(),
+                CredentialOfferError.createUnknownCredentialConfigurationError(),
+                CredentialOfferError.createUnknownCredentialIdentifierError(),
+                CredentialOfferError.createInvalidProofError(),
+                CredentialOfferError.createInvalidNonceError(),
+                CredentialOfferError.createInvalidEncryptionParametersError(),
+                CredentialOfferError.createNetworkInfoError(),
             )
         )
 

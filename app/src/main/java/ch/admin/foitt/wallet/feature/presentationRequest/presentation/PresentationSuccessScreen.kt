@@ -14,7 +14,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.CredentialActionFe
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.theme.WalletTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +79,6 @@ private fun PresentationSuccessPreview() {
                 name = "My Verfifier Name",
                 painter = painterResource(id = R.drawable.ic_swiss_cross_small),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.VERIFIER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",

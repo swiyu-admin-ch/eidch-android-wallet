@@ -56,8 +56,8 @@ class DeleteActivityImplTest {
     fun `Deleting an activity maps errors from the repository`() = runTest {
         coEvery {
             mockCredentialActivityRepository.deleteById(any())
-        } returns Err(ActivityListError.Unexpected(IllegalStateException("error in repo")))
+        } returns Err(ActivityListError.createGeneralError(IllegalStateException("error in repo")))
 
-        useCase(activityId = 1L).assertErrorType(ActivityListError.Unexpected::class)
+        useCase(activityId = 1L).assertErrorType(ActivityListError.General::class)
     }
 }

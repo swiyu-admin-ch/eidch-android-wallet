@@ -9,6 +9,5 @@ fun interface FetchAndCacheVerifierDisplayData {
     suspend operator fun invoke(
         authorizationRequest: AuthorizationRequest,
         verificationProcessType: VerificationProcessType,
-        verifierAttestationTrusted: Boolean?,
     ): Result<Unit, FetchAndCacheVerifierDisplayDataError>
 }

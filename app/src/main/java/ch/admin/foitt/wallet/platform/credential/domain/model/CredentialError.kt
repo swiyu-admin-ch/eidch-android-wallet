@@ -2,7 +2,11 @@
 
 package ch.admin.foitt.wallet.platform.credential.domain.model
 
-import ch.admin.foitt.openid4vc.domain.model.GenerateDPoPKeyPairError
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CreateCredentialRequestError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CreateDPoPProofJwtError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
@@ -14,8 +18,10 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchIssuerCredenti
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.FetchNonceError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.GetSignedMetadataDidError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.GetVerifiableCredentialParamsError
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.ParseCredentialIssuerMetadataError
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtError
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VerifyVcSdJwtSignatureError
+import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.General
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.IncompatibleDeviceKeyStorage
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.IntegrityCheckFailed
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.InvalidCredentialOffer
@@ -25,7 +31,6 @@ import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.In
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.InvalidSignedMetadata
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.MetadataMisconfiguration
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.NetworkError
-import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.Unexpected
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.UnknownIssuer
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.UnsupportedCredentialFormat
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError.UnsupportedCryptographicSuite
@@ -37,6 +42,7 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.Creden
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.GetCompatibleCredentialsError
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.CredentialRefreshDataError
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.GetBindingKeyPairError
+import ch.admin.foitt.wallet.platform.holderBinding.domain.model.GenerateDPoPKeyPairError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.model.GenerateProofKeyPairError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.model.HolderBindingError
 import ch.admin.foitt.wallet.platform.imageValidation.domain.model.ImageValidationError
@@ -48,44 +54,46 @@ import ch.admin.foitt.wallet.platform.payloadEncryption.domain.model.GetPayloadE
 import ch.admin.foitt.wallet.platform.payloadEncryption.domain.model.PayloadEncryptionError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.BundleItemRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialOfferRepositoryError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialWithKeyBindingRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.DeferredCredentialRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.DeleteBundleItemError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.RawCredentialDataRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
-import ch.admin.foitt.wallet.platform.ssi.domain.model.VerifiableCredentialRepositoryError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessIdentityTrustStatementError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessIdentityV1TrustStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessProtectedIssuanceAuthorizationTrustStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
-import timber.log.Timber
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateIdentityTrustStatementError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError as OpenIdCredentialOfferError
 
-sealed interface CredentialError {
-    data object InvalidGrant : FetchCredentialError
-    data object UnsupportedGrantType : FetchCredentialError
-    data object UnsupportedCredentialIdentifier : FetchCredentialError
-    data object UnsupportedProofType : FetchCredentialError
-    data object UnsupportedCryptographicSuite :
+sealed interface CredentialError : AppError {
+    data class InvalidGrant(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidTxCode(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnsupportedGrantType(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnsupportedCredentialIdentifier(override val errorOccurrence: ErrorOccurrence) :
+        FetchCredentialError,
+        GetCredentialConfigError
+    data class UnsupportedProofType(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnsupportedCryptographicSuite(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         UpdateDeferredCredentialError,
         FetchAndUpdateDeferredCredentialError
 
-    data object InvalidCredentialOffer :
+    data class InvalidCredentialOffer(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         UpdateDeferredCredentialError,
         SaveCredentialFromDeferredError,
         FetchAndUpdateDeferredCredentialError
 
-    data object UnsupportedCredentialFormat :
+    data class UnsupportedCredentialFormat(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         SaveCredentialFromDeferredError
 
-    data object CredentialParsingError : FetchCredentialError
-    data object IntegrityCheckFailed :
+    data class CredentialParsingError(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class IntegrityCheckFailed(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         SaveCredentialFromDeferredError
 
-    data object InvalidGenerateMetadataClaims :
+    data class InvalidGenerateMetadataClaims(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         GenerateCredentialDisplaysError,
         GenerateMetadataDisplaysError,
@@ -93,11 +101,11 @@ sealed interface CredentialError {
         UpdateDeferredCredentialError,
         FetchAndUpdateDeferredCredentialError
 
-    data object InvalidJsonScheme :
+    data class InvalidJsonScheme(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         SaveCredentialFromDeferredError
 
-    data object UnsupportedImageFormat :
+    data class UnsupportedImageFormat(override val errorOccurrence: ErrorOccurrence) :
         GenerateMetadataDisplaysError,
         GenerateCredentialDisplaysError,
         FetchCredentialError,
@@ -105,69 +113,72 @@ sealed interface CredentialError {
         SaveCredentialFromDeferredError,
         FetchAndUpdateDeferredCredentialError
 
-    data class MetadataMisconfiguration(val message: String) : FetchCredentialError
-    data class InvalidSignedMetadata(val message: String) :
+    data class MetadataMisconfiguration(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidSignedMetadata(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchExistingIssuerCredentialInfoError,
         UpdateDeferredCredentialError,
         FetchAndUpdateDeferredCredentialError
 
-    data object DatabaseError : FetchCredentialError
+    data class DatabaseError(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
 
-    data object UnknownIssuer :
+    data class UnknownIssuer(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         SaveCredentialFromDeferredError
 
-    data object UnsupportedKeyStorageSecurityLevel :
+    data class UnsupportedKeyStorageSecurityLevel(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchAndUpdateDeferredCredentialError
 
-    data object IncompatibleDeviceKeyStorage :
+    data class IncompatibleDeviceKeyStorage(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchAndUpdateDeferredCredentialError
 
-    data object InvalidIssuerCredentialInfo :
+    data class InvalidIssuerCredentialInfo(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         UpdateDeferredCredentialError,
-        FetchAndUpdateDeferredCredentialError
+        GetIssuerDisplayError,
+        FetchAndUpdateDeferredCredentialError,
+        SaveCredentialFromDeferredError,
+        ValidateIssuerCredentialInfoError
 
-    data object CredentialRequestDenied : FetchCredentialError
-    data object InsufficientScope : FetchCredentialError
-    data object InvalidClient : FetchCredentialError
-    data object InvalidCredentialRequest : FetchCredentialError
-    data object InvalidEncryptionParameters : FetchCredentialError
-    data object InvalidNonce : FetchCredentialError
-    data object InvalidProof : FetchCredentialError
-    data object InvalidRequest : FetchCredentialError
-    data object InvalidRequestBearerToken : FetchCredentialError
-    data object InvalidToken : FetchCredentialError
-    data object UnauthorizedClient : FetchCredentialError
-    data object UnauthorizedGrantType : FetchCredentialError
-    data object UnknownCredentialConfiguration : FetchCredentialError
-    data object UnknownCredentialIdentifier : FetchCredentialError
+    data class CredentialRequestDenied(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InsufficientScope(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidClient(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidCredentialRequest(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidEncryptionParameters(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidNonce(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidProof(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidRequest(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidRequestBearerToken(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class InvalidToken(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnauthorizedClient(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnauthorizedGrantType(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnknownCredentialConfiguration(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
+    data class UnknownCredentialIdentifier(override val errorOccurrence: ErrorOccurrence) : FetchCredentialError
 
-    data object UnverifiedIssuer :
+    data class UnverifiedIssuer(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchAndUpdateDeferredCredentialError,
         SaveCredentialFromDeferredError,
         FetchTrustForIssuanceError,
         RefreshCredentialError
 
-    data object UnauthorizedIssuance :
+    data class UnauthorizedIssuance(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchAndUpdateDeferredCredentialError,
         SaveCredentialFromDeferredError,
         FetchTrustForIssuanceError,
         RefreshCredentialError
 
-    data object UnknownRegistry :
+    data class UnknownRegistry(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         FetchAndUpdateDeferredCredentialError,
         SaveCredentialFromDeferredError,
         FetchTrustForIssuanceError,
         RefreshCredentialError
 
-    data object NetworkError :
+    data class NetworkError(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         UpdateDeferredCredentialError,
         FetchExistingIssuerCredentialInfoError,
@@ -175,7 +186,9 @@ sealed interface CredentialError {
         FetchAndUpdateDeferredCredentialError,
         RefreshCredentialError
 
-    data class Unexpected(val cause: Throwable?) :
+    data class ValidationError(override val errorOccurrence: ErrorOccurrence) : UpdateDeferredCredentialError
+
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         FetchCredentialError,
         GetAllAnyCredentialsByCredentialIdError,
         GetAnyCredentialsError,
@@ -183,423 +196,581 @@ sealed interface CredentialError {
         FetchAndUpdateDeferredCredentialError,
         UpdateDeferredCredentialError,
         SaveCredentialFromDeferredError,
-        RefreshDeferredCredentialsError,
         FetchExistingIssuerCredentialInfoError,
         MapToCredentialDisplayDataError,
         GenerateCredentialDisplaysError,
         GenerateMetadataDisplaysError,
         KeyBindingError,
         RefreshCredentialError,
+        GetIssuerDisplayError,
         FetchTrustForIssuanceError
+
+    companion object {
+        fun createUnsupportedCredentialIdentifierError() = UnsupportedCredentialIdentifier(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedCredentialIdentifierError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createMissingRefreshTokenError() = InvalidCredentialOffer(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.missingRefreshTokenError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createMissingPayloadError() = InvalidCredentialOffer(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.missingPayloadError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedCredentialFormatError() = UnsupportedCredentialFormat(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedCredentialFormatError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createInvalidBatchSizeError(details: String? = null) = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.invalidBatchSizeError(),
+                logLevel = LogLevel.DYNATRACE,
+                details = details,
+            )
+        )
+
+        fun createIssuerCredentialConfigurationIdMismatchError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.issuerCredentialConfigurationIdMismatchError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createInvalidIssuerCredentialInfoError(throwable: Throwable? = null) = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.invalidIssuerCredentialInfoError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createUnsupportedResponseEncryptionAlgorithmError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedResponseEncryptionAlgorithmError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedResponseEncryptionEncError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedResponseEncryptionEncError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedResponseEncryptionZipError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedResponseEncryptionZipError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedRequestEncryptionCurveError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedRequestEncryptionCurveError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedRequestEncryptionAlgorithmError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedRequestEncryptionAlgorithmError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedRequestEncryptionEncError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedRequestEncryptionEncError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedRequestEncryptionZipError() = InvalidIssuerCredentialInfo(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unsupportedRequestEncryptionZipError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnverifiedIssuerError(throwable: Throwable? = null) = UnverifiedIssuer(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unverifiedIssuerError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createUnknownRegistryError() = UnknownRegistry(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.unknownRegistryError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createTransactionIdMismatchError() = ValidationError(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.transactionIdMismatchError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createGeneralError(throwable: Throwable?, details: String? = null) = General(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Credential.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+                details = details,
+            )
+        )
+    }
 }
 
-sealed interface FetchCredentialError
-sealed interface GetAllAnyCredentialsByCredentialIdError
-sealed interface GetAnyCredentialsError
-sealed interface AnyCredentialError
-sealed interface MapToCredentialDisplayDataError
-sealed interface GenerateCredentialDisplaysError
-sealed interface GenerateMetadataDisplaysError
-sealed interface KeyBindingError
-sealed interface RefreshDeferredCredentialsError
-sealed interface SaveCredentialFromDeferredError
-sealed interface UpdateDeferredCredentialError
-sealed interface FetchAndUpdateDeferredCredentialError
-sealed interface FetchTrustForIssuanceError
-
-sealed interface FetchExistingIssuerCredentialInfoError
-sealed interface RefreshCredentialError
+sealed interface FetchCredentialError : CredentialError
+sealed interface GetAllAnyCredentialsByCredentialIdError : CredentialError
+sealed interface GetAnyCredentialsError : CredentialError
+sealed interface AnyCredentialError : CredentialError
+sealed interface MapToCredentialDisplayDataError : CredentialError
+sealed interface GenerateCredentialDisplaysError : CredentialError
+sealed interface GenerateMetadataDisplaysError : CredentialError
+sealed interface KeyBindingError : CredentialError
+sealed interface SaveCredentialFromDeferredError : CredentialError
+sealed interface UpdateDeferredCredentialError : CredentialError
+sealed interface FetchAndUpdateDeferredCredentialError : CredentialError
+sealed interface FetchTrustForIssuanceError : CredentialError
+sealed interface GetIssuerDisplayError : CredentialError
+sealed interface FetchExistingIssuerCredentialInfoError : CredentialError
+sealed interface RefreshCredentialError : CredentialError
+sealed interface GetCredentialConfigError : CredentialError
+sealed interface ValidateIssuerCredentialInfoError : CredentialError
 
 fun FetchNonceError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    CredentialOfferError.NetworkInfoError -> NetworkError
-    is CredentialOfferError.Unexpected -> Unexpected(cause)
+    is CredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is CredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchIssuerCredentialInfoError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is OpenIdCredentialOfferError.InvalidSignedMetadata -> InvalidSignedMetadata(message)
-    OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.InvalidSignedMetadata -> mapTo(CredentialError::InvalidSignedMetadata)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
-fun ProcessIdentityTrustStatementError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is TrustRegistryError.UnknownRegistry -> CredentialError.UnknownRegistry
-    is TrustRegistryError.Unexpected -> CredentialError.UnverifiedIssuer
+fun GetCredentialConfigError.toFetchCredentialError(): FetchCredentialError = when (this) {
+    is CredentialError.UnsupportedCredentialIdentifier -> this
+}
+
+fun ValidateIdentityTrustStatementError.toFetchCredentialError(): FetchCredentialError = when (this) {
+    is TrustRegistryError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is TrustRegistryError.ValidationError,
+    is TrustRegistryError.General -> mapTo(CredentialError::UnverifiedIssuer)
 }
 
 @Suppress("CyclomaticComplexMethod")
 fun FetchCredentialByConfigError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is OpenIdCredentialOfferError.InvalidGrant -> InvalidGrant
-    is OpenIdCredentialOfferError.InvalidCredentialOffer -> InvalidCredentialOffer
-    is OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> UnsupportedCryptographicSuite
-    is OpenIdCredentialOfferError.UnsupportedGrantType -> UnsupportedGrantType
-    is OpenIdCredentialOfferError.UnsupportedProofType -> UnsupportedProofType
-    is OpenIdCredentialOfferError.IntegrityCheckFailed -> IntegrityCheckFailed
-    is OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.UnsupportedCredentialFormat -> UnsupportedCredentialFormat
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
-    is OpenIdCredentialOfferError.UnknownIssuer -> UnknownIssuer
-    is OpenIdCredentialOfferError.UnsupportedKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    is OpenIdCredentialOfferError.IncompatibleDeviceKeyStorage -> IncompatibleDeviceKeyStorage
-    is OpenIdCredentialOfferError.MetadataMisconfiguration -> MetadataMisconfiguration(message)
-    OpenIdCredentialOfferError.CredentialRequestDenied -> CredentialError.CredentialRequestDenied
-    OpenIdCredentialOfferError.InsufficientScope -> CredentialError.InsufficientScope
-    OpenIdCredentialOfferError.InvalidClient -> CredentialError.InvalidClient
-    OpenIdCredentialOfferError.InvalidDPoPProof -> CredentialError.InvalidProof
-    OpenIdCredentialOfferError.InvalidCredentialRequest -> CredentialError.InvalidCredentialRequest
-    OpenIdCredentialOfferError.InvalidEncryptionParameters -> CredentialError.InvalidEncryptionParameters
-    OpenIdCredentialOfferError.InvalidNonce -> CredentialError.InvalidNonce
-    OpenIdCredentialOfferError.InvalidProof -> CredentialError.InvalidProof
-    OpenIdCredentialOfferError.InvalidRequest -> CredentialError.InvalidRequest
-    OpenIdCredentialOfferError.InvalidRequestBearerToken -> CredentialError.InvalidRequestBearerToken
-    OpenIdCredentialOfferError.InvalidToken -> CredentialError.InvalidToken
-    is OpenIdCredentialOfferError.UseDPoPNonce -> CredentialError.InvalidCredentialOffer
-    OpenIdCredentialOfferError.UnauthorizedClient -> CredentialError.UnauthorizedClient
-    OpenIdCredentialOfferError.UnauthorizedGrantType -> CredentialError.UnauthorizedGrantType
-    OpenIdCredentialOfferError.UnknownCredentialConfiguration -> CredentialError.UnknownCredentialConfiguration
-    OpenIdCredentialOfferError.UnknownCredentialIdentifier -> CredentialError.UnknownCredentialIdentifier
+    is OpenIdCredentialOfferError.InvalidGrant -> mapTo(CredentialError::InvalidGrant)
+    is OpenIdCredentialOfferError.InvalidTxCode -> mapTo(CredentialError::InvalidTxCode)
+    is OpenIdCredentialOfferError.InvalidCredentialOffer -> mapTo(CredentialError::InvalidCredentialOffer)
+    is OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> mapTo(CredentialError::UnsupportedCryptographicSuite)
+    is OpenIdCredentialOfferError.UnsupportedGrantType -> mapTo(CredentialError::UnsupportedGrantType)
+    is OpenIdCredentialOfferError.UnsupportedProofType -> mapTo(CredentialError::UnsupportedProofType)
+    is OpenIdCredentialOfferError.IntegrityCheckFailed -> mapTo(CredentialError::IntegrityCheckFailed)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.UnsupportedCredentialFormat -> mapTo(CredentialError::UnsupportedCredentialFormat)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
+    is OpenIdCredentialOfferError.UnknownIssuer -> mapTo(CredentialError::UnknownIssuer)
+    is OpenIdCredentialOfferError.UnsupportedKeyStorageSecurityLevel -> mapTo(CredentialError::UnsupportedKeyStorageSecurityLevel)
+    is OpenIdCredentialOfferError.IncompatibleDeviceKeyStorage -> mapTo(CredentialError::IncompatibleDeviceKeyStorage)
+    is OpenIdCredentialOfferError.MetadataMisconfiguration -> mapTo(CredentialError::MetadataMisconfiguration)
+    is OpenIdCredentialOfferError.CredentialRequestDenied -> mapTo(CredentialError::CredentialRequestDenied)
+    is OpenIdCredentialOfferError.InsufficientScope -> mapTo(CredentialError::InsufficientScope)
+    is OpenIdCredentialOfferError.InvalidClient -> mapTo(CredentialError::InvalidClient)
+    is OpenIdCredentialOfferError.InvalidDPoPProof -> mapTo(CredentialError::InvalidProof)
+    is OpenIdCredentialOfferError.InvalidCredentialRequest -> mapTo(CredentialError::InvalidCredentialRequest)
+    is OpenIdCredentialOfferError.InvalidEncryptionParameters -> mapTo(CredentialError::InvalidEncryptionParameters)
+    is OpenIdCredentialOfferError.InvalidNonce -> mapTo(CredentialError::InvalidNonce)
+    is OpenIdCredentialOfferError.InvalidProof -> mapTo(CredentialError::InvalidProof)
+    is OpenIdCredentialOfferError.InvalidRequest -> mapTo(CredentialError::InvalidRequest)
+    is OpenIdCredentialOfferError.InvalidRequestBearerToken -> mapTo(CredentialError::InvalidRequestBearerToken)
+    is OpenIdCredentialOfferError.InvalidToken -> mapTo(CredentialError::InvalidToken)
+    is OpenIdCredentialOfferError.UseDPoPNonce -> mapTo(CredentialError::InvalidCredentialOffer)
+    is OpenIdCredentialOfferError.UnauthorizedClient -> mapTo(CredentialError::UnauthorizedClient)
+    is OpenIdCredentialOfferError.UnauthorizedGrantType -> mapTo(CredentialError::UnauthorizedGrantType)
+    is OpenIdCredentialOfferError.UnknownCredentialConfiguration -> mapTo(CredentialError::UnknownCredentialConfiguration)
+    is OpenIdCredentialOfferError.UnknownCredentialIdentifier -> mapTo(CredentialError::UnknownCredentialIdentifier)
 }
 
 fun GetVerifiableCredentialParamsError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is OpenIdCredentialOfferError.UnsupportedProofType -> UnsupportedProofType
-    is OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> UnsupportedCryptographicSuite
-    is OpenIdCredentialOfferError.InvalidCredentialOffer -> InvalidCredentialOffer
-    is OpenIdCredentialOfferError.InvalidSignedMetadata -> InvalidSignedMetadata(message)
-    is OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.UnsupportedProofType -> mapTo(CredentialError::UnsupportedProofType)
+    is OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> mapTo(CredentialError::UnsupportedCryptographicSuite)
+    is OpenIdCredentialOfferError.InvalidCredentialOffer -> mapTo(CredentialError::InvalidCredentialOffer)
+    is OpenIdCredentialOfferError.InvalidSignedMetadata -> mapTo(CredentialError::InvalidSignedMetadata)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun GenerateProofKeyPairError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is HolderBindingError.InvalidProofKeyAttestation -> Unexpected(null)
-    is HolderBindingError.UnsupportedCryptographicSuite -> InvalidCredentialOffer
-    is HolderBindingError.IncompatibleDeviceProofKeyStorage -> IncompatibleDeviceKeyStorage
-    is HolderBindingError.UnsupportedProofKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    is HolderBindingError.Unexpected -> Unexpected(throwable)
+    is HolderBindingError.InvalidProofKeyAttestation -> mapTo(CredentialError::General)
+    is HolderBindingError.UnsupportedCryptographicSuite -> mapTo(CredentialError::UnsupportedCryptographicSuite)
+    is HolderBindingError.IncompatibleDeviceProofKeyStorage -> mapTo(CredentialError::IncompatibleDeviceKeyStorage)
+    is HolderBindingError.UnsupportedProofKeyStorageSecurityLevel -> mapTo(CredentialError::UnsupportedKeyStorageSecurityLevel)
+    is HolderBindingError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is HolderBindingError.General -> mapTo(CredentialError::General)
 }
 
-fun Throwable.toGenerateCredentialDisplaysError(message: String): GenerateCredentialDisplaysError {
-    Timber.e(t = this, message = message)
-    return Unexpected(this)
+fun Throwable.toGenerateCredentialDisplaysError(details: String): GenerateCredentialDisplaysError {
+    return CredentialError.createGeneralError(throwable = this, details = details)
 }
 
 fun DeleteBundleItemError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun BundleItemRepositoryError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
-fun VerifiableCredentialRepositoryError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+fun CredentialRepositoryError.toFetchCredentialError(): FetchCredentialError = when (this) {
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun CredentialOfferRepositoryError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun AnyCredentialError.toGetCompatibleCredentialsError(): GetCompatibleCredentialsError = when (this) {
-    is Unexpected -> CredentialPresentationError.Unexpected(cause)
+    is General -> mapTo(CredentialPresentationError::General)
 }
 
 fun AnyCredentialError.toGetAllAnyCredentialsByCredentialIdError(): GetAllAnyCredentialsByCredentialIdError = when (this) {
-    is Unexpected -> this
+    is General -> mapTo(::General)
 }
 
-fun Throwable.toAnyCredentialError(message: String): AnyCredentialError {
-    Timber.e(t = this, message = message)
-    return Unexpected(this)
+fun Throwable.toAnyCredentialError(details: String): AnyCredentialError {
+    return CredentialError.createGeneralError(throwable = this, details = details)
 }
 
 fun FetchVcMetadataByFormatError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is OcaError.InvalidOca -> InvalidCredentialOffer
-    is OcaError.NetworkError -> NetworkError
-    is OcaError.Unexpected -> Unexpected(cause)
-    OcaError.InvalidJsonScheme -> InvalidJsonScheme
-    OcaError.UnsupportedCredentialFormat -> UnsupportedCredentialFormat
+    is OcaError.InvalidOca -> mapTo(CredentialError::InvalidCredentialOffer)
+    is OcaError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is OcaError.ValidationError,
+    is OcaError.General -> mapTo(CredentialError::General)
+    is OcaError.InvalidJsonScheme -> mapTo(CredentialError::InvalidJsonScheme)
+    is OcaError.UnsupportedCredentialFormat -> mapTo(CredentialError::UnsupportedCredentialFormat)
 }
 
 fun FetchTrustForIssuanceError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is CredentialError.UnknownRegistry -> this
-    is CredentialError.UnverifiedIssuer -> this
-    is CredentialError.UnauthorizedIssuance -> this
-    is Unexpected -> this
+    is CredentialError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is CredentialError.UnverifiedIssuer -> mapTo(CredentialError::UnverifiedIssuer)
+    is CredentialError.UnauthorizedIssuance -> mapTo(CredentialError::UnauthorizedIssuance)
+    is General -> mapTo(::General)
+}
+
+fun ValidateIssuerCredentialInfoError.toFetchCredentialError(): FetchCredentialError = when (this) {
+    is CredentialError.InvalidIssuerCredentialInfo -> mapTo(CredentialError::InvalidIssuerCredentialInfo)
 }
 
 fun GenerateMetadataDisplaysError.toGenerateCredentialDisplaysError(): GenerateCredentialDisplaysError = when (this) {
-    is InvalidGenerateMetadataClaims -> this
-    is Unexpected -> this
-    is UnsupportedImageFormat -> this
+    is InvalidGenerateMetadataClaims -> mapTo(::InvalidGenerateMetadataClaims)
+    is General -> mapTo(::General)
+    is UnsupportedImageFormat -> mapTo(::UnsupportedImageFormat)
 }
 
 fun GenerateOcaDisplaysError.toGenerateCredentialDisplaysError(): GenerateCredentialDisplaysError = when (this) {
-    is OcaError.InvalidRootCaptureBase -> InvalidGenerateMetadataClaims
-    is OcaError.Unexpected -> Unexpected(cause)
-    is OcaError.UnsupportedImageFormat -> UnsupportedImageFormat
+    is OcaError.InvalidRootCaptureBase -> mapTo(CredentialError::InvalidGenerateMetadataClaims)
+    is OcaError.General -> mapTo(CredentialError::General)
+    is OcaError.UnsupportedImageFormat -> mapTo(CredentialError::UnsupportedImageFormat)
 }
 
 fun CredentialWithKeyBindingRepositoryError.toGetAnyCredentialsError(): GetAnyCredentialsError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun CredentialWithKeyBindingRepositoryError.toGetAllAnyCredentialsByCredentialIdError(): GetAllAnyCredentialsByCredentialIdError =
     when (this) {
-        is SsiError.Unexpected -> Unexpected(cause)
+        is SsiError.General -> mapTo(CredentialError::General)
     }
 
-fun Throwable.toKeyBindingError(message: String): KeyBindingError {
-    Timber.e(t = this, message = message)
-    return Unexpected(this)
+fun Throwable.toKeyBindingError(details: String): KeyBindingError {
+    return CredentialError.createGeneralError(throwable = this, details = details)
 }
 
 fun KeyBindingError.toAnyCredentialError(): AnyCredentialError = when (this) {
-    is Unexpected -> this
+    is General -> mapTo(::General)
 }
 
 fun VerifyVcSdJwtSignatureError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    VcSdJwtError.InvalidDid,
-    VcSdJwtError.DidDocumentDeactivated,
-    VcSdJwtError.InvalidJwt,
-    is VcSdJwtError.InvalidVcSdJwt -> IntegrityCheckFailed
+    is VcSdJwtError.InvalidDid,
+    is VcSdJwtError.DidDocumentDeactivated,
+    is VcSdJwtError.InvalidJwt,
+    is VcSdJwtError.InvalidVcSdJwt -> mapTo(CredentialError::IntegrityCheckFailed)
 
-    VcSdJwtError.IssuerValidationFailed -> UnknownIssuer
-    VcSdJwtError.NetworkError -> NetworkError
-    is VcSdJwtError.Unexpected -> Unexpected(cause)
+    is VcSdJwtError.IssuerValidationFailed -> mapTo(CredentialError::UnknownIssuer)
+    is VcSdJwtError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is VcSdJwtError.General -> mapTo(CredentialError::General)
 }
 
 fun GetBindingKeyPairError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    GetBindingKeyPairError.HardwareKeyNotFound,
-    GetBindingKeyPairError.MissingSoftwareKeyMaterial -> InvalidCredentialOffer
+    is GetBindingKeyPairError.HardwareKeyNotFound,
+    is GetBindingKeyPairError.MissingSoftwareKeyMaterial -> mapTo(CredentialError::InvalidCredentialOffer)
 
-    is GetBindingKeyPairError.Unexpected -> Unexpected(throwable)
+    is GetBindingKeyPairError.General -> mapTo(CredentialError::General)
 }
 
 fun CreateDPoPProofJwtError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
-    OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> UnsupportedCryptographicSuite
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
+    is OpenIdCredentialOfferError.UnsupportedCryptographicSuite -> mapTo(CredentialError::UnsupportedCryptographicSuite)
 }
 
 fun GetSignedMetadataDidError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.ValidationError,
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchVcMetadataByFormatError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    OcaError.InvalidOca -> InvalidCredentialOffer
-    OcaError.InvalidJsonScheme -> InvalidJsonScheme
-    OcaError.UnsupportedCredentialFormat -> UnsupportedCredentialFormat
-    OcaError.NetworkError -> NetworkError
-    is OcaError.Unexpected -> Unexpected(cause)
-}
-
-fun FetchTrustForIssuanceError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    is CredentialError.UnknownRegistry -> this
-    is CredentialError.UnverifiedIssuer -> this
-    is CredentialError.UnauthorizedIssuance -> this
-    is Unexpected -> this
+    is OcaError.InvalidOca -> mapTo(CredentialError::InvalidCredentialOffer)
+    is OcaError.InvalidJsonScheme -> mapTo(CredentialError::InvalidJsonScheme)
+    is OcaError.UnsupportedCredentialFormat -> mapTo(CredentialError::UnsupportedCredentialFormat)
+    is OcaError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is OcaError.ValidationError,
+    is OcaError.General -> mapTo(CredentialError::General)
 }
 
 fun GenerateCredentialDisplaysError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    is InvalidGenerateMetadataClaims -> this
-    is Unexpected -> this
-    is UnsupportedImageFormat -> this
-}
-
-fun GenerateCredentialDisplaysError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    is InvalidGenerateMetadataClaims -> this
-    is Unexpected -> this
-    is UnsupportedImageFormat -> this
+    is InvalidGenerateMetadataClaims -> mapTo(::InvalidGenerateMetadataClaims)
+    is General -> mapTo(::General)
+    is UnsupportedImageFormat -> mapTo(::UnsupportedImageFormat)
 }
 
 fun GenerateCredentialDisplaysError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is InvalidGenerateMetadataClaims -> this
-    is Unexpected -> this
-    is UnsupportedImageFormat -> this
-}
-
-fun DeferredCredentialRepositoryError.toRefreshDeferredCredentialsError(): RefreshDeferredCredentialsError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is InvalidGenerateMetadataClaims -> mapTo(::InvalidGenerateMetadataClaims)
+    is General -> mapTo(::General)
+    is UnsupportedImageFormat -> mapTo(::UnsupportedImageFormat)
 }
 
 fun DeferredCredentialRepositoryError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun CredentialOfferRepositoryError.toSaveCredentialFromDeferredError(): SaveCredentialFromDeferredError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun CredentialOfferRepositoryError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    is SsiError.Unexpected -> Unexpected(cause)
+    is SsiError.General -> mapTo(CredentialError::General)
 }
 
 fun CreateCredentialRequestError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.ValidationError,
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun GetBindingKeyPairError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    GetBindingKeyPairError.HardwareKeyNotFound,
-    GetBindingKeyPairError.MissingSoftwareKeyMaterial -> InvalidCredentialOffer
+    is GetBindingKeyPairError.HardwareKeyNotFound,
+    is GetBindingKeyPairError.MissingSoftwareKeyMaterial -> mapTo(CredentialError::InvalidCredentialOffer)
 
-    is GetBindingKeyPairError.Unexpected -> Unexpected(throwable)
+    is GetBindingKeyPairError.General -> mapTo(CredentialError::General)
 }
 
 fun GenerateDPoPKeyPairError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    GenerateDPoPKeyPairError.IncompatibleDeviceProofKeyStorage -> IncompatibleDeviceKeyStorage
-    GenerateDPoPKeyPairError.NetworkError -> NetworkError
-    GenerateDPoPKeyPairError.UnsupportedKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    is GenerateDPoPKeyPairError.Unexpected -> Unexpected(throwable)
+    is GenerateDPoPKeyPairError.IncompatibleDeviceProofKeyStorage -> mapTo(CredentialError::IncompatibleDeviceKeyStorage)
+    is GenerateDPoPKeyPairError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is GenerateDPoPKeyPairError.UnsupportedKeyStorageSecurityLevel -> mapTo(CredentialError::UnsupportedKeyStorageSecurityLevel)
+    is GenerateDPoPKeyPairError.General -> mapTo(CredentialError::General)
 }
 
 fun Throwable.toUnverifiedIssuerError(): CredentialError.UnverifiedIssuer {
-    Timber.e(t = this, message = "Governance error: unverified issuer")
-    return CredentialError.UnverifiedIssuer
+    return CredentialError.createUnverifiedIssuerError(throwable = this)
 }
 
 fun GetPayloadEncryptionTypeError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is PayloadEncryptionError.IncompatibleDeviceProofKeyStorage -> IncompatibleDeviceKeyStorage
-    is PayloadEncryptionError.UnsupportedProofKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    is PayloadEncryptionError.Unexpected -> Unexpected(throwable)
+    is PayloadEncryptionError.IncompatibleDeviceProofKeyStorage -> mapTo(CredentialError::IncompatibleDeviceKeyStorage)
+    is PayloadEncryptionError.UnsupportedProofKeyStorageSecurityLevel -> mapTo(CredentialError::UnsupportedKeyStorageSecurityLevel)
+    is PayloadEncryptionError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchIssuerCredentialInfoError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is OpenIdCredentialOfferError.InvalidSignedMetadata -> CredentialError.InvalidIssuerCredentialInfo
-    is OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.InvalidSignedMetadata -> mapTo(CredentialError::InvalidIssuerCredentialInfo)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun GetPayloadEncryptionTypeError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is PayloadEncryptionError.IncompatibleDeviceProofKeyStorage -> IncompatibleDeviceKeyStorage
-    is PayloadEncryptionError.UnsupportedProofKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    is PayloadEncryptionError.Unexpected -> Unexpected(throwable)
+    is PayloadEncryptionError.IncompatibleDeviceProofKeyStorage -> mapTo(CredentialError::IncompatibleDeviceKeyStorage)
+    is PayloadEncryptionError.UnsupportedProofKeyStorageSecurityLevel -> mapTo(CredentialError::UnsupportedKeyStorageSecurityLevel)
+    is PayloadEncryptionError.General -> mapTo(CredentialError::General)
 }
 
 fun UpdateDeferredCredentialError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is InvalidCredentialOffer -> this
-    is InvalidGenerateMetadataClaims -> this
-    is CredentialError.InvalidIssuerCredentialInfo -> this
-    is InvalidSignedMetadata -> this
-    is NetworkError -> this
-    is Unexpected -> this
-    is UnsupportedImageFormat -> this
-    is UnsupportedCryptographicSuite -> this
+    is InvalidCredentialOffer -> mapTo(::InvalidCredentialOffer)
+    is InvalidGenerateMetadataClaims -> mapTo(::InvalidGenerateMetadataClaims)
+    is CredentialError.InvalidIssuerCredentialInfo -> mapTo(CredentialError::InvalidIssuerCredentialInfo)
+    is InvalidSignedMetadata -> mapTo(::InvalidSignedMetadata)
+    is NetworkError -> mapTo(::NetworkError)
+    is CredentialError.ValidationError,
+    is General -> mapTo(::General)
+    is UnsupportedImageFormat -> mapTo(::UnsupportedImageFormat)
+    is UnsupportedCryptographicSuite -> mapTo(::UnsupportedCryptographicSuite)
+}
+
+fun SaveCredentialFromDeferredError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
+    is CredentialError.InvalidCredentialOffer -> mapTo(CredentialError::InvalidCredentialOffer)
+    is CredentialError.InvalidGenerateMetadataClaims -> mapTo(CredentialError::InvalidGenerateMetadataClaims)
+    is CredentialError.InvalidIssuerCredentialInfo -> mapTo(CredentialError::InvalidIssuerCredentialInfo)
+    is CredentialError.UnsupportedImageFormat -> mapTo(CredentialError::UnsupportedImageFormat)
+    is CredentialError.UnverifiedIssuer -> mapTo(CredentialError::UnverifiedIssuer)
+    is CredentialError.UnauthorizedIssuance -> mapTo(CredentialError::UnauthorizedIssuance)
+    is CredentialError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is CredentialError.NetworkError -> mapTo(CredentialError::NetworkError)
+    is CredentialError.IntegrityCheckFailed,
+    is CredentialError.InvalidJsonScheme,
+    is CredentialError.UnknownIssuer,
+    is CredentialError.UnsupportedCredentialFormat,
+    is CredentialError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchAccessTokenError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    OpenIdCredentialOfferError.InvalidClient,
-    OpenIdCredentialOfferError.InvalidDPoPProof,
-    OpenIdCredentialOfferError.InvalidCredentialOffer,
-    OpenIdCredentialOfferError.InvalidGrant,
-    OpenIdCredentialOfferError.InvalidRequest,
+    is OpenIdCredentialOfferError.InvalidClient,
+    is OpenIdCredentialOfferError.InvalidDPoPProof,
+    is OpenIdCredentialOfferError.InvalidCredentialOffer,
+    is OpenIdCredentialOfferError.InvalidGrant,
+    is OpenIdCredentialOfferError.InvalidTxCode,
+    is OpenIdCredentialOfferError.InvalidRequest,
     is OpenIdCredentialOfferError.UseDPoPNonce,
-    OpenIdCredentialOfferError.UnauthorizedClient,
-    OpenIdCredentialOfferError.UnauthorizedGrantType -> InvalidCredentialOffer
+    is OpenIdCredentialOfferError.UnauthorizedClient,
+    is OpenIdCredentialOfferError.UnauthorizedGrantType -> mapTo(CredentialError::InvalidCredentialOffer)
 
-    OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchIssuerConfigurationError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    is OpenIdCredentialOfferError.InvalidSignedMetadata -> InvalidSignedMetadata(message)
-    OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.InvalidSignedMetadata -> mapTo(CredentialError::InvalidSignedMetadata)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchDeferredCredentialError.toUpdateDeferredCredentialError(): UpdateDeferredCredentialError = when (this) {
-    OpenIdCredentialOfferError.InsufficientScope,
-    OpenIdCredentialOfferError.InvalidClient,
-    OpenIdCredentialOfferError.InvalidDPoPProof,
-    OpenIdCredentialOfferError.InvalidEncryptionParameters,
-    OpenIdCredentialOfferError.InvalidGrant,
-    OpenIdCredentialOfferError.InvalidNonce,
-    OpenIdCredentialOfferError.InvalidProof,
-    OpenIdCredentialOfferError.InvalidRequest,
+    is OpenIdCredentialOfferError.InsufficientScope,
+    is OpenIdCredentialOfferError.InvalidClient,
+    is OpenIdCredentialOfferError.InvalidDPoPProof,
+    is OpenIdCredentialOfferError.InvalidEncryptionParameters,
+    is OpenIdCredentialOfferError.InvalidGrant,
+    is OpenIdCredentialOfferError.InvalidNonce,
+    is OpenIdCredentialOfferError.InvalidProof,
+    is OpenIdCredentialOfferError.InvalidRequest,
     is OpenIdCredentialOfferError.UseDPoPNonce,
-    OpenIdCredentialOfferError.UnknownCredentialConfiguration,
-    OpenIdCredentialOfferError.UnknownCredentialIdentifier,
-    OpenIdCredentialOfferError.UnauthorizedClient,
-    OpenIdCredentialOfferError.UnauthorizedGrantType,
-    OpenIdCredentialOfferError.InvalidCredentialRequest -> Unexpected(null)
+    is OpenIdCredentialOfferError.UnknownCredentialConfiguration,
+    is OpenIdCredentialOfferError.UnknownCredentialIdentifier,
+    is OpenIdCredentialOfferError.UnauthorizedClient,
+    is OpenIdCredentialOfferError.UnauthorizedGrantType,
+    is OpenIdCredentialOfferError.InvalidCredentialRequest -> mapTo(CredentialError::General)
 
-    OpenIdCredentialOfferError.InvalidTransactionId,
-    OpenIdCredentialOfferError.CredentialRequestDenied,
-    OpenIdCredentialOfferError.InvalidCredentialOffer,
-    OpenIdCredentialOfferError.InvalidRequestBearerToken,
-    OpenIdCredentialOfferError.InvalidToken -> InvalidCredentialOffer
+    is OpenIdCredentialOfferError.InvalidTransactionId,
+    is OpenIdCredentialOfferError.CredentialRequestDenied,
+    is OpenIdCredentialOfferError.InvalidCredentialOffer,
+    is OpenIdCredentialOfferError.InvalidRequestBearerToken,
+    is OpenIdCredentialOfferError.InvalidToken -> mapTo(CredentialError::InvalidCredentialOffer)
 
-    OpenIdCredentialOfferError.NetworkInfoError -> NetworkError
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.NetworkInfoError -> mapTo(CredentialError::NetworkError)
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun FetchCredentialError.toRefreshCredentialError(): RefreshCredentialError = when (this) {
-    is CredentialError.UnverifiedIssuer -> this
-    is CredentialError.UnauthorizedIssuance -> this
-    is CredentialError.UnknownRegistry -> this
-    is Unexpected -> this
-    CredentialError.CredentialParsingError,
-    CredentialError.CredentialRequestDenied,
-    CredentialError.DatabaseError,
-    IncompatibleDeviceKeyStorage,
-    CredentialError.InsufficientScope,
-    IntegrityCheckFailed,
-    CredentialError.InvalidClient,
-    InvalidCredentialOffer,
-    CredentialError.InvalidCredentialRequest,
-    CredentialError.InvalidEncryptionParameters,
-    InvalidGenerateMetadataClaims,
-    InvalidGrant,
-    CredentialError.InvalidIssuerCredentialInfo,
-    InvalidJsonScheme,
-    CredentialError.InvalidNonce,
-    CredentialError.InvalidProof,
-    CredentialError.InvalidRequest,
-    CredentialError.InvalidRequestBearerToken,
+    is CredentialError.UnverifiedIssuer -> mapTo(CredentialError::UnverifiedIssuer)
+    is CredentialError.UnauthorizedIssuance -> mapTo(CredentialError::UnauthorizedIssuance)
+    is CredentialError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is General -> mapTo(::General)
+    is CredentialError.CredentialParsingError,
+    is CredentialError.CredentialRequestDenied,
+    is CredentialError.DatabaseError,
+    is IncompatibleDeviceKeyStorage,
+    is CredentialError.InsufficientScope,
+    is IntegrityCheckFailed,
+    is CredentialError.InvalidClient,
+    is InvalidCredentialOffer,
+    is CredentialError.InvalidCredentialRequest,
+    is CredentialError.InvalidEncryptionParameters,
+    is InvalidGenerateMetadataClaims,
+    is InvalidGrant,
+    is CredentialError.InvalidTxCode,
+    is CredentialError.InvalidIssuerCredentialInfo,
+    is InvalidJsonScheme,
+    is CredentialError.InvalidNonce,
+    is CredentialError.InvalidProof,
+    is CredentialError.InvalidRequest,
+    is CredentialError.InvalidRequestBearerToken,
     is InvalidSignedMetadata,
-    CredentialError.InvalidToken,
+    is CredentialError.InvalidToken,
     is MetadataMisconfiguration,
-    CredentialError.UnauthorizedClient,
-    CredentialError.UnauthorizedGrantType,
-    CredentialError.UnknownCredentialConfiguration,
-    CredentialError.UnknownCredentialIdentifier,
-    UnknownIssuer,
-    UnsupportedCredentialFormat,
-    CredentialError.UnsupportedCredentialIdentifier,
-    UnsupportedCryptographicSuite,
-    UnsupportedGrantType,
-    UnsupportedImageFormat,
-    UnsupportedKeyStorageSecurityLevel,
-    UnsupportedProofType ->
+    is CredentialError.UnauthorizedClient,
+    is CredentialError.UnauthorizedGrantType,
+    is CredentialError.UnknownCredentialConfiguration,
+    is CredentialError.UnknownCredentialIdentifier,
+    is UnknownIssuer,
+    is UnsupportedCredentialFormat,
+    is CredentialError.UnsupportedCredentialIdentifier,
+    is UnsupportedCryptographicSuite,
+    is UnsupportedGrantType,
+    is UnsupportedImageFormat,
+    is UnsupportedKeyStorageSecurityLevel,
+    is UnsupportedProofType ->
         // No error handling is currently planned for these errors.
-        Unexpected(null)
+        mapTo(CredentialError::General)
 
-    is NetworkError -> this
+    is NetworkError -> mapTo(::NetworkError)
 }
 
 fun CredentialRefreshDataError.toRefreshCredentialError(): RefreshCredentialError = when (this) {
-    is CredentialRefreshDataError.Unexpected -> Unexpected(cause)
+    is CredentialRefreshDataError.General -> mapTo(CredentialError::General)
+}
+
+fun CredentialRefreshDataError.toFetchCredentialError(): FetchCredentialError = when (this) {
+    is CredentialRefreshDataError.General -> mapTo(CredentialError::General)
 }
 
 fun ValidateImageError.toGenerateMetadataDisplaysError(): GenerateMetadataDisplaysError = when (this) {
-    ImageValidationError.UnsupportedImageFormat -> UnsupportedImageFormat
+    is ImageValidationError.UnsupportedImageFormat -> mapTo(CredentialError::UnsupportedImageFormat)
 }
 
 fun GetSignedMetadataDidError.toFetchCredentialError(): FetchCredentialError = when (this) {
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.ValidationError,
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
-fun ProcessIdentityTrustStatementError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is TrustRegistryError.UnknownRegistry -> CredentialError.UnknownRegistry
-    is TrustRegistryError.Unexpected -> CredentialError.UnverifiedIssuer
+fun ValidateIdentityTrustStatementError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
+    is TrustRegistryError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is TrustRegistryError.ValidationError,
+    is TrustRegistryError.General -> mapTo(CredentialError::UnverifiedIssuer)
 }
 
 fun GetSignedMetadataDidError.toFetchAndUpdateDeferredCredentialError(): FetchAndUpdateDeferredCredentialError = when (this) {
-    is OpenIdCredentialOfferError.Unexpected -> Unexpected(cause)
+    is OpenIdCredentialOfferError.ValidationError,
+    is OpenIdCredentialOfferError.General -> mapTo(CredentialError::General)
 }
 
 fun ProcessProtectedIssuanceAuthorizationTrustStatementError.toFetchTrustForIssuanceError(): FetchTrustForIssuanceError = when (this) {
-    is TrustRegistryError.UnknownRegistry -> CredentialError.UnknownRegistry
-    is TrustRegistryError.Unexpected -> CredentialError.UnauthorizedIssuance
+    is TrustRegistryError.UnknownRegistry -> mapTo(CredentialError::UnknownRegistry)
+    is TrustRegistryError.ValidationError,
+    is TrustRegistryError.General -> mapTo(CredentialError::UnauthorizedIssuance)
 }
 
-fun ProcessIdentityV1TrustStatementError.toFetchTrustForIssuanceError(): FetchTrustForIssuanceError = when (this) {
-    is TrustRegistryError.InvalidTrustStatus,
-    is TrustRegistryError.Unexpected -> CredentialError.UnverifiedIssuer
+fun RawCredentialDataRepositoryError.toGetIssuerDisplayError(): GetIssuerDisplayError = when (this) {
+    is SsiError.General -> mapTo(CredentialError::General)
+}
+
+fun ParseCredentialIssuerMetadataError.toGetIssuerDisplayError(): GetIssuerDisplayError = when (this) {
+    is CredentialOfferError.General -> mapTo(CredentialError::InvalidIssuerCredentialInfo)
 }

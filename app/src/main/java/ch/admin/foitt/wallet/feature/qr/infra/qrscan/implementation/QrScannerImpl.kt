@@ -16,6 +16,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import ch.admin.foitt.wallet.feature.qr.domain.model.qrscan.FlashLightState
+import ch.admin.foitt.wallet.feature.qr.domain.model.qrscan.QrScannerError
 import ch.admin.foitt.wallet.feature.qr.infra.qrscan.QrScanner
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
@@ -67,7 +68,7 @@ class QrScannerImpl @Inject constructor() : QrScanner {
     @CheckResult
     override fun registerScanner(
         previewView: PreviewView,
-    ): Result<Unit, Throwable> {
+    ): Result<Unit, QrScannerError> {
         val lifeCycleOwner = previewView.findViewTreeLifecycleOwner()
 
         if (analysisExecutorService.isShutdown) {
@@ -82,7 +83,7 @@ class QrScannerImpl @Inject constructor() : QrScanner {
         }
 
         if (lifeCycleOwner == null || analyser == null) {
-            return Err(IllegalStateException("No LifecycleOwner or analyser"))
+            return Err(QrScannerError.createGeneralError(IllegalStateException("No LifecycleOwner or analyser")))
         }
 
         previewStream.setSurfaceProvider(previewView.surfaceProvider)

@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.feature.login.presentation
 
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.platform.biometricPrompt.domain.model.BiometricPromptType
 import ch.admin.foitt.wallet.platform.biometricPrompt.presentation.AndroidBiometricPrompt
 import ch.admin.foitt.wallet.platform.biometrics.domain.usecase.ResetBiometrics
@@ -20,6 +22,7 @@ import ch.admin.foitt.wallet.platform.utils.trackCompletion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.AppVersionInfo
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.EnforcementType
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.FetchAppVersionInfo
+import com.github.michaelbull.result.getOrElse
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,7 +52,12 @@ class BiometricLoginViewModel @Inject constructor(
     val showBiometricLoginButton = _showBiometricLoginButton.asStateFlow()
 
     private var appVersionInfo = flow {
-        emit(fetchAppVersionInfo())
+        emit(
+            fetchAppVersionInfo().getOrElse { error ->
+                error.log(ViewmodelPrefixes.BIOMETRIC_LOGIN)
+                AppVersionInfo.Unknown
+            }
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -63,8 +71,8 @@ class BiometricLoginViewModel @Inject constructor(
         viewModelScope.launch {
             _showBiometricLoginButton.value = canUseBiometricsForLogin().let { result ->
                 if (result != CanUseBiometricsForLoginResult.Usable) {
-                    Timber.w("Biometrics cannot be used for login: $result")
-                    resetBiometrics()
+                    Timber.d("Biometrics cannot be used for login: $result")
+                    resetBiometrics().onErr { error -> error.log(ViewmodelPrefixes.BIOMETRIC_LOGIN) }
                     navigateToLoginWithPassphrase()
                     false
                 } else {
@@ -78,8 +86,8 @@ class BiometricLoginViewModel @Inject constructor(
         viewModelScope.launch {
             canUseBiometricsForLogin().let { result ->
                 if (result != CanUseBiometricsForLoginResult.Usable) {
-                    Timber.w("Biometrics cannot be used for login: $result")
-                    resetBiometrics()
+                    Timber.d("Biometrics cannot be used for login: $result")
+                    resetBiometrics().onErr { error -> error.log(ViewmodelPrefixes.BIOMETRIC_LOGIN) }
                     navigateToLoginWithPassphrase()
                     return@launch
                 }
@@ -103,8 +111,12 @@ class BiometricLoginViewModel @Inject constructor(
                     when (loginError) {
                         is LoginError.Cancelled -> {}
                         is LoginError.BiometricsLocked -> navigateToLoginWithPassphrase(biometricsLocked = true)
-
-                        else -> navigateToLoginWithPassphrase()
+                        is LoginError.BiometricsChanged -> navigateToLoginWithPassphrase()
+                        is LoginError.InvalidPassphrase,
+                        is LoginError.General -> {
+                            loginError.log(ViewmodelPrefixes.BIOMETRIC_LOGIN)
+                            navigateToLoginWithPassphrase()
+                        }
                     }
                 }
         }.trackCompletion(_isLoading)

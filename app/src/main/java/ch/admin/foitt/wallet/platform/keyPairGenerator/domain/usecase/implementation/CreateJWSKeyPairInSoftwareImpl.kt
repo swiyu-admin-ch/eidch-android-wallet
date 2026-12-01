@@ -26,7 +26,7 @@ internal class CreateJWSKeyPairInSoftwareImpl @Inject constructor() : CreateJWSK
             bindingType = KeyBindingType.SOFTWARE,
         )
     }.mapError { throwable ->
-        KeyPairError.Unexpected(throwable)
+        KeyPairError.createGeneralError(throwable)
     }
 
     private fun createKeyPairInSoftware(): KeyPair {

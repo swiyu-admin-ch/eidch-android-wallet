@@ -30,24 +30,24 @@ class OcaOverlayValidatorImpl @Inject constructor() : OcaOverlayValidator {
         val overlays = ocaBundle.overlays
 
         if (overlays.containInvalidReferences(captureBases)) {
-            return@coroutineBinding Err(OcaError.InvalidOverlayCaptureBaseDigest).bind<List<Overlay>>()
+            return@coroutineBinding Err(OcaError.createInvalidOverlayCaptureBaseDigestError()).bind<List<Overlay>>()
         }
 
         if (overlays.containInvalidLanguageCodes()) {
-            return@coroutineBinding Err(OcaError.InvalidOverlayLanguageCode).bind<List<Overlay>>()
+            return@coroutineBinding Err(OcaError.createInvalidOverlayLanguageCodeError()).bind<List<Overlay>>()
         }
 
         if (overlays.filterIsInstance<DataSourceOverlay>().isInvalid()) {
-            return@coroutineBinding Err(OcaError.InvalidDataSourceOverlay).bind<List<Overlay>>()
+            return@coroutineBinding Err(OcaError.createInvalidDataSourceOverlayError()).bind<List<Overlay>>()
         }
 
         if (overlays.filterIsInstance<BrandingOverlay>().containsInvalidUri()) {
-            return@coroutineBinding Err(OcaError.InvalidBrandingOverlay).bind<List<Overlay>>()
+            return@coroutineBinding Err(OcaError.createInvalidBrandingOverlayError()).bind<List<Overlay>>()
         }
 
         val entryCodeOverlays = overlays.filterIsInstance<EntryCodeOverlay>()
         if (overlays.filterIsInstance<EntryOverlay>().areEntryOverlaysInvalid(captureBases, entryCodeOverlays)) {
-            return@coroutineBinding Err(OcaError.InvalidEntryOverlay).bind<List<Overlay>>()
+            return@coroutineBinding Err(OcaError.createInvalidEntryOverlayError()).bind<List<Overlay>>()
         }
 
         overlays

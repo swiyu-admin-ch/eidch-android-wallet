@@ -26,7 +26,6 @@ data class ActivityDetailScreenUiState(
                 backgroundColor = Color.Transparent,
                 contentColor = Color.Transparent,
                 borderColor = Color.Transparent,
-                isCredentialFromBetaIssuer = false
             ),
             activity = ActivityDetailUiState(
                 id = -1,
@@ -36,7 +35,7 @@ data class ActivityDetailScreenUiState(
                 actorImage = null,
                 actorTrust = TrustStatus.UNKNOWN,
                 vcSchemaTrust = VcSchemaTrustStatus.UNPROTECTED,
-                actorCompliance = ActorComplianceState.UNKNOWN,
+                actorCompliance = ActorComplianceState.NOT_REPORTED,
             ),
             claims = emptyList(),
             canReport = false

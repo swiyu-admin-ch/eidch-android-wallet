@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.CountDownTimer
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.BuildConfig
 import ch.admin.foitt.wallet.feature.login.domain.usecase.LockTrigger
 import ch.admin.foitt.wallet.feature.sessionTimeout.domain.SessionTimeoutNavigation
@@ -105,7 +107,7 @@ class MainViewModel @Inject constructor(
         setupSessionTimeout()
 
         afterLoginWorkJob = ioDispatcherScope.launch {
-            afterLoginWork()
+            afterLoginWork().collect { error -> error.log(ViewmodelPrefixes.MAIN) }
         }
     }
 

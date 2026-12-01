@@ -10,10 +10,12 @@
     <string name="change_biometrics_goToSettings_button">Go to settings</string>
     <string name="change_biometrics_header_text">Use biometrics</string>
     <string name="change_biometrics_info_text">You can continue to use your code if it does not work with Biometrics.</string>
-    <string name="change_biometrics_title">Biometrics</string>
+    <string name="settings_general_securityPrivacy_biometrics_disable_screenTitle">Deactivate Biometrics</string>
+    <string name="settings_general_securityPrivacy_biometrics_enable_screenTitle">Enable Biometrics</string>
     <string name="global_cancel">Cancel</string>
     <string name="global_error_backToHome_button">Back to wallet</string>
     <string name="global_error_confirm_button">Ok</string>
+    <string name="global_recommended">Recommended</string>
     <string name="tk_global_error_network_message">A network call failed</string>
     <string name="tk_global_error_network_title">Network error</string>
     <string name="tk_global_error_unexpected_message">Please try again in a few minutes.</string>
@@ -22,7 +24,10 @@
     <string name="global_error_wallet_message">Something went wrong with the wallet</string>
     <string name="global_error_wallet_title">Wallet error</string>
     <string name="login_biometricTitle">Log in to the swiyu app</string>
-    <string name="pin_change_title">Change pin</string>
+    <string name="passwordMeter_strength_empty">Strength Meter</string>
+    <string name="passwordMeter_strength_weak">Weak</string>
+    <string name="passwordMeter_strength_moderate">Moderate</string>
+    <string name="passwordMeter_strength_strong">Strong</string>
     <string name="presentation_error_message">Please try again later</string>
     <string name="presentation_error_title">Something went wrong</string>
     <string name="presentation_verifier_name_unknown">Unknown verifier</string>
@@ -59,8 +64,36 @@
     <string name="tk_activity_presentationDeclined_title">Declined</string>
     <string name="tk_actor_nonCompliant">Warning</string>
     <string name="tk_actor_nonCompliant_button">This actor has been reported</string>
+    <string name="tk_backup_confirmRecoveryKey_title">Confirm your recovery key</string>
+    <string name="tk_backup_confirmRecoveryKey_label">Enter recovery key</string>
+    <string name="tk_backup_confirmRecoveryKey_body">With this step you confirm your recovery key.</string>
+    <string name="tk_backup_confirmRecoveryKey_inputError">This recovery key is incorrect. Please try again. (%s)</string>
+    <string name="tk_backup_recoveryKey_confirm">Confirm recovery key</string>
+    <string name="tk_backup_recoveryKey_copied">Copied.</string>
+    <string name="tk_backup_recoveryKey_copy">Copy</string>
+    <string name="tk_backup_recoveryKey_footer">A new key only works for new backups. Keep your current key to restore earlier backups.</string>
+    <string name="tk_backup_recoveryKey_id">Swiyu backup recovery key</string>
+    <string name="tk_backup_recoveryKey_moreInformation_link_text">Show more</string>
+    <string name="tk_backup_recoveryKey_moreInformation_link_value">https://swiyu.admin.ch/en</string>
+    <string name="tk_backup_recoveryKey_primary">Your recovery key</string>
+    <string name="tk_backup_recoveryKey_renewKey">Renew recovery key</string>
+    <string name="tk_backup_recoveryKey_saveToPasswordManager">Save to password manager</string>
+    <string name="tk_backup_recoveryKey_secondary">You need this recovery key to restore your backup. Keep it somewhere safe, such as a password manager, and don\'t share it with anyone.\n\nWithout this key you won’t be able to restore your backup.</string>
+    <string name="tk_backup_recoveryKey_title">Your recovery key</string>
+    <string name="tk_backup_showRecoveryKey_swiyuPassword_passphrase_body">Please enter your swiyu password to view your recovery key.</string>
+    <string name="tk_backup_swiyuPassword_passphrase_title">Confirm swiyu password</string>
+    <string name="tk_backup_swiyuPassword_passphrase_label">Enter swiyu password</string>
+    <string name="tk_backup_swiyuPassword_passphrase_body">Please enter your swiyu password to start creating your backup.</string>
+    <plurals name="tk_backup_swiyuPassword_passphrase_inputError">
+        <item quantity="one">The password is incorrect. You have %1$s attempt remaining. (%2$s)</item>
+        <item quantity="other">The password is incorrect. You have %1$s attempts remaining. (%2$s)</item>
+    </plurals>
+    <plurals name="tk_backup_swiyuPassword_passphrase_remainingAttempts">
+        <item quantity="one">The password is incorrect. You have %1$s attempt remaining.</item>
+        <item quantity="other">The password is incorrect. You have %1$s attempts remaining.</item>
+    </plurals>
     <string name="tk_badgeInformation_furtherInformation_link_text">Further Information</string>
-    <string name="tk_badgeInformation_furtherInformation_link_value">https://www.eid.admin.ch/en/swiyu-informs-signals-and-alerts</string>
+    <string name="tk_badgeInformation_furtherInformation_link_value">https://swiyu.admin.ch/en/20250902-swiyu-informs-signals-and-alerts</string>
     <string name="tk_badgeInformation_inBaseRegistry_hint">Hint: Only share your data if you trust %1$s For example, if you believe that %2$s is requesting too much data, you may file a report. The Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures.</string>
     <string name="tk_badgeInformation_inBaseRegistry_primary">%s is solely registered in the base registry</string>
     <string name="tk_badgeInformation_inBaseRegistry_secondary">Based on this information the Confederation does not know who they are. Improper use of the Infrastructure can be examined.</string>
@@ -69,15 +102,15 @@
     <string name="tk_badgeInformation_inTrustRegistry_secondary">The Confederation has verified their entries.</string>
     <string name="tk_badgeInformation_legitimateIssuer_primary">%s is a legitimate issuer of this credential.</string>
     <string name="tk_badgeInformation_legitimateVerifier_primary">%s is a legitimate verifier of this credential.</string>
-    <string name="tk_badgeInformation_nonCompliant_hint">Hint: Only share your data if you trust %1$s. For example, if you believe that %2$s is requesting too much data, you may file a report. The Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures.</string>
-    <string name="tk_badgeInformation_nonCompliant_primary">%s is using the infrastructure in a non-compliant manner.</string>
+    <string name="tk_badgeInformation_nonCompliant_hint">Only share your data if you trust this actor. \n\nIf you believe that this actor is requesting too much data, you may file a report.\n\nThe Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures.</string>
+    <string name="tk_badgeInformation_nonCompliant_primary">%s has been reported as non-compliant</string>
     <string name="tk_badgeInformation_nonCompliant_secondary">Reasoning:</string>
     <string name="tk_badgeInformation_notInSystem_hint">Hint: Only share your data if you trust %1$s For example, if you believe that %2$s is requesting too much data, you may file a report. The Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures. An exclusion from the registries is not possible.</string>
     <string name="tk_badgeInformation_notInSystem_primary">%s is registered neither in the base nor the trust registry.</string>
     <string name="tk_badgeInformation_notInSystem_secondary">The Confederation possesses no information about their trustworthiness.</string>
     <string name="tk_badgeInformation_notLegitimateIssuer_primary">%s is not a legitimate issuer of this credential.</string>
     <string name="tk_badgeInformation_notLegitimateVerifier_primary">%s is not a legitimate verifier of this credential.</string>
-    <plurals name="tk_settings_securityPrivacy_confirmPassword_inputError">
+    <plurals name="settings_general_securityPrivacy_changePassword_newPassword_error_note">
         <item quantity="one">The password is incorrect. You have %1$s attempt remaining. (%2$s)</item>
         <item quantity="other">The password is incorrect. You have %1$s attempts remaining. (%2$s)</item>
     </plurals>
@@ -85,7 +118,7 @@
         <item quantity="one">The password is incorrect. You have %s attempt remaining.</item>
         <item quantity="other">The password is incorrect. You have %s attempts remaining.</item>
     </plurals>
-    <plurals name="tk_settings_securityPrivacy_currentPassword_inputError">
+    <plurals name="settings_general_securityPrivacy_changePassword_currentPassword_error_note">
         <item quantity="one">The password is incorrect. You have %1$s attempt remaining. (%2$s)</item>
         <item quantity="other">The password is incorrect. You have %1$s attempts remaining. (%2$s)</item>
     </plurals>
@@ -93,10 +126,18 @@
         <item quantity="one">The password is incorrect. You have %s attempt remaining.</item>
         <item quantity="other">The password is incorrect. You have %s attempts remaining.</item>
     </plurals>
-    <string name="tk_changepassword_step1_note1">Current password</string>
-    <string name="tk_changepassword_step2_note2">Between 6 and 64 characters</string>
-    <string name="tk_changepassword_step3_note1">Confirm new password</string>
-    <string name="tk_changepassword_successful_notification">Password successfully changed</string>
+    <string name="settings_general_securityPrivacy_changePassword_currentPassword_note">Current password</string>
+    <string name="settings_general_securityPrivacy_changePassword_newPassword_length_note">The password must be at least 6 characters long</string>
+    <string name="settings_general_securityPrivacy_changePassword_newPassword_confirmation_note">Confirm new password</string>
+    <string name="settings_general_securityPrivacy_changePassword_successful_body">Password successfully changed</string>
+    <string name="settings_general_securityPrivacy_changePassword_tooMany_attempts">Too many attempts. Please set a new password.</string>
+    <string name="tk_credentialOffer_loading_primary">Just a moment, please</string>
+    <string name="tk_credentialOffer_loading_secondary">We are checking the issuer and preparing your credential.</string>
+    <string name="credentialOffer_txCode_screenTitle">Enter Code</string>
+    <string name="credentialOffer_txCode_label">Enter code</string>
+    <string name="credentialOffer_txCode_description_default">Enter the code you received from the issuing organisation</string>
+    <string name="credentialOffer_txCode_error_invalidCode">That code doesn’t match. Please try again.</string>
+    <string name="credentialOffer_txCode_clear_button_alt">Empty the field</string>
     <string name="tk_credentialOffer_error_credentialRequestDenied_description">Credential request rejected</string>
     <string name="tk_credentialOffer_error_insufficientScope_description">Insufficient scope</string>
     <string name="tk_credentialOffer_error_invalidClient_description">Invalid client</string>
@@ -117,8 +158,6 @@
     <string name="tk_credentialOffer_error_unknownCredentialConfiguration_description">Unknown credential configuration</string>
     <string name="tk_credentialOffer_error_unknownCredentialIdentifier_description">Unknown credential identifier</string>
     <string name="tk_credential_offer_issuer_name_unknown">Unknown issuer</string>
-    <string name="tk_credential_status_demo">Demo</string>
-    <string name="tk_credential_status_demo_alt">Credential demo</string>
     <string name="tk_credential_status_invalid">Expired</string>
     <string name="tk_credential_status_invalid_alt">Credential expired</string>
     <string name="tk_credential_status_notYetValid">valid from %s</string>
@@ -143,7 +182,7 @@
     <string name="tk_credentialDetail_issuanceType_label">Issuance type</string>
     <string name="tk_credentialDetail_issuanceType_standard">Standard</string>
     <string name="tk_credentialDetail_issuanceType_batch">Batch</string>
-    <string name="tk_credentialDetail_issuanceInfo_more_info_link">https://www.eid.admin.ch/en/so-wird-die-e-id-unverknuepfbar-e</string>
+    <string name="tk_credentialDetail_issuanceInfo_more_info_link">https://swiyu.admin.ch/en/20250618-how-to-make-the-e-id-unlinkable</string>
     <string name="tk_credentialDetail_standardIssuanceInfo_title">Standard Issuance</string>
     <string name="tk_credentialDetail_standardIssuanceInfo_body">This credential was issued as an individual credential.\n\nIt uses the same credential for each use and is optimized for the intended purpose.\n\nUse is carried out in accordance with the applicable data protection regulations.</string>
     <string name="tk_credentialDetail_batchIssuanceInfo_title">Batch Issuance</string>
@@ -173,7 +212,7 @@
     <string name="tk_eidRequest_attestation_clientNotSupported_secondary">Please use the official swiyu app or another compatible wallet app.</string>
     <string name="tk_eidRequest_attestation_deviceNotSupported_button_close">Close</string>
     <string name="tk_eidRequest_attestation_deviceNotSupported_link_text">Help and FAQ</string>
-    <string name="tk_eidRequest_attestation_helpLink_url">https://www.eid.admin.ch/en/hilfe-e</string>
+    <string name="tk_eidRequest_attestation_helpLink_url">https://swiyu.admin.ch/en/help</string>
     <string name="tk_eidRequest_attestation_loading_primary">Just a moment, please</string>
     <string name="tk_eidRequest_attestation_loading_secondary">We’re checking your device in the background to make sure everything’s safe and works smoothly.</string>
     <string name="tk_eidRequest_attestation_unexpectedError_button_close">Close</string>
@@ -190,17 +229,85 @@
     <string name="tk_eidRequest_clientAttestation_service_error_title">Something went wrong in the preparation of the e-ID request</string>
     <string name="tk_eidRequest_clientAttestation_securityCheck_error_title">Can\'t verify security of your device</string>
     <string name="tk_eidRequest_clientAttestation_securityCheck_error_body">We couldn\'t complete the security check. Please try again later.</string>
+    <string name="eidRequest_documentTypeSelection_screenTitle">Choose your ID</string>
+    <string name="eidRequest_documentTypeSelection_infoCard_cellTitle">Which applies to you?</string>
+    <string name="eidRequest_documentTypeSelection_infoCard_cellBody">The documents you can use to order your e-ID depend on your answer.</string>
+    <string name="eidRequest_documentTypeSelection_swissCitizen_cellTitle">I am a Swiss citizen</string>
+    <string name="eidRequest_documentTypeSelection_swissCitizen_cellBody">Swiss passport or identity card</string>
+    <string name="eidRequest_documentTypeSelection_residentPermit_cellTitle">I have a residence permit</string>
+    <string name="eidRequest_documentTypeSelection_residentPermit_cellBody">EU/EFTA or non-EU/EFTA</string>
+    <string name="eidRequest_documentSelection_screenTitle">Choose your ID</string>
     <string name="tk_eidRequest_documentSelection_idCard">Swiss ID Card</string>
+    <string name="eidRequest_documentSelection_idCard_note">Can only be used online if it has a chip. The next step shows you how to check.</string>
     <string name="tk_eidRequest_documentSelection_passport">Swiss Passport</string>
-    <string name="tk_eidRequest_documentSelection_primary">Choose your document</string>
+    <string name="eidRequest_documentSelection_passport_note">Has the chip needed to order your e-ID online.</string>
     <string name="tk_eidRequest_documentSelection_residentPermit">Swiss Resident Permit</string>
-    <string name="tk_eidRequest_documentSelection_secondary">Select one of the listed documents to proof your eligibility. Only original and valid documents will be accepted.</string>
+    <string name="eidRequest_documentSelection_infoCard_cellTitle">Which document do you want to use?</string>
+    <string name="eidRequest_documentSelection_infoCard_cellBody">You will scan it in the next steps.</string>
+    <string name="eidRequest_documentSelection_additionalIds_sectionTitle">Also possible</string>
+    <string name="eidRequest_documentSelection_euEfta_residentPermit">EU/EFTA residence permit</string>
+    <string name="eidRequest_documentSelection_nonEuEfta_residentPermit">Non-EU/EFTA residence permit</string>
+    <string name="eidRequest_documentSelection_legitimationCard">Legitimation cards</string>
+    <string name="eidRequest_onSiteProcess_residentPermit_title">Get your e-ID in person</string>
+    <string name="eidRequest_onSiteProcess_residentPermit_body">Your resident permit card does not have the chip needed to order your e-ID online. Start an on-site request instead.</string>
+    <string name="eidRequest_onSiteProcess_swissId_title">Use your Swiss passport instead</string>
+    <string name="eidRequest_onSiteProcess_swissId_body">Your Swiss identity card does not have the chip needed to continue online. Use your Swiss passport or start an on-site request.</string>
+    <string name="eidRequest_onSiteProcess_usePassport_button">Use Swiss passport</string>
+    <string name="eidRequest_onSiteProcess_onSiteRequest_button">Order on-site</string>
+    <string name="eidRequest_onSiteIntro_screenTitle">Order on-site</string>
+    <string name="eidRequest_onSiteIntro_infoCard_cellTitle">Order your e-ID at an office</string>
+    <string name="eidRequest_onSiteIntro_infoCard_cellBody">Book an appointment online and visit the office in person. The office checks your identity there.</string>
+    <string name="eidRequest_onSiteIntro_howItWorks_sectionTitle">How it works</string>
+    <string name="eidRequest_onSiteIntro_fillForm_title">Fill in the form</string>
+    <string name="eidRequest_onSiteIntro_fillForm_body">Enter your details in the request form.</string>
+    <string name="eidRequest_onSiteIntro_bookAppointment_title">Book an appointment</string>
+    <string name="eidRequest_onSiteIntro_bookAppointment_body">Choose a date and time that suits you.</string>
+    <string name="eidRequest_onSiteIntro_visitOffice_title">Visit the office</string>
+    <string name="eidRequest_onSiteIntro_visitOffice_body">Your identity is checked and your e-ID is issued.</string>
+    <string name="eidRequest_onSiteIntro_receiveEId_title">Receive e-ID in your swiyu wallet</string>
+    <string name="eidRequest_onSiteIntro_fee_note">The office may charge a fee. The amount depends on your canton.</string>
+    <string name="eidRequest_onSiteIntro_onSiteRequest_button">Open request form</string>
+    <string name="eidRequest_onSiteIntro_onSiteRequest_linkValue">https://www.eid.admin.ch/en</string>
+    <string name="eidRequest_onSiteIntro_skip_button">Not now</string>
+    <string name="eidRequest_noChipDocument_title">This document has no chip</string>
+    <string name="eidRequest_noChipDocument_swissId_body">To order your e-ID online, you need an identity document with a chip. Your Swiss identity card doesn’t have one, but you can use your Swiss passport or order your e-ID in person at an office.</string>
+    <string name="eidRequest_noChipDocument_residentPermit_body">To order your e-ID online, you need an identity document with a chip. Your residence permit does not have one, but you can order your e-ID in person at an office.</string>
+    <string name="eidRequest_noChipDocument_usePassport_button">Use Swiss passport</string>
+    <string name="eidRequest_noChipDocument_onSiteRequest_button">Order on-site</string>
+    <string name="eidRequest_noChipDocument_skip_button">Not now</string>
+    <string name="eidRequest_nfcLogoInfo_infoCard_cellTitle">Does your ID card have the symbol for data chip?</string>
+    <string name="eidRequest_nfcLogoInfo_infoCard_cellBody">Look for this symbol on the front of your card, as shown below.</string>
+    <string name="eidRequest_nfcLogoInfo_infoCard_note">Not sure if your document has a chip? Tap \'Yes\', we will check it for you when you scan your document.</string>
+    <string name="eidRequest_nfcLogoInfo_positive_button">Yes</string>
+    <string name="eidRequest_nfcLogoInfo_negative_button">No</string>
+    <string name="eidRequest_nfcLogoInfo_card_alt">Example ID card showing the NFC chip symbol on the front</string>
     <string name="tk_eidRequest_mrz_loading_primary">Just a moment, please</string>
     <string name="tk_eidRequest_mrz_loading_secondary">Your MRZ data is being prepared and sent for validation.</string>
+    <string-array name="eidRequest_nfcScan_passport_body">
+        <item>Hold passport against the back of your device</item>
+        <item>Move slowly until a signal is detected</item>
+        <item>Keep still until the process finishes</item>
+    </string-array>
+    <string-array name="eidRequest_nfcScan_swissId_body">
+        <item>Hold Swiss identity card against the back of your device</item>
+        <item>Move slowly until a signal is detected</item>
+        <item>Keep still until the process finishes</item>
+    </string-array>
+    <string-array name="eidRequest_nfcScan_residentPermit_body">
+        <item>Hold residence permit against the back of your device</item>
+        <item>Move slowly until a signal is detected</item>
+        <item>Keep still until the process finishes</item>
+    </string-array>
+    <string name="eidRequest_nfcScan_troubleshoot_title">If it doesn’t work:</string>
+    <string-array name="eidRequest_nfcScan_troubleshoot_items">
+        <item>Adjust the position and try again</item>
+        <item>Remove your phone case</item>
+    </string-array>
+    <string name="eidRequest_nfcScan_passport_title">How your phone reads the passport</string>
+    <string name="eidRequest_nfcScan_swissId_title">How your phone reads the Swiss identity card</string>
+    <string name="eidRequest_nfcScan_residentPermit_title">How your phone reads the residence permit</string>
     <string name="tk_eidRequest_nfcScan_loading_primary">Preparing to scan…</string>
-    <string name="tk_eidRequest_nfcScan_intro_primary">How your phone reads the passport</string>
     <string name="tk_eidRequest_nfcScan_intro_primaryButton">Start NFC scan</string>
-    <string name="tk_eidRequest_nfcScan_intro_secondary">• Hold Passport against the back of your device\n• Move slowly until a signal is detected\n• Keep still until the process finishes\n\nIf it doesn’t work:\n• Adjust the position and try again\n• Remove your phone case</string>
     <string name="tk_eidRequest_nfcScan_chipDetection_primary">Scanning for NFC chip</string>
     <string name="tk_eidRequest_nfcScan_chipDetection_secondary">Hold your device close to the document.</string>
     <string name="tk_eidRequest_nfcScan_chipDetection_button_scanning">Reading</string>
@@ -212,10 +319,10 @@
     <string name="tk_eidRequest_nfcScan_error_primary">Identity document not fully read</string>
     <string name="tk_eidRequest_nfcScan_error_secondary">We could not read the identity document. Please hold the document steady against the device and try again.</string>
     <string name="tk_eidRequest_nfcScan_error_button_retry">Try again</string>
-    <string name="tk_eidRequest_nfcScan_failure_primary">Document scan failed</string>
-    <string name="tk_eidRequest_nfcScan_failure_secondary">Document scanning failed multiple times. You can continue without scanning.\n\nYou may be asked to confirm possession of your document in a later step.</string>
-    <string name="tk_eidRequest_nfcScan_failure_button_retry">Retry document scan</string>
-    <string name="tk_eidRequest_nfcScan_failure_button_continue">Continue without scanning</string>
+    <string name="tk_eidRequest_nfcScan_failure_primary">Identity document not fully read</string>
+    <string name="tk_eidRequest_nfcScan_failure_secondary">We could not read the identity document. Please hold the document steady against the device and try again.</string>
+    <string name="tk_eidRequest_nfcScan_failure_button_retry">Try again</string>
+    <string name="tk_eidRequest_nfcScan_failure_button_close">Close</string>
     <string name="tk_eidRequest_nfcScan_nfcDisabled_primary">NFC not enabled</string>
     <string name="tk_eidRequest_nfcScan_nfcDisabled_secondary">NFC is turned off on your device. Please enable NFC in the system settings.</string>
     <string name="tk_eidRequest_nfcScan_nfcDisabled_button_enable">Enable NFC</string>
@@ -234,7 +341,7 @@
     <string name="tk_eidRequest_guardianVerification_noCredential_primary">No valid credential found</string>
     <string name="tk_eidRequest_guardianVerification_noCredential_secondary">You don’t have the required credential in your wallet to continue. To proceed, please set up your electronic identity first.</string>
     <string name="tk_eidRequest_guardianVerification_noCredential_link_text">Help &amp; FAQ</string>
-    <string name="tk_eidRequest_guardianVerification_noCredential_link_url">https://www.eid.admin.ch/en/hilfe-e</string>
+    <string name="tk_eidRequest_guardianVerification_noCredential_link_url">https://swiyu.admin.ch/en/help</string>
     <string name="tk_eidRequest_guardianVerification_noCredential_button_requestEId">Request e-ID</string>
     <string name="tk_eidRequest_guardianVerification_noCredential_button_cancel">Cancel process</string>
     <string name="tk_eidRequest_guardianVerification_networkError_primary">Network error</string>
@@ -283,7 +390,7 @@
     <string name="tk_getEid_consentPending_avReady_secondary">Please verify your identity by %s, otherwise your order will be canceled.\n\nYour parents’ or legal guardian’s consent is still missing. You need to obtain the consent first in order to proceed.</string>
     <string name="tk_getEid_dataPrivacy_body">We attach great importance to the protection of your data and your privacy. To create an e-ID, we require your consent to the data protection declaration.</string>
     <string name="tk_getEid_dataPrivacy_link_text">Privacy Statement</string>
-    <string name="tk_getEid_dataPrivacy_link_value">https://www.eid.admin.ch/en/swiyu-privacy-e</string>
+    <string name="tk_getEid_dataPrivacy_link_value">https://swiyu.admin.ch/en/swiyu-wallet-privacy-statement</string>
     <string name="tk_getEid_dataPrivacy_primaryButton">Agree and continue</string>
     <string name="tk_getEid_dataPrivacy_title">Privacy Statement</string>
     <string name="tk_getEid_expired_primary">Order has expired.</string>
@@ -332,7 +439,7 @@
     <string name="tk_getEid_notification_declined_primary">Verification of %s identity was not successful.</string>
     <string name="tk_getEid_notification_declined_secondary">Unfortunately, we were unable to verify the identity. Tap ‘Learn more’ for further information.</string>
     <string name="tk_getEid_notification_declined_button">Learn more</string>
-    <string name="tk_getEid_notification_declined_faqLink">https://www.eid.admin.ch/en</string>
+    <string name="tk_getEid_notification_declined_faqLink">https://swiyu.admin.ch/en</string>
     <string name="tk_getEid_notification_walletPairing_primary">Final steps for your e-ID</string>
     <string name="tk_getEid_notification_walletPairing_secondary">Please select your devices and verify your identity to complete your e-ID order.</string>
     <string name="tk_getEid_notification_walletPairing_button">Continue</string>
@@ -374,19 +481,21 @@
     <string name="tk_getEid_walletPairing1_networkError_primary">Network error</string>
     <string name="tk_getEid_walletPairing1_networkError_secondary">Please try again.</string>
     <string name="tk_getEid_walletPairing1_networkError_button_closeError">Ok</string>
-    <string name="tk_getEid_notSuported_body">Your device does not have a motion sensor (gyroscope) that detects how your phone moves or tilts. This sensor is required to complete the e-ID request.\n\nPlease use another device and try again.</string>
-    <string name="tk_getEid_notSuported_primaryButton">Close</string>
-    <string name="tk_getEid_notSuported_title">Not supported device</string>
+    <string name="tk_getEid_notSupported_primaryButton">Close</string>
+    <string name="tk_getEid_notSupported_gyroscope_title">Not supported device</string>
+    <string name="tk_getEid_notSupported_gyroscope_body">Your device does not have a motion sensor (gyroscope) that detects how your phone moves or tilts. This sensor is required to complete the e-ID request.\n\nPlease use another device and try again.</string>
+    <string name="tk_getEid_notSupported_nfc_title">Not supported device</string>
+    <string name="tk_getEid_notSupported_nfc_body">Your device does not have a NFC reader. This is required to complete the e-ID request.\n\nPlease use another device and try again.</string>
     <string name="tk_getEid_externalDeviceDetected_primary">External device detected</string>
     <string name="tk_getEid_externalDeviceDetected_secondary">The process does not allow using external devices. Please unplug that device from your phone and try again.</string>
     <string name="tk_getEid_externalDeviceDetected_button_close">Close</string>
     <string name="tk_global_back_alt">Back</string>
     <string name="tk_global_cancel">Cancel</string>
-    <string name="tk_global_changepassword">Change password</string>
+    <string name="settings_general_securityPrivacy_changePassword_screenTitle">Change password</string>
     <string name="tk_global_close">Done</string>
     <string name="tk_global_close_alt">Close</string>
     <string name="tk_global_closewarning_alt">Close warning</string>
-    <string name="tk_global_continue">Next</string>
+    <string name="global_continue_body">Continue</string>
     <string name="tk_global_continue_button">Continue</string>
     <string name="tk_global_delete">Delete</string>
     <string name="tk_global_retry">Try again</string>
@@ -399,7 +508,7 @@
     <string name="tk_global_loginbiometric_primarybutton">Log in with biometrics</string>
     <string name="tk_global_loginpassword_secondarybutton">Log in with password</string>
     <string name="tk_global_moreoptions_alt">More options</string>
-    <string name="tk_global_newpassword">New password</string>
+    <string name="settings_general_securityPrivacy_changePassword_newPassword_screenTitle">New password</string>
     <string name="tk_global_no">No thanks</string>
     <string name="tk_global_sensitive_data">Sensitive</string>
     <string name="tk_global_sensitive_data_alt">Sensitive Information</string>
@@ -411,6 +520,12 @@
     <string name="tk_error_governance_error_secondary">For your safety, this request has been blocked. It doesn’t meet our platform guidelines.</string>
     <string name="tk_gov_error_unknownRegistry_description">DID or StatusList is not hosted on a swiyu registry of the corresponding environment</string>
     <string name="tk_gov_error_invalidEnvironment_description">DID, StatusList or Trust Statements are not in PROD environment</string>
+    <string name="tk_home_announcement_close_button">Close</string>
+    <string name="tk_home_announcement_moreInfo_button">Get more information</string>
+    <string name="tk_home_announcement_testCredentialsRemoved_body">All test credentials, including Beta-IDs, have been removed from swiyu Wallet. Testing is no longer available in this app.</string>
+    <string name="tk_home_announcement_testCredentialsRemoved_detailBody">All test credentials, including Beta-IDs, have been removed from swiyu Wallet. Testing is no longer available in this app.\n\nFor testing purposes, use the dedicated swiyu Sandbox Wallet app.</string>
+    <string name="tk_home_announcement_testCredentialsRemoved_detailTitle">Test credentials removed</string>
+    <string name="tk_home_announcement_testCredentialsRemoved_title">Test credentials removed</string>
     <string name="tk_home_menu_button_altText">More options</string>
     <string name="tk_home_notification_credential_accepted">Credential has been added.</string>
     <string name="tk_home_notification_credential_declined">Credential has been declined.</string>
@@ -431,18 +546,18 @@
         <item quantity="other">Please try again in %s seconds.</item>
     </plurals>
     <string name="tk_login_locked_secondarybutton_text">Forgotten your password?</string>
-    <string name="tk_login_locked_secondarybutton_value">https://www.eid.admin.ch/en/help-swiyu-safety-e</string>
+    <string name="tk_login_locked_secondarybutton_value">https://swiyu.admin.ch/en/help</string>
     <string name="tk_login_locked_title">Sorry, the swiyu app is currently unavailable. Please try again later.</string>
     <string name="tk_login_password_body">Please enter your password:</string>
-    <string name="tk_login_password_note">Password</string>
+    <string name="global_password_body">Password</string>
     <plurals name="tk_login_input_error_numberOfTriesLeft">
         <item quantity="one">You have %s attempt remaining</item>
         <item quantity="other">You have %s attempts remaining</item>
     </plurals>
     <string name="tk_login_passwordfailed_notification">The password is incorrect. Please try again.</string>
     <string name="tk_login_variant_body">The swiyu app is locked</string>
-    <string name="tk_menu_activatingBiometrics_android_body">Please enter your swiyu password to activate biometric unlocking.</string>
-    <string name="tk_menu_deactivatingBiometrics_android_note">Please enter your swiyu password to disable biometric unlocking.</string>
+    <string name="settings_general_securityPrivacy_biometrics_enable_note">Please enter your swiyu password to activate biometric unlocking.</string>
+    <string name="settings_general_securityPrivacy_biometrics_disable_note">Please enter your swiyu password to disable biometric unlocking.</string>
     <string name="menu_help_body">Help &amp; Contact</string>
     <string name="menu_orderBetaId_body">Create Beta-ID</string>
     <string name="menu_orderEid_body">Order e-ID</string>
@@ -450,7 +565,7 @@
     <string name="tk_menu_language_android_selected_language">Selected language</string>
     <string name="tk_nonCompliance_list_excessiveData_body">During a data request, more information about me was requested than necessary.</string>
     <string name="tk_nonCompliance_list_excessiveData_title">Excessive data request</string>
-    <string name="nonCompliance_report_form_context_title">Context (optional)</string>
+    <string name="nonCompliance_report_form_context_title">Reference (optional)</string>
     <string name="nonCompliance_report_form_context_maxCharacter_footer">Please write at most 500 characters</string>
     <string name="nonCompliance_report_form_context_placeholder">Please describe the incident as precisely as possible…</string>
     <string name="nonCompliance_report_form_context_footer">Please write at least 20 characters</string>
@@ -474,7 +589,7 @@
     <string name="nonCompliance_reportIntro_title">Report a compliance concern</string>
     <string name="nonCompliance_reportIntro_body">Help us investigate a potential compliance issue…</string>
     <string name="nonCompliance_reportIntro_privacyStatement_linkText">Privacy Statement</string>
-    <string name="nonCompliance_reportIntro_privacyStatement_linkValue">https://www.eid.admin.ch/en/swiyu-privacy-e</string>
+    <string name="nonCompliance_reportIntro_privacyStatement_linkValue">https://swiyu.admin.ch/en/swiyu-wallet-privacy-statement</string>
     <string name="credential_reportIssuer_button">Report Issuer</string>
     <string name="receive_declineOffer_declineAndReport_button">Decline and report</string>
     <string name="present_result_declined_report_button">Report this request</string>
@@ -493,7 +608,7 @@
     <string name="tk_nonCompliance_report_form_email_error">Please enter a valid email address.</string>
     <string name="tk_nonCompliance_report_form_reportSection_title">Report</string>
     <string name="tk_nonCompliance_report_form_send_button">Send</string>
-    <string name="tk_nonCompliance_report_info_moreInformation_link_value">https://www.eid.admin.ch/en/swiyu-privacy-e</string>
+    <string name="tk_nonCompliance_report_info_moreInformation_link_value">https://swiyu.admin.ch/en/swiyu-wallet-privacy-statement</string>
     <string name="tk_nonCompliance_report_info_moreInformation_link_text">Show more tips</string>
     <string name="tk_nonCompliance_report_info_footer">Your personal data will remain anonymous, and only the essential information will be transmitted for analysis.</string>
     <string name="tk_onboarding_analytics_button_primary">Allow</string>
@@ -501,7 +616,7 @@
     <string name="tk_onboarding_analytics_primary">Contribute anonymously to improving the app</string>
     <string name="tk_onboarding_analytics_secondary">Take advantage of an app tailored to your needs. Do you want to share your anonymous user data with the development team in return?</string>
     <string name="tk_onboarding_analytics_tertiary_link_text">Data protection and security</string>
-    <string name="tk_onboarding_analytics_tertiary_link_value">https://www.eid.admin.ch/en/swiyu-privacy-e</string>
+    <string name="tk_onboarding_analytics_tertiary_link_value">https://swiyu.admin.ch/en/swiyu-wallet-privacy-statement</string>
     <string name="tk_onboarding_biometricsPermissionDisabledDevice_primary">Biometric unlocking is not activated for this device.</string>
     <string name="tk_onboarding_biometricsPermissionDisabled_button_primary">Go to settings</string>
     <string name="tk_onboarding_biometricsPermissionDisabled_primary">Biometric unlocking not activated</string>
@@ -526,7 +641,7 @@
     <string name="tk_onboarding_introductionStep_yourData_primary">Your data belongs to you</string>
     <string name="tk_onboarding_introductionStep_yourData_secondary">You have control over who can check your ID data, and when. No access without permission.</string>
     <string name="tk_onboarding_introductionStep_yourData_tertiary_link_text">More about decentralised data management</string>
-    <string name="tk_onboarding_introductionStep_yourData_tertiary_link_value">https://www.eid.admin.ch/en/technology</string>
+    <string name="tk_onboarding_introductionStep_yourData_tertiary_link_value">https://swiyu.admin.ch/en/security-and-data-protection</string>
     <string name="tk_onboarding_nopasswordmismatch_notification">The passwords do not match. Please try again.</string>
     <plurals name="tk_onboarding_passwordConfirmation_input_error_numberOfTriesLeft">
         <item quantity="one">You have %s attempt remaining</item>
@@ -604,7 +719,7 @@
     <string name="tk_receive_credentialOffer_headerSection_secondary">Would like to issue the following credential:</string>
     <string name="tk_receive_credentialOffer_hiddenGoToDetails">Go to details</string>
     <string name="tk_receive_credentialOffer_nonCompliantActorWarning_primary">This profile has been reported</string>
-    <string name="tk_receive_credentialOffer_nonCompliantActorWarning_secondary">Do you want to add the credential to your wallet anyway.</string>
+    <string name="tk_receive_credentialOffer_nonCompliantActorWarning_secondary">Do you want to add the credential to your wallet anyway?</string>
     <string name="tk_receive_declineOffer_primary">Decline credential?</string>
     <string name="tk_receive_declineOffer_primaryButton">Decline credential</string>
     <string name="tk_receive_declineOffer_ternaryButton">Decline credential and Report</string>
@@ -613,32 +728,42 @@
     <string name="tk_receive_jump_to_details">Go to personal details</string>
     <string name="tk_settings_accessibility_title">Accessibility</string>
     <string name="tk_settings_accessibility_declaration_link_text">Accessibility Declaration</string>
-    <string name="tk_settings_accessibility_declaration_link_value">https://www.eid.admin.ch/en/accessibility-in-the-federal-administration</string>
+    <string name="tk_settings_accessibility_declaration_link_value">https://swiyu.admin.ch/en/accessibility-in-the-federal-administration</string>
     <string name="tk_settings_accessibility_report_issue_link_text">Report Accessibility Issue</string>
     <string name="tk_settings_accessibility_report_issue_link_value">https://forms.eid.admin.ch/</string>
     <string name="tk_settings_activityHistory_deletion_confirmationPrimary">Delete entire history?</string>
     <string name="tk_settings_activityHistory_deletion_confirmationSecondary">You won\'t be able to restore or report these activities anymore</string>
     <string name="tk_settings_activityHistory_deletion_primary">Delete entire activity history</string>
     <string name="tk_settings_activityHistory_deletion_successMessage">Activity history deleted</string>
-    <string name="tk_settings_activityHistory_title">History Settings</string>
+    <string name="settings_general_securityPrivacy_dataProtection_activityHistory_screenTitle">History Settings</string>
     <string name="tk_settings_activityHistory_deletion_toggleHistory_confirmationButtonPrimary">Confirm</string>
     <string name="tk_settings_activityHistory_deletion_toggleHistory_confirmationPrimary">Turn off entire history?</string>
     <string name="tk_settings_activityHistory_deletion_toggleHistory_confirmationSecondary">If you turn off the history, future activities for all credential won\'t be saved. You won\'t be able to check or report these activities anymore.</string>
     <string name="tk_settings_activityHistory_deletion_toggleHistory_primary">Save all activities</string>
     <string name="tk_settings_activityHistory_deletion_toggleHistory_secondary">Existing history will be kept unless you delete them.</string>
-    <string name="tk_settings_diagnosticData_appCrash">App crashes</string>
-    <string name="tk_settings_diagnosticData_body">When sharing diagnostic data, the swiyu app occasionally sends anonymous, non-personal information. This data helps us to continuously improve the app and fix errors more quickly. It cannot be traced back to you personally.\n\nInformation transmitted anonymously includes:\n</string>
-    <string name="tk_settings_diagnosticData_communicationError">Communication error</string>
-    <string name="tk_settings_diagnosticData_generalError">Communication errors</string>
-    <string name="tk_settings_diagnosticData_title">Diagnostic data</string>
-    <string name="tk_settings_general_feedback_link_text">Give feedback</string>
-    <string name="tk_settings_general_feedback_link_value">https://findmind.ch/c/feedback_public_beta_en</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_appCrash_body">App crashes</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_body">When sharing diagnostic data, the swiyu app occasionally sends anonymous, non-personal information. This data helps us to continuously improve the app and fix errors more quickly. It cannot be traced back to you personally.\n\nInformation transmitted anonymously includes:\n</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_communicationError_body">Communication error</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_generalError_body">General error messages</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticData_screenTitle">Diagnostic data</string>
+    <string name="settings_general_feedback_linkText">Give feedback</string>
+    <string name="settings_general_feedback_linkValue">https://findmind.ch/c/feedback_public_beta_en</string>
     <string name="settings_help_contact_linkText">Help &amp; Contact</string>
-    <string name="settings_help_contact_linkValue">https://www.eid.admin.ch/en/hilfe-e</string>
+    <string name="settings_help_contact_linkValue">https://swiyu.admin.ch/en/help</string>
     <string name="settings_legal_accessibility_body">Accessibility</string>
     <string name="settings_legal_legalNotice_body">Legal notice</string>
     <string name="settings_legal_licences_body">Licences</string>
     <string name="settings_legal_sectionTitle">General</string>
+    <string name="tk_settings_backup_createBackup">Create backup file</string>
+    <string name="tk_settings_backup_createBackup_sectionTitle">Create backup</string>
+    <string name="tk_settings_backup_lastBackup_title">Last backup</string>
+    <string name="tk_settings_backup_showRecoveryKey_title">Show recovery key</string>
+    <string name="tk_settings_backup_swiyuBackup_body">Secure your credentials with encryption. Don’t lose your credentials, when you get a new phone or reinstall swiyu.</string>
+    <string name="tk_settings_backup_swiyuBackup_moreInformation_link_text">Show more</string>
+    <string name="tk_settings_backup_swiyuBackup_moreInformation_link_value">https://swiyu.admin.ch/en</string>
+    <string name="tk_settings_backup_swiyuBackup_title">swiyu backup</string>
+    <string name="tk_settings_backup_title">Backup &amp; Restore</string>
+    <string name="tk_settings_general_backup_body">Backup &amp; Restore</string>
     <string name="tk_settings_imprint_appInformation_appVersion">App Version</string>
     <string name="tk_settings_imprint_appInformation_body">The swiyu app is open source. Its source code can be viewed on GitHub.</string>
     <string name="tk_settings_imprint_appInformation_buildNumber">Build Number</string>
@@ -649,27 +774,27 @@
     <string name="tk_settings_imprint_legal_disclaimer_secondary">The authors accept no liability for the reliability and completeness of the information. We are not responsible for references and links to third-party websites.</string>
     <string name="tk_settings_imprint_legal_sectionTitle">Legal aspects</string>
     <string name="tk_settings_imprint_legal_termsOfUse_link_text">Terms of use</string>
-    <string name="tk_settings_imprint_legal_termsOfUse_link_value">https://www.eid.admin.ch/en/swiyu-terms-e</string>
+    <string name="tk_settings_imprint_legal_termsOfUse_link_value">https://swiyu.admin.ch/en/swiyu-wallet-terms-of-use</string>
     <string name="tk_settings_imprint_publisher_name">Federal Department of Justice and Police FDJP\nFederal Office of Justice FOJ</string>
     <string name="tk_settings_imprint_publisher_sectionTitle">Issuer, implementation and operation</string>
     <string name="tk_settings_imprint_title">Legal notice</string>
-    <string name="tk_settings_language_device">device language</string>
-    <string name="tk_settings_language_title">Language</string>
+    <string name="settings_general_deviceLanguage_body">Device language</string>
+    <string name="settings_general_language_screenTitle">Language</string>
     <string name="tk_settings_licences_body">Here you will find an overview of the software licences used by the swiyu app.\nThe licences comply with the FOITT privacy guidelines and the latest security standards. We would like to create transparency for our users with this list.</string>
     <string name="tk_settings_licences_title">Licences</string>
     <string name="tk_settings_securityPrivacy_biometrics_noHardware">The device has no compatible biometric hardware.</string>
     <string name="tk_settings_securityPrivacy_biometrics_pinChanged">Your biometrics have been deactivated because you changed your code.</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_activityHistory">Activity history</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_diagnosticData">diagnostic data</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_privacyPolicy_link_text">Privacy Statement</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_privacyPolicy_link_value">https://www.eid.admin.ch/en/swiyu-privacy-e</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_sectionTitle">Data protection and privacy</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_shareData_primary">Share diagnostic data</string>
-    <string name="tk_settings_securityPrivacy_dataProtection_shareData_secondary">To create an e-ID, we require your consent to the privacy policy</string>
-    <string name="tk_settings_securityPrivacy_security_changePassword">Change password</string>
-    <string name="tk_settings_securityPrivacy_security_sectionTitle">Security</string>
-    <string name="tk_settings_securityPrivacy_security_unlock">Unlock with biometrics</string>
-    <string name="tk_settings_securityPrivacy_title">Security and data protection</string>
+    <string name="settings_general_securityPrivacy_dataProtection_activityHistory_body">Activity history</string>
+    <string name="settings_general_securityPrivacy_dataProtection_diagnosticData_body">Diagnostic data</string>
+    <string name="settings_general_securityPrivacy_dataProtection_privacyPolicy_linkText">Privacy Statement</string>
+    <string name="settings_general_securityPrivacy_dataProtection_privacyPolicy_linkValue">https://swiyu.admin.ch/en/swiyu-wallet-privacy-statement</string>
+    <string name="settings_general_securityPrivacy_dataProtection_sectionTitle">Data protection &amp; privacy</string>
+    <string name="settings_general_securityPrivacy_dataProtection_shareData_body">Share diagnostic data</string>
+    <string name="settings_general_securityPrivacy_dataProtection_shareData_note">To create an e-ID, we require your consent to the privacy policy.</string>
+    <string name="settings_general_securityPrivacy_security_changePassword_body">Change password</string>
+    <string name="settings_general_securityPrivacy_security_sectionTitle">Security</string>
+    <string name="settings_general_securityPrivacy_security_unlockBiometric_body">Unlock with biometrics</string>
+    <string name="settings_general_securityPrivacy_screenTitle">Security &amp; data protection</string>
     <string name="settings_screenTitle">Settings</string>
     <string name="settings_general_language_body">Language</string>
     <string name="settings_general_sectionTitle">Wallet</string>
@@ -681,7 +806,7 @@
     <string name="tk_eidRequest_dataProcess_error_primary">Data Processing Issue</string>
     <string name="tk_eidRequest_dataProcess_error_secondary">The data couldn’t be processed. Please check your connection and try again.\n\nIf the issue continues, contact the support for assistance.</string>
     <string name="tk_eidRequest_dataProcess_link_textButton">Help &amp; FAQ</string>
-    <string name="tk_eidRequest_dataProcess_link_text">https://www.eid.admin.ch/en/help-eid-e</string>
+    <string name="tk_eidRequest_dataProcess_link_text">https://swiyu.admin.ch/en/help-e-id</string>
     <string name="tk_eidRequest_dataProcess_error_primaryButton">Try to send again</string>
     <string name="tk_eidRequest_dataProcess_error_secondaryButton">Cancel and restart verification</string>
     <string name="tk_eidRequest_dataProcess_declined_primary">Verification not successful</string>
@@ -751,6 +876,8 @@
     <string name="tk_eidRequest_scanDocumentSubmit_firstScanImageAlt">Image of first scan %s</string>
     <string name="tk_eidRequest_scanDocumentSubmit_secondScanImageTitle">Second scan</string>
     <string name="tk_eidRequest_scanDocumentSubmit_secondScanImageAlt">Image of second scan %s</string>
+    <string name="tk_eidRequest_scanDocumentSubmit_yourScanImageTitle">Image of your passport</string>
+    <string name="tk_eidRequest_scanDocumentSubmit_yourScanImageAlt">Image of your scan %s</string>
     <string name="tk_eidRequest_scanDocumentSubmit_secondaryButton">Scan again</string>
     <string name="tk_eidRequest_recordDocument_information_primary">Proceed</string>
     <string name="tk_eidRequest_recordDocument_information_secondary">• Keep the identity document ready\n• Avoid direct light and reflections\n• Align it within the frame\n• Slightly move and tilt the document\n• Repeat for page 2\n• Press the red button</string>
@@ -885,7 +1012,7 @@
     <string name="avbeam_notification_waitingForViz">Please wait while the visual zone is processed.</string>
     <string name="tk_error_generic_button_primary">Try again</string>
     <string name="tk_error_generic_helpLink_label">Help &amp; FAQ</string>
-    <string name="tk_error_generic_helpLink_value">https://www.eid.admin.ch/en/hilfe-e</string>
+    <string name="tk_error_generic_helpLink_value">https://swiyu.admin.ch/en/help</string>
     <string name="tk_error_generic_primary">Something went wrong</string>
     <string name="tk_error_generic_secondary">We’re unable to complete your request right now. This might be due to a temporary connection or system issue.</string>
     <string name="tk_deferredCredentialDetails_inProgress_contentBody">This certificate is still being processed. As soon as it is ready, you can activate and use it.</string>
@@ -905,7 +1032,7 @@
     <string name="tk_eidRequest_otp_email_title">Enter email address</string>
     <string name="tk_eidRequest_otp_unavailable_body">Registration for the test phase is temporarily not available. We kindly ask you to try again later.</string>
     <string name="tk_eidRequest_otp_unavailable_link_text">Visit status page</string>
-    <string name="tk_eidRequest_otp_unavailable_link_value">https://www.eid.admin.ch/en/swiyu-terms-e</string>
+    <string name="tk_eidRequest_otp_unavailable_link_value">https://swiyu.admin.ch/en/swiyu-wallet-terms-of-use</string>
     <string name="tk_eidRequest_otp_unavailable_primaryButton">Back to wallet</string>
     <string name="tk_eidRequest_otp_unavailable_title">Registration temporarily unavailable</string>
     <string name="tk_eidRequest_otp_intro_body">The \"order e-ID\" function is currently being tested and is available to only federal government employees with an email address ending in @federaloffice.admin.ch.</string>
@@ -936,11 +1063,11 @@
     <string name="tk_eidRequest_otp_settings_toggle">Bypass OTP</string>
     <string name="tk_settings_devs_title">Devs</string>
     <string name="tk_eidRequest_otp_legal_title">Terms &amp; Privacy</string>
-    <string name="verification_bluetooth_permission_allow">Allow Bluetooth access</string>
+    <string name="verification_bluetooth_permission_allow">Next</string>
     <string name="verification_bluetooth_permission_description">swiyu Check uses Bluetooth to transfer data securely in encrypted form.</string>
     <string name="verification_bluetooth_permission_open_settings">Open settings</string>
     <string name="verification_bluetooth_permission_title">swiyu Check would like to use Bluetooth</string>
-    <string name="verification_bluetooth_enable">Enable Bluetooth</string>
+    <string name="verification_bluetooth_enable">Next</string>
     <string name="qr_scanner_scan_tab">Scan</string>
     <string name="qr_scanner_code_tab">QR code</string>
     <string name="qr_generator_qr_alt_text">Your swiyu QR-Code</string>
@@ -958,17 +1085,22 @@
     <string name="tk_badgeInformation_trustedCheckApp_primary">This verifier is using the official swiyu Check app to verify your identity.</string>
     <string name="tk_badgeInformation_trustedCheckApp_secondary">Only share your data if you trust this verifier. If you believe too much data is being requested, you may file a report.</string>
     <string name="tk_badgeInformation_trustedCheckApp_hint">The Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures.</string>
-    <string name="tk_badgeInformation_notTrustedCheckApp_primary">This verifier is using an untrusted proximity verifier app.</string>
-    <string name="tk_badgeInformation_notTrustedCheckApp_secondary">Only share your data if you trust this verifier. If you believe too much data is being requested, you may file a report.</string>
-    <string name="tk_badgeInformation_notTrustedCheckApp_hint">The Federal Office of Justice will then initiate a review procedure and, if necessary, take further measures.</string>
-    <string name="tk_displayrefresh_body">This credential cannot be updated manually. If you notice incorrect or outdated data, please contact the issuer.</string>
-    <string name="tk_displayrefresh_refreshable_body">Keep your credential current by updating it whenever your details change — like after a name change or a birthday milestone.\n\nNew information added by the issuer will be included automatically. There is no need to request a new credential; your existing one gets refreshed in place.\n\nStill seeing something wrong? Reach out to the issuer.</string>
-    <string name="tk_displayrefresh_button_primarybutton">Update now</string>
-    <string name="tk_displayrefresh_loading_title">Updating credential</string>
-    <string name="tk_displayrefresh_menu_primarybutton">Update credential</string>
-    <string name="tk_displayrefresh_notification_success">Credential successfully updated.</string>
-    <string name="tk_displayrefresh_title">Update credential</string>
-    <string name="tk_displayrefresh_issuer_title">Issuer</string>
+    <string name="credentialUpdate_title">Update credential</string>
+    <string name="credentialUpdate_body">Keep your credential up to date by updating it whenever the information it contains changes.\n\nChanges and new information from the issuer are applied automatically. You don’t need to request a new credential – your existing credential is updated directly.\n\nStill seeing incorrect information? Please contact the issuer.</string>
+    <string name="credentialUpdate_button_update">Update now</string>
+    <string name="credentialUpdate_loading_title">Updating credential</string>
+    <string name="credentialUpdate_menu_primarybutton">Update credential</string>
+    <string name="credentialUpdate_notification_success">Credential successfully updated.</string>
+    <string name="credentialUpdate_notRefreshable_title">Update not possible</string>
+    <string name="credentialUpdate_notRefreshable_body">This credential can’t be updated.\n\nIf any information is incorrect or out of date, please contact the issuer.</string>
+    <string name="credentialUpdate_issuer_sectionTitle">Issued by</string>
+    <string name="credentialUpdate_issuanceDate_sectionTitle">Last update</string>
+    <string name="credentialUpdate_issuanceDate_cellTitle">Updated on</string>
+    <string name="credentialUpdate_refreshDate_sectionTitle">Issuance</string>
+    <string name="credentialUpdate_refreshDate_cellTitle">Date</string>
+    <string name="credentialUpdate_revoked_note">This credential has been revoked and can no longer be updated.</string>
+    <string name="credentialUpdate_toast_success">Update successful</string>
+    <string name="credentialUpdate_toast_failure">Failed to update. Please try again.</string>
     <string name="tk_versionEnforcement_blacklisted_button">Ask for support</string>
     <string name="tk_versionEnforcement_blacklisted_content">This device is not allowed. Get more information on our support website.</string>
     <string name="tk_versionEnforcement_blacklisted_title">Unsupported device</string>
@@ -992,4 +1124,11 @@
     <string name="settings_help_sectionTitle">Feedback &amp; Support</string>
     <string name="settings_legalNotice_publisher_linkText">www.bj.admin.ch</string>
     <string name="settings_legalNotice_publisher_linkValue">https://www.bj.admin.ch/en</string>
+    <string name="changepassword_warning_remember">Make sure you remember your password. It cannot be reset. If you forget it, you’ll permanently lose access to all your credentials.</string>
+    <string name="changepassword_recommendations_items_title">Password recommendations</string>
+    <string-array name="changepassword_recommendations_items_body">
+        <item>Use a password manager</item>
+        <item>Make it long</item>
+        <item>Include uppercase and lowercase letters, numbers, and special characters</item>
+    </string-array>
 </resources>

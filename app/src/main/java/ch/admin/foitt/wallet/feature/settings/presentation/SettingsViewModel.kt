@@ -23,10 +23,12 @@ class SettingsViewModel @Inject constructor(
     private val navManager: NavigationManager,
     private val otpStateCompletionRepository: OtpStateCompletionRepository,
     @param:ApplicationContext private val appContext: Context,
-    private val environmentSetupRepository: EnvironmentSetupRepository,
+    environmentSetupRepository: EnvironmentSetupRepository,
     setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
     override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.settings_screenTitle)
+
+    val backupEnabled = environmentSetupRepository.backupEnabled
 
     private val _otpBypassValue = MutableStateFlow(false)
     val otpBypassValue = _otpBypassValue.asStateFlow()
@@ -47,11 +49,13 @@ class SettingsViewModel @Inject constructor(
 
     fun onSecurityAndPrivacy() = navManager.navigateTo(Destination.SecuritySettingsScreen)
 
+    fun onBackup() = navManager.navigateTo(Destination.BackupScreen)
+
     fun onLanguage() = navManager.navigateTo(Destination.LanguageScreen)
 
     fun onHelp() = appContext.openLink(R.string.settings_help_contact_linkValue)
 
-    fun onFeedback() = appContext.openLink(R.string.tk_settings_general_feedback_link_value)
+    fun onFeedback() = appContext.openLink(R.string.settings_general_feedback_linkValue)
     fun onAccessibility() = navManager.navigateTo(Destination.AccessibilityScreen)
     fun onLicenses() = navManager.navigateTo(Destination.LicencesScreen)
 

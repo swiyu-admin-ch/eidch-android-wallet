@@ -62,14 +62,14 @@ internal fun CredentialStatusBadge(
                 }
                 .background(
                     color = when (credentialStatus) {
-                        CredentialDisplayStatus.Valid,
-                        CredentialDisplayStatus.Unsupported,
-                        CredentialDisplayStatus.Unknown -> Color.Transparent
+                        CredentialDisplayStatus.Valid -> WalletTheme.colorScheme.lightTertiary
+                        CredentialDisplayStatus.Unsupported -> Color.Transparent
                         is CredentialDisplayStatus.NotYetValid,
+                        CredentialDisplayStatus.Unknown -> WalletTheme.colorScheme.lightPrimary
                         is CredentialDisplayStatus.Expired,
                         is CredentialDisplayStatus.BusinessExpired,
                         CredentialDisplayStatus.Revoked,
-                        CredentialDisplayStatus.Suspended -> WalletTheme.colorScheme.lightErrorFixed
+                        CredentialDisplayStatus.Suspended -> WalletTheme.colorScheme.lightError
                     },
                     shape = RoundedCornerShape(Sizes.s04)
                 )
@@ -80,10 +80,10 @@ internal fun CredentialStatusBadge(
                         is CredentialDisplayStatus.BusinessExpired,
                         CredentialDisplayStatus.Revoked,
                         is CredentialDisplayStatus.NotYetValid,
-                        CredentialDisplayStatus.Suspended -> Color.Transparent
-                        CredentialDisplayStatus.Valid,
-                        CredentialDisplayStatus.Unsupported,
-                        CredentialDisplayStatus.Unknown -> textColor
+                        CredentialDisplayStatus.Suspended,
+                        CredentialDisplayStatus.Unknown,
+                        CredentialDisplayStatus.Valid -> Color.Transparent
+                        CredentialDisplayStatus.Unsupported -> textColor
                     },
                     shape = RoundedCornerShape(Sizes.s04)
                 )
@@ -101,14 +101,14 @@ private fun CredentialStatusLabel(
     textColor: Color
 ) {
     val color = when (status) {
-        CredentialDisplayStatus.Valid,
-        CredentialDisplayStatus.Unsupported,
-        CredentialDisplayStatus.Unknown -> textColor
+        CredentialDisplayStatus.Valid -> WalletTheme.colorScheme.onLightTertiary
+        CredentialDisplayStatus.Unsupported -> textColor
         is CredentialDisplayStatus.NotYetValid,
+        CredentialDisplayStatus.Unknown -> WalletTheme.colorScheme.primary
         is CredentialDisplayStatus.Expired,
         is CredentialDisplayStatus.BusinessExpired,
         CredentialDisplayStatus.Revoked,
-        CredentialDisplayStatus.Suspended -> WalletTheme.colorScheme.onLightErrorFixed
+        CredentialDisplayStatus.Suspended -> WalletTheme.colorScheme.onLightError
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

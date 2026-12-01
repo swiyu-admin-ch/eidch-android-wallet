@@ -70,7 +70,9 @@ class GetAnyCredentialImplTest {
     @Test
     fun `Getting any credential with none available returns an error`() = runTest {
         val exception = IllegalStateException("no credential found")
-        coEvery { mockCredentialWithKeyBindingRepository.getByCredentialId(any()) } returns Err(SsiError.Unexpected(exception))
+        coEvery {
+            mockCredentialWithKeyBindingRepository.getByCredentialId(any())
+        } returns Err(SsiError.createGeneralError(exception))
 
         useCase(CREDENTIAL_ID).assertErrorType(GetAllAnyCredentialsByCredentialIdError::class)
     }
@@ -80,9 +82,7 @@ class GetAnyCredentialImplTest {
         val mockCredential = createMockCredentialWithKeyBinding(format = CredentialFormat.UNKNOWN)
         coEvery { mockCredentialWithKeyBindingRepository.getByCredentialId(CREDENTIAL_ID) } returns Ok(mockCredential)
 
-        val result = useCase(CREDENTIAL_ID)
-
-        result.assertErrorType(CredentialError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(CredentialError.General::class)
     }
 
     @Test
@@ -90,20 +90,20 @@ class GetAnyCredentialImplTest {
         val mockCredential = createMockCredentialWithKeyBinding(keyBindingAlgorithm = "other")
         coEvery { mockCredentialWithKeyBindingRepository.getByCredentialId(CREDENTIAL_ID) } returns Ok(mockCredential)
 
-        val result = useCase(CREDENTIAL_ID)
-
-        result.assertErrorType(CredentialError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(CredentialError.General::class)
     }
 
     @Test
     fun `Getting any credential maps errors from credential repository`() = runTest {
         val exception = IllegalStateException()
-        coEvery { mockCredentialWithKeyBindingRepository.getByCredentialId(any()) } returns Err(SsiError.Unexpected(exception))
+        coEvery {
+            mockCredentialWithKeyBindingRepository.getByCredentialId(any())
+        } returns Err(SsiError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ID)
 
-        val error = result.assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun createMockCredentialWithKeyBinding(

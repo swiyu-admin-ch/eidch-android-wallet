@@ -135,7 +135,7 @@ private fun FormInputCompactContent(
                 .fillMaxWidth()
                 .padding(horizontal = Sizes.s04)
                 .padding(bottom = Sizes.s04),
-            text = stringResource(R.string.tk_global_continue),
+            text = stringResource(R.string.global_continue_body),
             enabled = isInputValid,
             onClick = onContinue,
         )
@@ -193,7 +193,7 @@ private fun FormInputLargeContent(
                 Spacer(modifier = Modifier.width(Sizes.s04))
 
                 Buttons.FilledPrimary(
-                    text = stringResource(R.string.tk_global_continue),
+                    text = stringResource(R.string.global_continue_body),
                     enabled = isInputValid,
                     onClick = onContinue,
                 )

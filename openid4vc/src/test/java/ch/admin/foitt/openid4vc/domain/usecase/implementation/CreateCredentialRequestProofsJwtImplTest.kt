@@ -1,7 +1,7 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.JwkError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.BindingKeyPair
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
@@ -106,14 +106,14 @@ class CreateCredentialRequestProofsJwtImplTest {
             cNonce = C_NONCE,
         )
 
-        proofJwt.assertErrorType(CredentialOfferError.Unexpected::class)
+        proofJwt.assertErrorType(CredentialOfferError.General::class)
     }
 
     @Test
     fun `should return an unexpected error when header jwk creation fails`() = runTest(testDispatcher) {
         coEvery {
             mockCreateJwk(any(), any())
-        } returns Err(JwkError.Unexpected(null))
+        } returns Err(JwkError.createGeneralError(throwable = null))
 
         val proofJwt = createCredentialRequestProofsJwtUseCase(
             keyPairs = listOf(BindingKeyPair(VALID_KEY_PAIR_HARDWARE, null)),
@@ -121,7 +121,7 @@ class CreateCredentialRequestProofsJwtImplTest {
             cNonce = C_NONCE,
         )
 
-        proofJwt.assertErrorType(CredentialOfferError.Unexpected::class)
+        proofJwt.assertErrorType(CredentialOfferError.General::class)
     }
 
     private val jwk = """

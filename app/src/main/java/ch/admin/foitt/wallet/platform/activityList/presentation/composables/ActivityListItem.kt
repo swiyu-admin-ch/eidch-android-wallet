@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
@@ -18,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
 import ch.admin.foitt.wallet.platform.composables.presentation.clusterLazyListItem
@@ -38,7 +38,7 @@ fun LazyListScope.activityListItem(
     showActorName: Boolean = true,
     isFirstItem: Boolean,
     isLastItem: Boolean,
-    paddingValues: PaddingValues = PaddingValues(0.dp),
+    paddingValues: PaddingValues = PaddingValues(),
     onClick: ((Long) -> Unit)? = null,
 ) = clusterLazyListItem(
     isFirstItem = isFirstItem,
@@ -139,7 +139,7 @@ private fun PresentationDeclinedActivityListItem(
 )
 
 fun LazyListScope.emptyHistoryActivityListItem(
-    paddingValues: PaddingValues = PaddingValues(0.dp),
+    paddingValues: PaddingValues = PaddingValues(),
 ) = clusterLazyListItem(
     isFirstItem = true,
     isLastItem = true,
@@ -162,7 +162,7 @@ fun EmptyHistoryActivityListItem() = ActivityListItem(
 )
 
 fun LazyListScope.entireHistoryButton(
-    paddingValues: PaddingValues,
+    paddingValues: PaddingValues = PaddingValues(),
     credentialHistoryFocusRequester: FocusRequester? = null,
     onClick: () -> Unit
 ) = clusterLazyListItem(
@@ -212,7 +212,7 @@ private fun EntireHistoryButton(
 )
 
 fun LazyListScope.disabledHistoryActivityListItem(
-    paddingValues: PaddingValues = PaddingValues(0.dp),
+    paddingValues: PaddingValues = PaddingValues(),
 ) = clusterLazyListItem(
     isFirstItem = true,
     isLastItem = false,
@@ -235,7 +235,7 @@ fun DisabledHistoryActivityListItem() = ActivityListItem(
 )
 
 fun LazyListScope.goToHistorySettingsButton(
-    paddingValues: PaddingValues,
+    paddingValues: PaddingValues = PaddingValues(),
     onClick: () -> Unit
 ) = clusterLazyListItem(
     isFirstItem = false,
@@ -329,7 +329,9 @@ private fun ActivityListItem(
 @Composable
 private fun ActivityListItemPreview() {
     WalletTheme {
-        Column {
+        Column(
+            modifier = Modifier.padding(Sizes.s04)
+        ) {
             CredentialAcceptedActivityListItem(
                 id = 1,
                 issuer = "Preview issuer",

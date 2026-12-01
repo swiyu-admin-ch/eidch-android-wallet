@@ -45,7 +45,7 @@ object MockRequestObject {
     val didRequestObject = RequestObject(
         clientId = CLIENT_ID_DID,
         jwt = requestObjectJwtDid,
-        redirectUri = null,
+        origin = null,
     )
 
     const val CLIENT_ID_PREFIX_DID = "decentralized_identifier:"
@@ -105,7 +105,7 @@ object MockRequestObject {
         RequestObject(
             clientId = ATTESTATION_CLIENT_ID,
             jwt = requestObjectJwtAttestation,
-            redirectUri = null,
+            origin = null,
         )
     }
 
@@ -146,7 +146,7 @@ object MockRequestObject {
         RequestObject(
             clientId = ATTESTATION_CLIENT_ID,
             jwt = requestObjectJwtSelfSignedAttestation,
-            redirectUri = null,
+            origin = null,
         )
     }
 }

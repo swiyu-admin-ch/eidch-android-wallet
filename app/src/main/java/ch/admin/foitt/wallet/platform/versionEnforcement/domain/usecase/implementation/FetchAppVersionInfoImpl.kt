@@ -5,6 +5,7 @@ import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
 import ch.admin.foitt.wallet.platform.utils.AppVersion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.AppVersionInfo
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.EnforcementType
+import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.FetchVersionEnforcementError
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.VersionEnforcement
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.VersionEnforcement.Display
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.FetchAppVersionInfo
@@ -12,7 +13,8 @@ import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetAppVe
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetDeviceModel
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetOSVersion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetVersionEnforcement
-import com.github.michaelbull.result.mapBoth
+import com.github.michaelbull.result.Result
+import com.github.michaelbull.result.map
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -28,12 +30,8 @@ internal class FetchAppVersionInfoImpl @Inject constructor(
     val osVersion by lazy { getOsVersion() }
 
     @CheckResult
-    override suspend fun invoke(): AppVersionInfo =
-        getVersionEnforcement()
-            .mapBoth(
-                success = ::checkEnforcement,
-                failure = { AppVersionInfo.Unknown }
-            )
+    override suspend fun invoke(): Result<AppVersionInfo, FetchVersionEnforcementError> = getVersionEnforcement()
+        .map(::checkEnforcement)
 
     private fun AppVersionInfo.takeIfValid(block: () -> AppVersionInfo): AppVersionInfo {
         return if (this is AppVersionInfo.Valid) block() else this
@@ -135,6 +133,7 @@ internal class FetchAppVersionInfoImpl @Inject constructor(
         val hasExpiredLifetime = enforcement.versions.any {
             it.updateType == "optional" &&
                 it.version >= currentVersion &&
+                it.supportUntil == null &&
                 it.releaseDate.plusDays(lifetimeDays).isBefore(LocalDate.now())
         }
 
@@ -154,10 +153,12 @@ internal class FetchAppVersionInfoImpl @Inject constructor(
         val lifetimeDays = enforcement.lifetime.toLong()
 
         val suggestedVersion = enforcement.versions.find {
+            val isStillValid = it.supportUntil?.isAfter(today)
+                ?: it.releaseDate.plusDays(lifetimeDays).isAfter(today)
+
             it.updateType == "optional" &&
                 it.version > currentVersion &&
-                it.supportUntil?.isAfter(today) == true &&
-                it.releaseDate.plusDays(lifetimeDays).isAfter(today)
+                isStillValid
         }
 
         return if (suggestedVersion != null) {

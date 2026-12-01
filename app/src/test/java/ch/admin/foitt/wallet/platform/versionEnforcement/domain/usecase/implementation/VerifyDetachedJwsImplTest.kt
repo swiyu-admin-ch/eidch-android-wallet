@@ -2,7 +2,8 @@ package ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.impleme
 
 import ch.admin.foitt.didResolver.domain.DidResolverHelper
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
-import ch.admin.foitt.openid4vc.domain.usecase.ResolvePublicKey
+import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ResolvePublicKey
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignature
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import ch.admin.foitt.wallet.platform.utils.SafeJson
@@ -64,7 +65,7 @@ class VerifyDetachedJwsImplTest {
         every { mockEnvironmentSetupRepository.versionEnforcementTrustedDids } returns listOf(DID)
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KID) } returns Ok(DID)
         coEvery { mockResolvePublicKey(KID) } returns Ok(JWK)
-        every { mockVerifyJwtSignature.invoke(any(), any(), any(), any()) } returns Ok(Unit)
+        every { mockVerifyJwtSignature(any(), any(), any(), any()) } returns Ok(Unit)
 
         useCase(jws = VALID_JWS, body = BODY).assertOk()
     }
@@ -115,7 +116,7 @@ class VerifyDetachedJwsImplTest {
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KID) } returns Ok(DID)
         coEvery {
             mockResolvePublicKey(KID)
-        } returns Err(ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtError.Unexpected(null))
+        } returns Err(JwtError.createGeneralError())
 
         useCase(jws = VALID_JWS, body = BODY).assertErrorType(VersionEnforcementError.SignatureValidationError::class)
     }
@@ -126,8 +127,8 @@ class VerifyDetachedJwsImplTest {
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KID) } returns Ok(DID)
         coEvery { mockResolvePublicKey(KID) } returns Ok(JWK)
         every {
-            mockVerifyJwtSignature.invoke(any(), any(), any(), any())
-        } returns Err(ch.admin.foitt.openid4vc.domain.model.jwt.JwtError.InvalidJwt)
+            mockVerifyJwtSignature(any(), any(), any(), any())
+        } returns Err(JwtError.createInvalidSignatureError())
 
         useCase(jws = VALID_JWS, body = BODY).assertErrorType(VersionEnforcementError.SignatureValidationError::class)
     }

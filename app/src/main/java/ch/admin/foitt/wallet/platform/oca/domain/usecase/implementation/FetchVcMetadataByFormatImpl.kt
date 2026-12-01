@@ -44,7 +44,7 @@ class FetchVcMetadataByFormatImpl @Inject constructor(
     ): Result<VcMetadata, FetchVcMetadataByFormatError> = coroutineBinding {
         when (anyCredential.format) {
             CredentialFormat.DC_SD_JWT, CredentialFormat.VC_SD_JWT -> fetchVcMetadataForVcSdJwt(anyCredential as VcSdJwtCredential).bind()
-            else -> Err(OcaError.UnsupportedCredentialFormat).bind()
+            else -> Err(OcaError.createUnsupportedCredentialFormatError()).bind()
         }
     }
 

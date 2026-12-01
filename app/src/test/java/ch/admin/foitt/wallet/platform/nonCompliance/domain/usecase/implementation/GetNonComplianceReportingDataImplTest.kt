@@ -4,7 +4,6 @@ import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorField
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetadataDisplayData
-import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.GetLocalizedActorImageData
 import ch.admin.foitt.wallet.platform.actorMetadata.mock.ActorMetadataMocks.mockActorDisplayData01
 import ch.admin.foitt.wallet.platform.database.domain.model.RawCredentialData
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
@@ -15,6 +14,7 @@ import ch.admin.foitt.wallet.platform.nonCompliance.domain.usecase.GetNonComplia
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.RawCredentialDataRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialRepository
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
 import ch.admin.foitt.wallet.platform.utils.compress
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
@@ -40,9 +40,6 @@ class GetNonComplianceReportingDataImplTest {
     private lateinit var mockVerifiableCredentialRepository: VerifiableCredentialRepository
 
     @MockK
-    private lateinit var mockGetLocalizedActorImageData: GetLocalizedActorImageData
-
-    @MockK
     private lateinit var mockGetLocalizedDisplay: GetLocalizedDisplay
 
     @MockK
@@ -60,7 +57,6 @@ class GetNonComplianceReportingDataImplTest {
             rawCredentialDataRepository = mockRawCredentialDataRepository,
             verifiableCredentialRepository = mockVerifiableCredentialRepository,
             getLocalizedDisplay = mockGetLocalizedDisplay,
-            getLocalizedActorImageData = mockGetLocalizedActorImageData,
         )
     }
 
@@ -88,7 +84,9 @@ class GetNonComplianceReportingDataImplTest {
             mockGetLocalizedDisplay(actorDisplayData.name!!, actorDisplayData.preferredLanguage)
         } returns ActorField(value = localizedName, locale = "de")
 
-        coEvery { mockGetLocalizedActorImageData(actorDisplayData) } returns iconBytes
+        every {
+            mockGetLocalizedDisplay(actorDisplayData.imageData!!, actorDisplayData.preferredLanguage)
+        } returns ActorField(value = iconBytes, locale = "de")
 
         val result = useCase(CREDENTIAL_ID, actorDisplayData, ACTIVITY_TYPE)
 
@@ -102,6 +100,7 @@ class GetNonComplianceReportingDataImplTest {
             rawData = "rawMetadata",
             issuerDid = issuerDid,
             activityType = ACTIVITY_TYPE,
+            trustStatus = TrustStatus.TRUSTED,
         )
         assertEquals(expectedReportingData, reportingData)
     }
@@ -120,8 +119,6 @@ class GetNonComplianceReportingDataImplTest {
             mockGetLocalizedDisplay(any<Collection<ActorField<String>>>(), any())
         } returns null
 
-        coEvery { mockGetLocalizedActorImageData(actorDisplayData) } returns null
-
         val result = useCase(CREDENTIAL_ID, actorDisplayData, ACTIVITY_TYPE)
 
         val reportingData = result.assertOk()
@@ -135,10 +132,10 @@ class GetNonComplianceReportingDataImplTest {
     fun `Getting non compliance reporting data maps errors from raw credential repository`() = runTest {
         coEvery {
             mockRawCredentialDataRepository.getByCredentialId(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("error")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("error")))
 
         useCase(CREDENTIAL_ID, mockActorDisplayData01, ACTIVITY_TYPE)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     @Test
@@ -147,10 +144,10 @@ class GetNonComplianceReportingDataImplTest {
         coEvery { mockRawCredentialDataRepository.getByCredentialId(CREDENTIAL_ID) } returns Ok(mockRawCredentialData)
         coEvery {
             mockVerifiableCredentialRepository.getById(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("error")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("error")))
 
         useCase(CREDENTIAL_ID, mockActorDisplayData01, ACTIVITY_TYPE)
-            .assertErrorType(NonComplianceError.Unexpected::class)
+            .assertErrorType(NonComplianceError.General::class)
     }
 
     private companion object {

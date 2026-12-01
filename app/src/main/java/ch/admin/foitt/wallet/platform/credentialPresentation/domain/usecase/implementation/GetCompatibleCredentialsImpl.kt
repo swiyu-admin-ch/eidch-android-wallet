@@ -23,12 +23,13 @@ import com.github.michaelbull.result.binding
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
 import timber.log.Timber
-import uniffi.heidi_credentials_rust.PointerPart
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_credential_core_rust.PointerPart
+import uniffi.kapun_dcql_rust.DcqlQuery
 import javax.inject.Inject
 
 class GetCompatibleCredentialsImpl @Inject constructor(
     private val verifiableCredentialWithBundleItemsWithKeyBindingRepository: VerifiableCredentialWithBundleItemsWithKeyBindingRepository,
+    private val dcqlSupport: DcqlSupport,
 ) : GetCompatibleCredentials {
     override suspend fun invoke(
         dcqlQuery: DcqlQuery
@@ -82,7 +83,7 @@ class GetCompatibleCredentialsImpl @Inject constructor(
         credentialsWithBundleItems: List<VerifiableCredentialWithBundleItemsWithKeyBinding>
     ): Result<Set<CompatibleCredential>, GetCompatibleCredentialsError> = binding {
         buildSet {
-            DcqlSupport.matchDcqlCredentials(
+            dcqlSupport.matchDcqlCredentials(
                 dcqlQuery,
                 credentialsWithBundleItems.map {
                     it.nextBundleItemToPresent.payload

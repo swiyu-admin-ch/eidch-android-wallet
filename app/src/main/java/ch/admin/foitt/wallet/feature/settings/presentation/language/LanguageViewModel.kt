@@ -27,7 +27,7 @@ class LanguageViewModel @Inject constructor(
     setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
 
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.tk_settings_language_title)
+    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.settings_general_language_screenTitle)
 
     private val defaultLocale = LocaleCompat.of(DisplayLanguage.DEFAULT, DisplayLanguage.DEFAULT_COUNTRY)
 

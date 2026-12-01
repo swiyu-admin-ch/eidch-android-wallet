@@ -1,7 +1,7 @@
 package ch.admin.foitt.wallet.platform.activityList.data.repository
 
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityClaimRepositoryError
-import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityListError
+import ch.admin.foitt.wallet.platform.activityList.domain.model.toActivityClaimRepositoryError
 import ch.admin.foitt.wallet.platform.activityList.domain.repository.ActivityClaimRepository
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityClaimEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DaoProvider
@@ -13,7 +13,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class ActivityClaimRepositoryImpl @Inject constructor(
@@ -24,19 +23,13 @@ class ActivityClaimRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().insert(activityClaimEntity)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when inserting activity claim entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toActivityClaimRepositoryError)
 
     override suspend fun getById(activityClaimId: Long): Result<ActivityClaimEntity, ActivityClaimRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
             dao().getById(activityClaimId)
         }
-    }.mapError { throwable ->
-        Timber.e(t = throwable, message = "Error when getting activity claim entity")
-        ActivityListError.Unexpected(throwable)
-    }
+    }.mapError(Throwable::toActivityClaimRepositoryError)
 
     private suspend fun dao(): ActivityClaimEntityDao = suspendUntilNonNull { daoFlow.value }
     private val daoFlow = daoProvider.activityClaimEntityDao

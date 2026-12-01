@@ -35,6 +35,7 @@ import ch.admin.foitt.wallet.platform.composables.presentation.bottomSafeDrawing
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.WalletLayouts
 import ch.admin.foitt.wallet.platform.composables.presentation.windowWidthClass
 import ch.admin.foitt.wallet.platform.passphraseInput.domain.model.PassphraseInputFieldState
+import ch.admin.foitt.wallet.platform.passphraseInput.presentation.DisableAutofill
 import ch.admin.foitt.wallet.platform.passphraseInput.presentation.PassphraseInputComponent
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.scaffold.presentation.FullscreenGradient
@@ -53,6 +54,9 @@ fun OnboardingConfirmPassphraseScreen(
     CollectFocusEvents(viewModel.focusEvents) {
         passwordFocusRequester.requestFocus()
     }
+
+    DisableAutofill()
+
     OnboardingConfirmPassphraseScreenContent(
         textFieldValue = viewModel.textFieldValue.collectAsStateWithLifecycle().value,
         passphraseInputFieldState = viewModel.passphraseInputFieldState.collectAsStateWithLifecycle().value,
@@ -337,7 +341,7 @@ private fun BottomButton(
 ) = Buttons.FilledPrimaryFixed(
     modifier = Modifier.testTag(TestTags.CONTINUE_BUTTON.name),
     enabled = isEnabled,
-    text = stringResource(R.string.tk_global_continue),
+    text = stringResource(R.string.global_continue_body),
     onClick = onCheckPassphrase
 )
 

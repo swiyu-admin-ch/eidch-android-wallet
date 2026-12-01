@@ -15,6 +15,8 @@ import ch.admin.foitt.wallet.platform.database.data.dao.ActivityActorDisplayWith
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityClaimEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityWithDetailsDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ActivityWithDisplaysDao
+import ch.admin.foitt.wallet.platform.database.data.dao.AnnouncementStateDao
+import ch.admin.foitt.wallet.platform.database.data.dao.BackupMetadataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BatchRefreshDataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BundleItemEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.BundleItemWithKeyBindingDao
@@ -26,11 +28,8 @@ import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimClusterEn
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDisplayDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialIssuerDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialKeyBindingEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DeferredCredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.DeferredCredentialWithDisplaysDao
 import ch.admin.foitt.wallet.platform.database.data.dao.DpopBindingDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseWalletDao
@@ -38,6 +37,7 @@ import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestCaseWithStateD
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestFileDao
 import ch.admin.foitt.wallet.platform.database.data.dao.EIdRequestStateDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ImageEntityDao
+import ch.admin.foitt.wallet.platform.database.data.dao.MediaDao
 import ch.admin.foitt.wallet.platform.database.data.dao.NonComplianceReasonDisplayEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.RawCredentialDataDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialDao
@@ -47,8 +47,11 @@ import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialWith
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialWithDisplaysAndClustersDao
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration17to18
 import ch.admin.foitt.wallet.platform.database.data.migrations.Migration28to29
+import ch.admin.foitt.wallet.platform.database.data.migrations.Migration33to34
 import ch.admin.foitt.wallet.platform.database.domain.model.ActivityActorDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.ActivityClaimEntity
+import ch.admin.foitt.wallet.platform.database.domain.model.AnnouncementStateEntity
+import ch.admin.foitt.wallet.platform.database.domain.model.BackupMetadataEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.BatchRefreshDataEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.BundleItemEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.ClientAttestation
@@ -60,7 +63,6 @@ import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimClust
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimClusterEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialKeyBindingEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.DatabaseError
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialEntity
@@ -70,6 +72,7 @@ import ch.admin.foitt.wallet.platform.database.domain.model.EIdRequestCaseWallet
 import ch.admin.foitt.wallet.platform.database.domain.model.EIdRequestFile
 import ch.admin.foitt.wallet.platform.database.domain.model.EIdRequestState
 import ch.admin.foitt.wallet.platform.database.domain.model.ImageEntity
+import ch.admin.foitt.wallet.platform.database.domain.model.MediaEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.NonComplianceReasonDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.RawCredentialData
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
@@ -87,7 +90,6 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
         CredentialDisplayEntity::class,
         CredentialClaim::class,
         CredentialClaimDisplay::class,
-        CredentialIssuerDisplayEntity::class,
         CredentialClaimClusterEntity::class,
         CredentialClaimClusterDisplayEntity::class,
         CredentialKeyBindingEntity::class,
@@ -105,6 +107,9 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
         BatchRefreshDataEntity::class,
         BundleItemEntity::class,
         DpopBindingEntity::class,
+        BackupMetadataEntity::class,
+        MediaEntity::class,
+        AnnouncementStateEntity::class,
     ],
     version = DATABASE_VERSION,
     autoMigrations = [
@@ -137,6 +142,12 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
         AutoMigration(from = 28, to = 29, spec = Migration28to29::class), // Schema 6.12 to 6.13
         AutoMigration(from = 29, to = 30),
         // Migration30to31
+        // Migration31to32
+        AutoMigration(from = 32, to = 33),
+        AutoMigration(from = 33, to = 34, spec = Migration33to34::class),
+        AutoMigration(from = 34, to = 35),
+        AutoMigration(from = 35, to = 36),
+        // Migration36to37
     ], // see also migrations in SqlCipherDatabaseInitializer
     exportSchema = true,
 )
@@ -154,11 +165,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deferredCredentialDao(): DeferredCredentialDao
     abstract fun credentialAuthenticationDao(): CredentialAuthenticationDao
     abstract fun dpopBindingDao(): DpopBindingDao
-    abstract fun deferredCredentialWithDisplaysDao(): DeferredCredentialWithDisplaysDao
     abstract fun credentialClaimDao(): CredentialClaimDao
     abstract fun credentialClaimDisplayDao(): CredentialClaimDisplayDao
-    abstract fun credentialDisplayDao(): CredentialDisplayDao
-    abstract fun credentialIssuerDisplayDao(): CredentialIssuerDisplayDao
     abstract fun credentialClaimClusterEntityDao(): CredentialClaimClusterEntityDao
     abstract fun credentialClaimClusterDisplayEntityDao(): CredentialClaimClusterDisplayEntityDao
     abstract fun credentialKeyBindingEntityDao(): CredentialKeyBindingEntityDao
@@ -183,6 +191,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun batchRefreshDataDao(): BatchRefreshDataDao
 
     abstract fun rawCredentialDataDao(): RawCredentialDataDao
+
+    abstract fun backupMetadataDao(): BackupMetadataDao
+    abstract fun mediaDao(): MediaDao
+    abstract fun announcementStateDao(): AnnouncementStateDao
 
     abstract fun decryptionTestDao(): DecryptionTestDao
 
@@ -209,6 +221,6 @@ abstract class AppDatabase : RoomDatabase() {
     }
 
     companion object {
-        internal const val DATABASE_VERSION = 32
+        internal const val DATABASE_VERSION = 37
     }
 }

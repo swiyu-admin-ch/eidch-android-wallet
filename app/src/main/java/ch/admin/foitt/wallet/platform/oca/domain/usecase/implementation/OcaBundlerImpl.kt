@@ -44,7 +44,7 @@ class OcaBundlerImpl @Inject constructor(
             .bind()
 
         val captureBasesJson = ocaBundleJsonObject["capture_bases"]?.jsonArray
-            ?: return@coroutineBinding Err(OcaError.InvalidJsonObject).bind<OcaBundle>()
+            ?: return@coroutineBinding Err(OcaError.createInvalidJsonObjectError()).bind<OcaBundle>()
 
         captureBasesJson.forEach { captureBaseArrayElement ->
             ocaCesrHashValidator(captureBaseArrayElement.toString())

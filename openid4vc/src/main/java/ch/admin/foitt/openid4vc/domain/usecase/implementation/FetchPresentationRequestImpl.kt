@@ -24,7 +24,7 @@ internal class FetchPresentationRequestImpl @Inject constructor(
         runSuspendCatching {
             Jwt(presentationRequestString)
         }.mapError { throwable ->
-            throwable.toFetchPresentationRequestError("Presentation request is not a jwt")
+            throwable.toFetchPresentationRequestError()
         }.bind()
     }
 }

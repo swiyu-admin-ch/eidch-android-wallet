@@ -30,6 +30,7 @@ class MapToActivityWithActorDisplayDataImpl @Inject constructor(
             activityType = activityWithActorDisplays.activity.type,
             date = formattedDate,
             localizedActorName = localizedActorName,
+            actorTrust = activityWithActorDisplays.activity.actorTrust
         )
     }
 }

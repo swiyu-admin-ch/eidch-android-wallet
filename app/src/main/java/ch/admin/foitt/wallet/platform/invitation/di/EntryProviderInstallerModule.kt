@@ -27,6 +27,7 @@ object EntryProviderInstallerModule {
                             invitationErrorScreenState = navKey.invitationError,
                             responseUri = navKey.responseUri,
                             state = navKey.state,
+                            errorCode = navKey.errorCode,
                         )
                     }
                 )

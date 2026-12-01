@@ -83,7 +83,7 @@ class DecryptJWEWithHardwareKeyImplTest {
             jweString = "invalid jwe",
             privateKey = keyPair.private,
             provider = ecProviderName,
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test
@@ -94,7 +94,7 @@ class DecryptJWEWithHardwareKeyImplTest {
             jweString = jwe,
             privateKey = keyPair.private,
             provider = "NoSuchProvider",
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test
@@ -105,7 +105,7 @@ class DecryptJWEWithHardwareKeyImplTest {
             jweString = jwe,
             privateKey = createKeyPair().private,
             provider = ecProviderName,
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test
@@ -150,7 +150,7 @@ class DecryptJWEWithHardwareKeyImplTest {
     /** Mirrors the header the SId backend produces for pair-wallet/v2. */
     private fun createJWE(
         compressed: Boolean,
-        encryptionMethod: EncryptionMethod = EncryptionMethod.A128GCM,
+        encryptionMethod: EncryptionMethod = EncryptionMethod.A256GCM,
     ): String {
         val header = JWEHeader.Builder(JWEAlgorithm.ECDH_ES, encryptionMethod)
             .apply { if (compressed) compressionAlgorithm(CompressionAlgorithm.DEF) }

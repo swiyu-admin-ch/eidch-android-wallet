@@ -6,17 +6,18 @@ import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialSt
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.FetchCredentialStatusError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.FetchCredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatementStatusResult
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateTrustStatementStatusError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toUnexpected
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toTrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toValidateTrustStatementStatusError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementStatus
+import ch.admin.foitt.wallet.platform.utils.JsonParsingError
 import ch.admin.foitt.wallet.platform.utils.SafeJson
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
-import com.github.michaelbull.result.coroutines.runSuspendCatching
-import com.github.michaelbull.result.get
 import com.github.michaelbull.result.mapError
 import javax.inject.Inject
 
@@ -28,27 +29,26 @@ class ValidateTrustStatementStatusImpl @Inject constructor(
     override suspend fun invoke(
         trustStatement: Jwt,
     ): Result<TrustStatementStatusResult, ValidateTrustStatementStatusError> = coroutineBinding {
-        runSuspendCatching {
-            val statusJson = checkNotNull(trustStatement.payloadJson[TrustStatement.CLAIM_NAME_STATUS]) {
-                "status must not be null"
-            }
-            val status = checkNotNull(
-                safeJson.safeDecodeElementTo<CredentialStatusProperties>(statusJson).get()
-            ) { "invalid status property" }
-            val kid = checkNotNull(trustStatement.keyId)
-            val issuerDid = didResolverHelper.getDidStringFromAbsoluteKeyId(kid)
-                .mapError(Throwable::toUnexpected).bind()
-            val statusResult = fetchCredentialStatus(
-                credentialIssuer = issuerDid,
-                properties = status,
-            ).mapError(FetchCredentialStatusError::toValidateTrustStatementStatusError)
-                .bind()
-            check(statusResult == CredentialStatus.VALID)
+        val statusJson = trustStatement.payloadJson[TrustStatement.CLAIM_NAME_STATUS]
+            ?: Err(TrustRegistryError.createMissingStatusError()).bind()
+        val status = safeJson.safeDecodeElementTo<CredentialStatusProperties>(statusJson)
+            .mapError(JsonParsingError::toValidateTrustStatementStatusError)
+            .bind()
+        val kid = trustStatement.keyId ?: Err(TrustRegistryError.createMissingKeyIdError()).bind()
+        val issuerDid = didResolverHelper.getDidStringFromAbsoluteKeyId(kid)
+            .mapError(Throwable::toTrustRegistryError).bind()
+        val statusResult = fetchCredentialStatus(
+            credentialIssuer = issuerDid,
+            properties = status,
+        ).mapError(FetchCredentialStatusError::toValidateTrustStatementStatusError)
+            .bind()
+        if (statusResult != CredentialStatus.VALID) {
+            Err(TrustRegistryError.createStatusNotValidError(statusResult)).bind()
+        }
 
-            TrustStatementStatusResult(
-                status = status,
-                kid = kid,
-            )
-        }.mapError(Throwable::toUnexpected).bind()
+        TrustStatementStatusResult(
+            status = status,
+            kid = kid,
+        )
     }
 }

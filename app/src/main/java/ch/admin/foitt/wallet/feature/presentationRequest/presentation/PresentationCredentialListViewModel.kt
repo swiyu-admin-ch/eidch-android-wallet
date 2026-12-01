@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.presentationRequest.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.presentationRequest.domain.usecase.GetPresentationRequestCredentialListFlow
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.model.PresentationCredentialListUiState
@@ -86,7 +88,8 @@ class PresentationCredentialListViewModel @AssistedInject constructor(
                         credentials = presentationCredentialListUi.credentials.map { getCredentialCardState(it) },
                     )
                 },
-                failure = {
+                failure = { error ->
+                    error.log(ViewmodelPrefixes.PRESENTATION_CREDENTIAL_LIST)
                     navigateToErrorScreen()
                     null
                 },
@@ -99,15 +102,15 @@ class PresentationCredentialListViewModel @AssistedInject constructor(
             fetchAndCacheVerifierDisplayData(
                 authorizationRequest = presentationRequestWithRaw.authorizationRequest,
                 verificationProcessType = presentationRequestWithRaw.verificationProcessType,
-                verifierAttestationTrusted = presentationRequestWithRaw.verifierAttestationTrusted,
             ).onErr { error ->
+                error.log(ViewmodelPrefixes.PRESENTATION_CREDENTIAL_LIST)
                 when (error) {
                     is ActorMetaDataError.UnverifiedVerifier -> {
                         navManager.replaceCurrentWith(
                             Destination.GenericErrorScreen(
                                 GenericErrorScreenState.Presentation.unverifiedVerifier(
                                     responseUri = error.responseUri,
-                                    state = presentationRequestWithRaw.authorizationRequest.state,
+                                    state = error.state,
                                 )
                             )
                         )
@@ -117,7 +120,7 @@ class PresentationCredentialListViewModel @AssistedInject constructor(
                             Destination.GenericErrorScreen(
                                 GenericErrorScreenState.General.unknownRegistry(
                                     responseUri = error.responseUri,
-                                    state = presentationRequestWithRaw.authorizationRequest.state,
+                                    state = error.state,
                                 )
                             )
                         )

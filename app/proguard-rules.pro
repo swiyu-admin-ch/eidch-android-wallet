@@ -28,6 +28,17 @@
 
 # PXL
 -keep class com.pxl.PXLBeamOnBoard.** { *; }
+-dontwarn com.pxl.PXLBeamOnBoard.R$id
+-dontwarn com.pxl.PXLBeamOnBoard.R$layout
+-dontwarn com.pxl.PXLBeamOnBoard.R$string
+
+# Kinegram
+-keep class com.kinegram.** { *; }
+-keep interface com.kinegram.** { *; }
+-keepclassmembers class com.kinegram.** { *; }
+
+# AppError: keep class names for the logging of error steps in Dynatrace
+-keepnames class * implements ch.admin.foitt.errorhandling.domain.model.AppError
 
 # Warnings
 -dontwarn java.awt.Component

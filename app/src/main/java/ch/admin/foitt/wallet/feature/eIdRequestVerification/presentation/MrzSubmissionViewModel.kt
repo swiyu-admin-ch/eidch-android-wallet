@@ -32,6 +32,7 @@ import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.getError
+import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -66,7 +67,7 @@ internal class MrzSubmissionViewModel @AssistedInject constructor(
     override val topBarState = TopBarState.Empty
 
     private val isLoading = MutableStateFlow(false)
-    private val applyResult = MutableStateFlow<Result<Unit, ApplyRequestError>?>(null)
+    private val applyResult = MutableStateFlow<Result<CaseResponse, ApplyRequestError>?>(null)
     private val fetchStatusResult = MutableStateFlow<Result<StateResponse, StateRequestError>?>(null)
     private val saveCaseResult = MutableStateFlow<Result<Unit, SaveEIdRequestCaseError>?>(null)
     private val saveStateResult = MutableStateFlow<Result<Long, SaveEIdRequestStateError>?>(null)
@@ -90,6 +91,8 @@ internal class MrzSubmissionViewModel @AssistedInject constructor(
                 onRetry = ::onRetry
             )
 
+            applyResult?.getError() is EIdRequestError.NoEMRTD -> MrzSubmissionUiState.Loading
+
             else -> MrzSubmissionUiState.Unexpected(
                 onClose = ::onClose,
                 onRetry = ::onRetry,
@@ -102,9 +105,15 @@ internal class MrzSubmissionViewModel @AssistedInject constructor(
             return
         }
         viewModelScope.launch {
-            fetchSIdCase().onOk { sIdCase ->
-                checkStatus(caseResponse = sIdCase, mrzLines = mrzLines)
-            }
+            applyResult.value = fetchSIdCase()
+                .onOk { sIdCase ->
+                    checkStatus(caseResponse = sIdCase, mrzLines = mrzLines)
+                }
+                .onErr { error ->
+                    if (error is EIdRequestError.NoEMRTD) {
+                        navManager.replaceCurrentWith(Destination.EIdNoChipDocumentScreen)
+                    }
+                }
         }.trackCompletion(isLoading)
     }
 

@@ -1,7 +1,7 @@
 package ch.admin.foitt.wallet.platform.oca.domain.usecase
 
+import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.oca.domain.model.GenerateOcaDisplaysError
-import ch.admin.foitt.wallet.platform.oca.domain.model.MetaDisplays
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
 import com.github.michaelbull.result.Result
 import kotlinx.serialization.json.JsonObject
@@ -11,5 +11,5 @@ interface GenerateOcaDisplays {
         jsonObject: JsonObject?,
         credentialFormat: String,
         ocaBundle: OcaBundle,
-    ): Result<MetaDisplays, GenerateOcaDisplaysError>
+    ): Result<List<Cluster>, GenerateOcaDisplaysError>
 }

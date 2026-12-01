@@ -4,9 +4,9 @@ import androidx.annotation.CheckResult
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseConfig
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseResponse
+import ch.admin.foitt.openid4vc.domain.model.presentationRequest.DeclinePresentationError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.FetchPresentationRequestError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitAnyCredentialPresentationError
-import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitPresentationErrorError
 import com.github.michaelbull.result.Result
 import java.net.URL
 
@@ -22,5 +22,5 @@ interface PresentationRequestRepository {
     suspend fun submitPresentationError(
         url: String,
         body: AuthorizationResponseErrorBody
-    ): Result<AuthorizationResponseResponse, SubmitPresentationErrorError>
+    ): Result<AuthorizationResponseResponse, DeclinePresentationError>
 }

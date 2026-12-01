@@ -1,6 +1,7 @@
 package ch.admin.foitt.wallet.feature.onboarding.presentation
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,22 +20,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.admin.foitt.swiyu.shared.passwordstrengthestimator.model.PasswordStrength
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.onboarding.presentation.composables.CollectFocusEvents
+import ch.admin.foitt.wallet.feature.passphraseInput.presentation.PasswordRecommendations
 import ch.admin.foitt.wallet.platform.composables.AdaptiveButtonContainer
 import ch.admin.foitt.wallet.platform.composables.Buttons
+import ch.admin.foitt.wallet.platform.composables.Callouts
+import ch.admin.foitt.wallet.platform.composables.PasswordStrengthMeter
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterCard
 import ch.admin.foitt.wallet.platform.composables.presentation.RequestViewFocusOnResume
 import ch.admin.foitt.wallet.platform.composables.presentation.WindowWidthClass
 import ch.admin.foitt.wallet.platform.composables.presentation.bottomSafeDrawing
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.WalletLayouts
 import ch.admin.foitt.wallet.platform.composables.presentation.windowWidthClass
 import ch.admin.foitt.wallet.platform.passphraseInput.domain.model.PassphraseInputFieldState
+import ch.admin.foitt.wallet.platform.passphraseInput.presentation.DisableAutofill
 import ch.admin.foitt.wallet.platform.passphraseInput.presentation.PassphraseInputComponent
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
-import ch.admin.foitt.wallet.platform.scaffold.presentation.FullscreenGradient
 import ch.admin.foitt.wallet.platform.utils.TestTags
 import ch.admin.foitt.wallet.theme.Sizes
-import ch.admin.foitt.wallet.theme.WalletTextFieldColors
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
 
@@ -47,9 +52,13 @@ fun OnboardingSetupPassphraseScreen(
     CollectFocusEvents(viewModel.focusEvents) {
         passwordFocusRequester.requestFocus()
     }
+
+    DisableAutofill()
+
     OnboardingPassphraseScreenContent(
         textFieldValue = viewModel.textFieldValue.collectAsStateWithLifecycle().value,
         passphraseInputFieldState = viewModel.passphraseInputFieldState.collectAsStateWithLifecycle().value,
+        passwordStrength = viewModel.passwordStrength.collectAsStateWithLifecycle().value,
         isPassphraseValid = viewModel.isPassphraseValid.collectAsStateWithLifecycle().value,
         onTextFieldValueChange = viewModel::onTextFieldValueChange,
         onCheckPassphrase = viewModel::onCheckPassphrase,
@@ -61,15 +70,15 @@ fun OnboardingSetupPassphraseScreen(
 private fun OnboardingPassphraseScreenContent(
     textFieldValue: TextFieldValue,
     passphraseInputFieldState: PassphraseInputFieldState,
+    passwordStrength: PasswordStrength?,
     isPassphraseValid: Boolean,
     onTextFieldValueChange: (TextFieldValue) -> Unit,
     onCheckPassphrase: () -> Unit,
     passwordFocusRequester: FocusRequester
 ) {
-    FullscreenGradient()
-
     when (currentWindowAdaptiveInfoV2().windowWidthClass()) {
         WindowWidthClass.COMPACT -> WalletLayouts.CompactContainerFloatingBottom(
+            modifier = Modifier.background(WalletTheme.colorScheme.surfaceContainerLow),
             verticalArrangement = Arrangement.Top,
             shouldScrollUnderTopBar = false,
             content = {
@@ -77,6 +86,7 @@ private fun OnboardingPassphraseScreenContent(
                     textFieldValue = textFieldValue,
                     passphraseInputFieldState = passphraseInputFieldState,
                     onTextFieldValueChange = onTextFieldValueChange,
+                    passwordStrength = passwordStrength,
                     onCheckPassphrase = onCheckPassphrase,
                     passwordFocusRequester = passwordFocusRequester
                 )
@@ -100,6 +110,7 @@ private fun OnboardingPassphraseScreenContent(
         )
 
         else -> WalletLayouts.LargeContainerFloatingBottom(
+            modifier = Modifier.background(WalletTheme.colorScheme.surfaceContainerLow),
             verticalArrangement = Arrangement.Top,
             shouldScrollUnderTopBar = false,
             content = {
@@ -108,6 +119,7 @@ private fun OnboardingPassphraseScreenContent(
                     passphraseInputFieldState = passphraseInputFieldState,
                     isPassphraseValid = isPassphraseValid,
                     onTextFieldValueChange = onTextFieldValueChange,
+                    passwordStrength = passwordStrength,
                     onCheckPassphrase = onCheckPassphrase,
                     passwordFocusRequester = passwordFocusRequester
                 )
@@ -120,83 +132,160 @@ private fun OnboardingPassphraseScreenContent(
 private fun CompactContent(
     textFieldValue: TextFieldValue,
     passphraseInputFieldState: PassphraseInputFieldState,
+    passwordStrength: PasswordStrength?,
     onTextFieldValueChange: (TextFieldValue) -> Unit,
     onCheckPassphrase: () -> Unit,
     passwordFocusRequester: FocusRequester
 ) {
-    Spacer(modifier = Modifier.height(Sizes.s12))
-    PassphraseInputComponent(
+    Spacer(modifier = Modifier.height(Sizes.s04))
+
+    Callouts.WarningCallout(
+        modifier = Modifier.fillMaxWidth(),
+        label = R.string.changepassword_warning_remember,
+    )
+
+    Spacer(modifier = Modifier.height(Sizes.s04))
+
+    ClusterCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        PassphraseInputComponent(
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(passwordFocusRequester),
+            passphraseInputFieldState = passphraseInputFieldState,
+            textFieldValue = textFieldValue,
+            label = {
+                Label(
+                    passphraseInputFieldState = passphraseInputFieldState,
+                )
+            },
+            keyboardImeAction = ImeAction.Next,
+            onKeyboardAction = onCheckPassphrase,
+            onTextFieldValueChange = onTextFieldValueChange,
+            onAnimationFinished = {},
+        )
+        PasswordStrengthMeter(
+            strength = passwordStrength,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Sizes.s04, end = Sizes.s04, bottom = Sizes.s04)
+        )
+    }
+    Spacer(modifier = Modifier.height(Sizes.s02))
+    SupportingText(
         modifier = Modifier
             .fillMaxWidth()
-            .focusRequester(passwordFocusRequester),
-        passphraseInputFieldState = passphraseInputFieldState,
-        textFieldValue = textFieldValue,
-        colors = WalletTextFieldColors.textFieldColorsFixed(),
-        placeholder = { Placeholder() },
-        supportingText = { SupportingText() },
-        keyboardImeAction = ImeAction.Next,
-        onKeyboardAction = onCheckPassphrase,
-        onTextFieldValueChange = onTextFieldValueChange,
-        onAnimationFinished = {},
+            .padding(start = Sizes.s04)
+    )
+
+    Spacer(modifier = Modifier.height(Sizes.s02))
+    PasswordRecommendations(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Sizes.s04)
     )
 }
+
+@Composable
+private fun Label(
+    passphraseInputFieldState: PassphraseInputFieldState,
+) = WalletTexts.BodyLarge(
+    text = stringResource(R.string.settings_general_securityPrivacy_changePassword_newPassword_screenTitle),
+    color = if (passphraseInputFieldState is PassphraseInputFieldState.Error) {
+        WalletTheme.colorScheme.error
+    } else {
+        WalletTheme.colorScheme.onSurfaceVariant
+    }
+)
+
+@Composable
+private fun SupportingText(
+    modifier: Modifier = Modifier
+) = WalletTexts.BodySmall(
+    modifier = modifier,
+    text = stringResource(R.string.settings_general_securityPrivacy_changePassword_newPassword_length_note),
+    color = WalletTheme.colorScheme.onSurfaceVariant
+)
 
 @Composable
 private fun LargeContent(
     textFieldValue: TextFieldValue,
     passphraseInputFieldState: PassphraseInputFieldState,
     isPassphraseValid: Boolean,
+    passwordStrength: PasswordStrength?,
     onTextFieldValueChange: (TextFieldValue) -> Unit,
     onCheckPassphrase: () -> Unit,
     passwordFocusRequester: FocusRequester
 ) {
     Spacer(modifier = Modifier.height(Sizes.s04))
+
+    Callouts.WarningCallout(
+        modifier = Modifier.fillMaxWidth(),
+        label = R.string.changepassword_warning_remember,
+    )
+
+    Spacer(modifier = Modifier.height(Sizes.s04))
+
     Row(
         modifier = Modifier.fillMaxWidth()
     ) {
-        PassphraseInputComponent(
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(passwordFocusRequester),
-            passphraseInputFieldState = passphraseInputFieldState,
-            textFieldValue = textFieldValue,
-            colors = WalletTextFieldColors.textFieldColorsFixed(),
-            placeholder = { Placeholder() },
-            supportingText = { SupportingText() },
-            keyboardImeAction = ImeAction.Next,
-            onKeyboardAction = onCheckPassphrase,
-            onTextFieldValueChange = onTextFieldValueChange,
-            onAnimationFinished = {},
-        )
+        ClusterCard(
+            modifier = Modifier.weight(1f)
+        ) {
+            PassphraseInputComponent(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(passwordFocusRequester),
+                passphraseInputFieldState = passphraseInputFieldState,
+                textFieldValue = textFieldValue,
+                label = {
+                    Label(
+                        passphraseInputFieldState = passphraseInputFieldState,
+                    )
+                },
+                keyboardImeAction = ImeAction.Next,
+                onKeyboardAction = onCheckPassphrase,
+                onTextFieldValueChange = onTextFieldValueChange,
+                onAnimationFinished = {},
+            )
+            PasswordStrengthMeter(
+                strength = passwordStrength,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Sizes.s04, end = Sizes.s04, bottom = Sizes.s04)
+            )
+        }
         Spacer(modifier = Modifier.width(Sizes.s08))
         BottomButton(
             isEnabled = isPassphraseValid,
             onCheckPassphrase = onCheckPassphrase
         )
     }
+
+    Spacer(modifier = Modifier.height(Sizes.s02))
+    SupportingText(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Sizes.s04)
+    )
+
+    Spacer(modifier = Modifier.height(Sizes.s02))
+    PasswordRecommendations(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Sizes.s04)
+    )
 }
-
-@Composable
-private fun Placeholder() = WalletTexts.BodyLarge(
-    text = stringResource(R.string.tk_onboarding_password_input_placeholder),
-    color = WalletTheme.colorScheme.onSurfaceVariantFixed
-)
-
-@Composable
-private fun SupportingText() = WalletTexts.BodySmall(
-    modifier = Modifier,
-    text = stringResource(R.string.tk_onboarding_password_input_subtitle),
-    color = WalletTheme.colorScheme.onGradientFixed
-)
 
 @Composable
 private fun BottomButton(
     isEnabled: Boolean,
     onCheckPassphrase: () -> Unit,
-) = Buttons.FilledPrimaryFixed(
+) = Buttons.FilledPrimary(
     enabled = isEnabled,
     modifier = Modifier.testTag(TestTags.CONTINUE_BUTTON.name),
-    text = stringResource(R.string.tk_global_continue),
+    text = stringResource(R.string.global_continue_body),
     onClick = onCheckPassphrase
 )
 
@@ -211,7 +300,8 @@ private fun OnboardingPassphraseScreenPreview() {
             onTextFieldValueChange = {},
             isPassphraseValid = true,
             onCheckPassphrase = {},
-            passwordFocusRequester = FocusRequester()
+            passwordFocusRequester = FocusRequester(),
+            passwordStrength = PasswordStrength.MODERATE
         )
     }
 }

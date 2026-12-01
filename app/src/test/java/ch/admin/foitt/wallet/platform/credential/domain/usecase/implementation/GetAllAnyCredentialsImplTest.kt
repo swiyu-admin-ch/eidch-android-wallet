@@ -131,12 +131,12 @@ class GetAllAnyCredentialsImplTest {
     @Test
     fun `Getting any credentials maps errors from credential repository`() = runTest {
         val exception = IllegalStateException()
-        coEvery { mockCredentialWithKeyBindingRepository.getAll() } returns Err(SsiError.Unexpected(exception))
+        coEvery { mockCredentialWithKeyBindingRepository.getAll() } returns Err(SsiError.createGeneralError(exception))
 
         val result = useCase()
 
-        val error = result.assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun createMockCredentialWithKeyBinding(

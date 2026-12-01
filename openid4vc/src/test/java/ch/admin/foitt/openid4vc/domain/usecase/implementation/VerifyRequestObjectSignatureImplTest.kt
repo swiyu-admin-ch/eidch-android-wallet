@@ -85,10 +85,10 @@ class VerifyRequestObjectSignatureImplTest {
         val requestObject = RequestObject(
             clientId = "client_id",
             jwt = requestObjectJwtNoClientId,
-            redirectUri = null,
+            origin = null,
         )
 
-        useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.Unexpected::class)
+        useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.General::class)
     }
 
     @Test
@@ -96,21 +96,21 @@ class VerifyRequestObjectSignatureImplTest {
         val requestObject = RequestObject(
             clientId = "client_id",
             jwt = requestObjectJwtInvalidDid,
-            redirectUri = null,
+            origin = null,
         )
 
         useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.InvalidRequestObject::class)
     }
 
     @Test
-    fun `Request object with did client_id but without keyId returns an error`() = runTest {
+    fun `Request object with did client_id but without keyId returns a validation error`() = runTest {
         val requestObject = RequestObject(
             clientId = "client_id",
             jwt = requestObjectJwtNoKeyId,
-            redirectUri = null,
+            origin = null,
         )
 
-        useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.Unexpected::class)
+        useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.ValidationError::class)
     }
 
     @Test
@@ -118,7 +118,7 @@ class VerifyRequestObjectSignatureImplTest {
         val exception = IllegalStateException("did error")
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(KEY_ID) } returns Err(exception)
 
-        useCase(didRequestObject, emptyList()).assertErrorType(VcSdJwtError.Unexpected::class)
+        useCase(didRequestObject, emptyList()).assertErrorType(VcSdJwtError.General::class)
     }
 
     @Test
@@ -128,7 +128,7 @@ class VerifyRequestObjectSignatureImplTest {
         val requestObject = RequestObject(
             clientId = "client_id",
             jwt = requestObjectJwtOtherKid,
-            redirectUri = null,
+            origin = null,
         )
 
         useCase(requestObject, emptyList()).assertErrorType(VcSdJwtError.InvalidRequestObject::class)
@@ -136,12 +136,11 @@ class VerifyRequestObjectSignatureImplTest {
 
     @Test
     fun `Request object with did client_id maps errors from jwt signature validation`() = runTest {
-        val exception = IllegalStateException("jwt signature failure")
         coEvery {
             mockVerifyJwtSignatureFromDid(kid = KEY_ID, jwt = requestObjectJwtDid)
-        } returns Err(JwtError.Unexpected(exception))
+        } returns Err(JwtError.createGeneralError())
 
-        useCase(didRequestObject, emptyList()).assertErrorType(VcSdJwtError.Unexpected::class)
+        useCase(didRequestObject, emptyList()).assertErrorType(VcSdJwtError.General::class)
     }
 
     @Test
@@ -155,33 +154,30 @@ class VerifyRequestObjectSignatureImplTest {
     }
 
     @Test
-    fun `Request object with verifierAttestation client_id is verified as ATTESTATION_UNTRUSTED when issuer DID is not trusted`() = runTest {
+    fun `Request object with verifierAttestation client_id is verified as unverifiedVerifier when issuer DID is not trusted`() = runTest {
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(ATTESTATION_KEY_ID) } returns Ok(ATTESTATION_ISSUER_DID)
         coEvery { mockVerifyJwtSignatureFromDid(kid = ATTESTATION_KEY_ID, jwt = any()) } returns Ok(Unit)
         coEvery { mockVerifyJwtSignature(jwt = requestObjectJwtAttestation, publicKey = any<Jwk>()) } returns Ok(Unit)
 
-        val outcome = useCase(attestationRequestObject, emptyList()).assertOk()
-        assertEquals(RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED, outcome)
+        useCase(attestationRequestObject, emptyList()).assertErrorType(VcSdJwtError.UnverifiedVerifier::class)
     }
 
     @Test
-    fun `Self-signed verifierAttestation without kid is verified as ATTESTATION_UNTRUSTED`() = runTest {
+    fun `Self-signed verifierAttestation without kid returns unverifiedVerifier error`() = runTest {
         coEvery {
             mockVerifyJwtSignature(jwt = requestObjectJwtSelfSignedAttestation, publicKey = any<Jwk>())
         } returns Ok(Unit)
 
         // even with a non-empty trust list it can never become trusted, as there is no issuer DID to resolve
-        val outcome = useCase(selfSignedAttestationRequestObject, listOf(ATTESTATION_ISSUER_DID)).assertOk()
-        assertEquals(RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED, outcome)
+        useCase(selfSignedAttestationRequestObject, listOf(ATTESTATION_ISSUER_DID)).assertErrorType(VcSdJwtError.UnverifiedVerifier::class)
     }
 
     @Test
     fun `Self-signed verifierAttestation still validates the request object signature`() = runTest {
-        val exception = IllegalStateException("jwt signature failure")
         coEvery {
             mockVerifyJwtSignature(jwt = requestObjectJwtSelfSignedAttestation, publicKey = any<Jwk>())
-        } returns Err(JwtError.Unexpected(exception))
+        } returns Err(JwtError.createGeneralError())
 
-        useCase(selfSignedAttestationRequestObject, emptyList()).assertErrorType(VcSdJwtError.Unexpected::class)
+        useCase(selfSignedAttestationRequestObject, emptyList()).assertErrorType(VcSdJwtError.General::class)
     }
 }

@@ -25,7 +25,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import com.nimbusds.jose.jwk.Curve.P_256
 import com.nimbusds.jose.jwk.ECKey
-import timber.log.Timber
 import java.security.interfaces.ECPublicKey
 import javax.inject.Inject
 
@@ -76,17 +75,11 @@ internal class CreateCredentialRequestImpl @Inject constructor(
             .bind()
 
         val algorithm = requestEncryption.jwks.keys.first().alg
-            ?: return@coroutineBinding Err(
-                CredentialOfferError.Unexpected(IllegalStateException("Public key algorithm is null"))
-            ).bind<String>()
+            ?: Err(CredentialOfferError.createMissingPublicKeyAlgorithmError()).bind()
 
         val encryptionMethod = EncryptionAlgorithm.entries.firstOrNull { encryptionAlgorithm ->
             encryptionAlgorithm.name in requestEncryption.encValuesSupported
-        } ?: return@coroutineBinding Err(
-            CredentialOfferError.Unexpected(
-                IllegalStateException("No supported enc value in ${requestEncryption.encValuesSupported}")
-            )
-        ).bind<String>()
+        } ?: Err(CredentialOfferError.createUnsupportedRequestEncryptionError(requestEncryption.encValuesSupported)).bind()
 
         val jweString = createJWE(
             algorithm = algorithm,
@@ -112,8 +105,10 @@ internal class CreateCredentialRequestImpl @Inject constructor(
             val pub = payloadEncryptionKeyPair.keyPair.keyPair.public
             ECKey.Builder(P_256, pub as ECPublicKey).build()
         }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Error when creating jwk for payload encryption")
-            CredentialOfferError.Unexpected(throwable)
+            CredentialOfferError.createGeneralError(
+                throwable = throwable,
+                details = "Error when creating jwk for payload encryption",
+            )
         }.bind()
 
         // create JWK with wallet public key

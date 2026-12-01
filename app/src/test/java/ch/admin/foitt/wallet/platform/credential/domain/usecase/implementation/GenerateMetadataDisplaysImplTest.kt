@@ -7,13 +7,11 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.Credential
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.OidCredentialDisplay
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.VcSdJwtCredentialConfiguration
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyClaimDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateMetadataClaimDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateMetadataDisplays
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
-import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -76,8 +74,7 @@ class GenerateMetadataDisplaysImplTest {
     fun `Generating metadata displays for flat json returns meta displays`() = runTest {
         val result = useCase(jsonObject, mockCredentialConfiguration).assertOk()
 
-        assertCredentialDisplays(result.credentialDisplays)
-        assertFlatClaims(result.clusters)
+        assertFlatClaims(result)
     }
 
     @Test
@@ -93,8 +90,7 @@ class GenerateMetadataDisplaysImplTest {
     fun `Generating metadata displays for null json object returns meta displays`() = runTest {
         val result = useCase(null, mockCredentialConfiguration).assertOk()
 
-        assertCredentialDisplays(result.credentialDisplays)
-        assertEquals(0, result.clusters.size)
+        assertEquals(0, result.size)
     }
 
     @Test
@@ -105,10 +101,7 @@ class GenerateMetadataDisplaysImplTest {
 
         val result = useCase(jsonObject, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.credentialDisplays.size)
-        assertEquals(DisplayLanguage.FALLBACK, result.credentialDisplays[0].locale)
-        assertEquals(IDENTIFIER, result.credentialDisplays[0].name)
-        assertFlatClaims(result.clusters)
+        assertFlatClaims(result)
 
         coVerify(exactly = 1) {
             mockGenerateMetadataClaimDisplays(
@@ -125,11 +118,11 @@ class GenerateMetadataDisplaysImplTest {
         val exception = Exception("claim exception")
         coEvery {
             mockGenerateMetadataClaimDisplays(any<ClaimsPathPointer>(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
-        val error = useCase(jsonObject, mockCredentialConfiguration).assertErrorType(CredentialError.Unexpected::class)
+        val error = useCase(jsonObject, mockCredentialConfiguration).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun setupDefaultMocks() {
@@ -159,14 +152,6 @@ class GenerateMetadataDisplaysImplTest {
                 order = order,
             )
         } returns Ok(mockClaim to mockClaimDisplays)
-    }
-
-    private fun assertCredentialDisplays(credentialDisplays: List<AnyCredentialDisplay>) {
-        assertEquals(2, credentialDisplays.size)
-        assertEquals(LANGUAGE, credentialDisplays[0].locale)
-        assertEquals(CREDENTIAL_NAME, credentialDisplays[0].name)
-        assertEquals(DisplayLanguage.FALLBACK, credentialDisplays[1].locale)
-        assertEquals(IDENTIFIER, credentialDisplays[1].name)
     }
 
     private fun assertFlatClaims(clusters: List<Cluster>) {

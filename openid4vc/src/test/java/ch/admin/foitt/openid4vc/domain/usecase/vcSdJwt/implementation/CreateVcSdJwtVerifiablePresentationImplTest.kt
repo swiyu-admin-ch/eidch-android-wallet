@@ -1,10 +1,10 @@
 package ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.DigestAlgorithm
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointer
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationRequest
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.ClientIdentifier
@@ -133,7 +133,7 @@ class CreateVcSdJwtVerifiablePresentationImplTest {
             keyBinding = mockKeyBinding,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = mockPresentationContext,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
     }
 
     @Test
@@ -146,13 +146,13 @@ class CreateVcSdJwtVerifiablePresentationImplTest {
             keyBinding = mockKeyBinding,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = mockPresentationContext,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
     }
 
     @Test
     fun `Creating VcSdJwtVerifiablePresentation maps errors from getting hardware key pair`() = runTest(testDispatcher) {
         val exception = Exception()
-        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(GetKeyPairForKeyBindingError.Unexpected(exception))
+        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(KeyBindingError.createGeneralError(exception))
         every { mockKeyBinding.bindingType } returns KeyBindingType.HARDWARE
 
         useCase(
@@ -160,20 +160,20 @@ class CreateVcSdJwtVerifiablePresentationImplTest {
             keyBinding = mockKeyBinding,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = mockPresentationContext,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
     }
 
     @Test
     fun `Creating VcSdJwtVerifiablePresentation maps errors from getting software key pair`() = runTest(testDispatcher) {
         val exception = Exception()
-        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(GetKeyPairForKeyBindingError.Unexpected(exception))
+        coEvery { mockGetKeyPairForKeyBinding(any()) } returns Err(KeyBindingError.createGeneralError(exception))
 
         useCase(
             credential = mockCredential,
             keyBinding = mockKeyBinding,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = mockPresentationContext,
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
     }
 
     @Test
@@ -187,7 +187,7 @@ class CreateVcSdJwtVerifiablePresentationImplTest {
                 keyBinding = mockKeyBinding,
                 authorizationRequest = mockAuthorizationRequest,
                 presentationContext = mockPresentationContext,
-            ).assertErrorType(PresentationRequestError.Unexpected::class)
+            ).assertErrorType(PresentationRequestError.General::class)
         }
 
     private fun setupDefaultMocks() {

@@ -13,7 +13,8 @@ import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.Environ
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.BundleItemRepository
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.SwissProfile
-import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetSwissProfileStatus
+import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.VersionEnforcementError
+import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetSwissProfile
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
@@ -25,6 +26,7 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -44,7 +46,7 @@ class RefreshVerifiableCredentialsImplTest {
     private lateinit var mockGetAllAnyCredentialsByCredentialId: GetAllAnyCredentialsByCredentialId
 
     @MockK
-    private lateinit var mockGetSwissProfileStatus: GetSwissProfileStatus
+    private lateinit var mockGetSwissProfile: GetSwissProfile
 
     @MockK
     private lateinit var mockRefreshCredential: RefreshCredential
@@ -55,6 +57,9 @@ class RefreshVerifiableCredentialsImplTest {
     @MockK
     private lateinit var mockAnyCredential: AnyCredential
 
+    @MockK
+    private lateinit var mockSwissProfile: SwissProfile
+
     private lateinit var useCase: RefreshVerifiableCredentialsImpl
 
     @BeforeEach
@@ -62,19 +67,22 @@ class RefreshVerifiableCredentialsImplTest {
         MockKAnnotations.init(this)
 
         coEvery { mockCredentialRefreshDataRepository.getAllCredentialRefreshData() } returns Ok(listOf(credentialData()))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.CURRENT
+        coEvery { mockGetSwissProfile(any()) } returns Ok(mockSwissProfile)
+        every { mockSwissProfile.status } returns SwissProfile.Status.CURRENT
+        every { mockSwissProfile.renewalAttemptInterval } returns RENEWAL_ATTEMPT_INTERVAL
         coEvery { mockGetAllAnyCredentialsByCredentialId(any()) } returns Ok(listOf(mockAnyCredential))
         every { mockAnyCredential.profileVersion } returns "swiss-profile-vc:1"
         every { mockAnyCredential.validUntilInstant } returns Instant.now().plus(365, ChronoUnit.DAYS)
         coEvery { mockBundleItemRepository.getNeverPresentedCount(any()) } returns Ok(1)
         every { mockEnvironmentSetupRepository.batchIssuanceEnabled } returns true
+        every { mockEnvironmentSetupRepository.vcMigrationTestingEnabled } returns false
         coEvery { mockRefreshCredential(any()) } returns Ok(Unit)
 
         useCase = RefreshVerifiableCredentialsImpl(
             credentialRefreshDataRepository = mockCredentialRefreshDataRepository,
             bundleItemRepository = mockBundleItemRepository,
             getAllAnyCredentialsByCredentialId = mockGetAllAnyCredentialsByCredentialId,
-            getSwissProfileStatus = mockGetSwissProfileStatus,
+            getSwissProfile = mockGetSwissProfile,
             refreshCredential = mockRefreshCredential,
             environmentSetupRepository = mockEnvironmentSetupRepository,
         )
@@ -94,11 +102,11 @@ class RefreshVerifiableCredentialsImplTest {
     }
 
     @Test
-    fun `No refresh when loading the credentials fails`() = runTest {
-        coEvery {
-            mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
-        } returns Err(CredentialRefreshDataError.Unexpected(Exception("exception")))
-        useCase()
+    fun `No refresh when loading the credentials fails and the error is returned`() = runTest {
+        val error = CredentialRefreshDataError.createGeneralError(throwable = Exception("exception"))
+        coEvery { mockCredentialRefreshDataRepository.getAllCredentialRefreshData() } returns Err(error)
+
+        assertEquals(listOf(error), useCase())
 
         coVerify(exactly = 0) { mockRefreshCredential(any()) }
     }
@@ -113,7 +121,8 @@ class RefreshVerifiableCredentialsImplTest {
     @ParameterizedTest
     @EnumSource(value = SwissProfile.Status::class, names = ["CURRENT"], mode = EnumSource.Mode.EXCLUDE)
     fun `Refreshes accepted credential when swiss profile is not current`(status: SwissProfile.Status) = runTest {
-        coEvery { mockGetSwissProfileStatus(any()) } returns status
+        every { mockSwissProfile.status } returns status
+
         useCase()
 
         coVerify(exactly = 1) { mockRefreshCredential(CREDENTIAL_ID) }
@@ -132,7 +141,7 @@ class RefreshVerifiableCredentialsImplTest {
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(state = VerifiableProgressionState.UNACCEPTED)))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.DEPRECATED
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
         useCase()
 
         coVerify(exactly = 0) { mockRefreshCredential(any()) }
@@ -143,7 +152,7 @@ class RefreshVerifiableCredentialsImplTest {
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(token = null)))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.DEPRECATED
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
         useCase()
 
         coVerify(exactly = 0) { mockRefreshCredential(any()) }
@@ -184,35 +193,47 @@ class RefreshVerifiableCredentialsImplTest {
     }
 
     @Test
-    fun `Skipping refresh on error when getting never presented count`() = runTest {
+    fun `Skipping refresh on error when getting never presented count and the error is returned`() = runTest {
+        val error = SsiError.createGeneralError(IllegalStateException("db error"))
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(batchData = BatchRefreshDataEntity(CREDENTIAL_ID, batchSize = 10))))
         coEvery {
             mockBundleItemRepository.getNeverPresentedCount(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(IllegalStateException("db error")))
-        useCase()
+        } returns Err(error)
+
+        assertEquals(listOf(error), useCase())
 
         coVerify(exactly = 0) { mockRefreshCredential(any()) }
     }
 
     @Test
     fun `Refreshes when the swiss profile version is unknown`() = runTest {
-        coEvery { mockGetSwissProfileStatus(any()) } returns null
+        coEvery { mockGetSwissProfile(any()) } returns Ok(null)
         useCase()
 
         coVerify(exactly = 1) { mockRefreshCredential(CREDENTIAL_ID) }
     }
 
     @Test
-    fun `A failing refresh does not stop the refresh of the other credentials`() = runTest {
+    fun `Skipping refresh when the swiss profile returns an error`() = runTest {
+        coEvery { mockGetSwissProfile(any()) } returns Err(VersionEnforcementError.createNoSwissProfileInfoError())
+        useCase()
+
+        coVerify(exactly = 0) { mockRefreshCredential(CREDENTIAL_ID) }
+    }
+
+    @Test
+    fun `A failing refresh does not stop the refresh of the other credentials and returns the error`() = runTest {
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(credId = 1L), credentialData(credId = 2L)))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.DEPRECATED
-        coEvery { mockRefreshCredential(1L) } returns Err(CredentialError.Unexpected(Exception("exception")))
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
+        val error = CredentialError.createGeneralError(throwable = Exception("exception"))
+        coEvery { mockRefreshCredential(1L) } returns Err(error)
         coEvery { mockRefreshCredential(2L) } returns Ok(Unit)
-        useCase()
+
+        assertEquals(listOf(error), useCase())
         coVerify(exactly = 1) { mockRefreshCredential(1L) }
         coVerify(exactly = 1) { mockRefreshCredential(2L) }
     }
@@ -222,7 +243,7 @@ class RefreshVerifiableCredentialsImplTest {
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(lastAttempt = Instant.now().epochSecond)))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.DEPRECATED
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
 
         useCase()
 
@@ -235,11 +256,47 @@ class RefreshVerifiableCredentialsImplTest {
         coEvery {
             mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
         } returns Ok(listOf(credentialData(lastAttempt = tenDaysAgo)))
-        coEvery { mockGetSwissProfileStatus(any()) } returns SwissProfile.Status.DEPRECATED
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
 
         useCase()
 
         coVerify(exactly = 1) { mockRefreshCredential(CREDENTIAL_ID) }
+    }
+
+    @Test
+    fun `VC Migration Test enabled in env setup uses renewalAttemptInterval`() = runTest {
+        val thirtySecondsAgo = Instant.now().minus(RENEWAL_ATTEMPT_INTERVAL, ChronoUnit.SECONDS).epochSecond
+        coEvery {
+            mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
+        } returns Ok(listOf(credentialData(lastAttempt = thirtySecondsAgo)))
+        coEvery { mockEnvironmentSetupRepository.vcMigrationTestingEnabled } returns true
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
+        // refresh should not trigger acc. to intervalDays, but as testing is enabled use that value which will trigger refresh
+        every { mockSwissProfile.status.refreshAttemptIntervalDays } returns RENEWAL_ATTEMPT_INTERVAL + 10
+
+        useCase()
+
+        coVerify(exactly = 1) {
+            mockRefreshCredential(CREDENTIAL_ID)
+        }
+    }
+
+    @Test
+    fun `VC Migration Test enabled in env setup uses normal interval if testing value is not provided`() = runTest {
+        coEvery { mockEnvironmentSetupRepository.vcMigrationTestingEnabled } returns true
+        every { mockSwissProfile.renewalAttemptInterval } returns null
+
+        val tenDaysAgo = Instant.now().minus(10, ChronoUnit.DAYS).epochSecond
+        coEvery {
+            mockCredentialRefreshDataRepository.getAllCredentialRefreshData()
+        } returns Ok(listOf(credentialData(lastAttempt = tenDaysAgo)))
+        every { mockSwissProfile.status } returns SwissProfile.Status.DEPRECATED
+
+        useCase()
+
+        coVerify(exactly = 1) {
+            mockRefreshCredential(CREDENTIAL_ID)
+        }
     }
 
     @ParameterizedTest
@@ -248,7 +305,7 @@ class RefreshVerifiableCredentialsImplTest {
         interval: Pair<SwissProfile.Status, Long>,
     ) = runTest {
         val (status, intervalDays) = interval
-        coEvery { mockGetSwissProfileStatus(any()) } returns status
+        every { mockSwissProfile.status } returns status
         every { mockAnyCredential.validUntilInstant } returns Instant.now().plus(1, ChronoUnit.DAYS)
         val intervalSeconds = intervalDays * 86_400
 
@@ -304,6 +361,7 @@ class RefreshVerifiableCredentialsImplTest {
 
     companion object {
         const val CREDENTIAL_ID = 1L
+        const val RENEWAL_ATTEMPT_INTERVAL = 30L
 
         @JvmStatic
         fun renewalIntervalsByStatus() = listOf(

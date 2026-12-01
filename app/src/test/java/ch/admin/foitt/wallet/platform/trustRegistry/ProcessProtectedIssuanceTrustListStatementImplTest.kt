@@ -85,12 +85,12 @@ class ProcessProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockGetTrustDomainFromDid(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             issuerDid = ISSUER_DID,
             vct = VCT,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -98,12 +98,12 @@ class ProcessProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockTrustStatementRepository.fetchProtectedIssuanceTrustListStatement(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             issuerDid = ISSUER_DID,
             vct = VCT,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -111,12 +111,12 @@ class ProcessProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockValidateProtectedIssuanceTrustListStatement(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             issuerDid = ISSUER_DID,
             vct = VCT,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test

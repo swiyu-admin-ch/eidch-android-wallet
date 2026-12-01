@@ -15,9 +15,7 @@ import ch.admin.foitt.wallet.theme.WalletTheme
 
 fun LazyListScope.credentialInfoWithTrustBadgesWidget(
     credentialCardState: CredentialCardState,
-    paddingValues: PaddingValues = PaddingValues(
-        horizontal = Sizes.s04
-    ),
+    paddingValues: PaddingValues = PaddingValues(),
     footerText: Int? = null,
 ) {
     credentialCardListItem(
@@ -38,7 +36,7 @@ fun LazyListScope.credentialInfoWithTrustBadgesWidget(
 private fun CredentialInfoWithTrustBadgesWidgetPreview() {
     val cardState = CredentialMocks.cardState01
     WalletTheme {
-        WalletLayouts.LazyColumn {
+        WalletLayouts.LazyColumn(contentPadding = PaddingValues(horizontal = Sizes.s04)) {
             credentialInfoWithTrustBadgesWidget(
                 credentialCardState = cardState,
                 footerText = R.string.tk_activity_activityDetail_credential_footer,

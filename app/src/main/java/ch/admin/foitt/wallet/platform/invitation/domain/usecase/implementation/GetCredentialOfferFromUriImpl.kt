@@ -25,7 +25,7 @@ internal class GetCredentialOfferFromUriImpl @Inject constructor(
                 Throwable("Could not find parameter \"credential_offer\" in uri")
             }
             .mapError { throwable ->
-                throwable.toGetCredentialOfferError("GetCredentialOfferFromUri error")
+                throwable.toGetCredentialOfferError()
             }
             .bind()
         safeJson.safeDecodeStringTo<CredentialOffer>(
@@ -33,8 +33,8 @@ internal class GetCredentialOfferFromUriImpl @Inject constructor(
         ).mapError(JsonParsingError::toGetCredentialOfferError)
             .bind()
     }.toErrorIf(predicate = { it.grants.preAuthorizedCode == null }) {
-        InvitationError.UnsupportedGrantType("Unsupported grant type: ${it.grants}")
+        InvitationError.createUnsupportedGrantTypeError()
     }.toErrorIf(predicate = { it.credentialConfigurationIds.isEmpty() }) {
-        InvitationError.NoCredentialsFound
+        InvitationError.createNoCredentialsFoundError()
     }
 }

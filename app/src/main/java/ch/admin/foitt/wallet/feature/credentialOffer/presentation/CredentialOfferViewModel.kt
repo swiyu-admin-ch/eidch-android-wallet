@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.credentialOffer.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.credentialOffer.domain.model.CredentialOffer
 import ch.admin.foitt.wallet.feature.credentialOffer.domain.usecase.AcceptCredential
@@ -29,11 +31,10 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.extension.refreshableStateFlow
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
-import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteCredential
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.utils.openLink
-import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
+import com.github.michaelbull.result.mapBoth
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.assisted.Assisted
@@ -46,7 +47,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @HiltViewModel(assistedFactory = CredentialOfferViewModel.Factory::class)
 class CredentialOfferViewModel @AssistedInject constructor(
@@ -84,26 +84,25 @@ class CredentialOfferViewModel @AssistedInject constructor(
     private val _isLoading = MutableStateFlow(true)
     val isLoading = _isLoading.asStateFlow()
 
-    @OptIn(UnsafeResultValueAccess::class)
     val credentialOfferUiState = refreshableStateFlow(initialData = CredentialOfferUiState.EMPTY) {
         combine(
             getCredentialOfferFlow(credentialId),
             actorDisplayData,
         ) { credentialOfferResult, actorDisplayData ->
-            when {
-                credentialOfferResult.isOk -> {
+            credentialOfferResult.mapBoth(
+                success = { credentialOffer ->
                     _isLoading.value = false
                     mapToUiState(
-                        credentialOffer = credentialOfferResult.value,
+                        credentialOffer = credentialOffer,
                         actorDisplayData = actorDisplayData,
                     )
-                }
-
-                else -> {
-                    navigateToErrorScreen()
+                },
+                failure = { error ->
+                    error.log(ViewmodelPrefixes.CREDENTIAL_OFFER)
+                    navigateToErrorScreen(error.errorOccurrence.errorCode.value)
                     null
-                }
-            }
+                },
+            )
         }.filterNotNull()
     }
 
@@ -121,8 +120,8 @@ class CredentialOfferViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            launch { updateCredentialStatus(credentialId) }
-            launch { fetchAndCacheIssuerDisplayData(credentialId) }
+            launch { updateCredentialStatus(credentialId).onErr { error -> error.log(ViewmodelPrefixes.CREDENTIAL_OFFER) } }
+            launch { fetchAndCacheIssuerDisplayData(credentialId).onErr { error -> error.log(ViewmodelPrefixes.CREDENTIAL_OFFER) } }
         }
     }
 
@@ -132,8 +131,9 @@ class CredentialOfferViewModel @AssistedInject constructor(
     }
 
     fun acceptCredential() = viewModelScope.launch {
-        acceptCredential(credentialId).onErr {
-            navigateToErrorScreen()
+        acceptCredential(credentialId).onErr { error ->
+            error.log(ViewmodelPrefixes.CREDENTIAL_OFFER)
+            navigateToErrorScreen(error.errorOccurrence.errorCode.value)
             return@launch
         }
         saveFirstCredentialWasAdded()
@@ -157,9 +157,7 @@ class CredentialOfferViewModel @AssistedInject constructor(
     fun onDeclineCredential() = viewModelScope.launch {
         deleteCredential(credentialId = credentialId)
             .onErr { error ->
-                when (error) {
-                    is SsiError.Unexpected -> Timber.e(error.cause)
-                }
+                error.log(ViewmodelPrefixes.CREDENTIAL_OFFER)
             }.onOk {
                 credentialEventRepository.setEvent(CredentialEvent.DECLINED)
             }
@@ -189,8 +187,8 @@ class CredentialOfferViewModel @AssistedInject constructor(
         )
     }
 
-    private fun navigateToErrorScreen() {
-        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.Offer.generic()))
+    private fun navigateToErrorScreen(errorCode: String) {
+        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.Offer.generic(errorCode)))
     }
 
     private fun onMoreInformation(@StringRes uriResource: Int) = appContext.openLink(uriResource)

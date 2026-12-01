@@ -19,8 +19,3 @@ sealed interface BatchIssuanceInfoUiState {
         ) : Ready
     }
 }
-
-enum class BatchIssuanceToastEvent {
-    RENEWAL_SUCCESS,
-    RENEWAL_FAILURE
-}

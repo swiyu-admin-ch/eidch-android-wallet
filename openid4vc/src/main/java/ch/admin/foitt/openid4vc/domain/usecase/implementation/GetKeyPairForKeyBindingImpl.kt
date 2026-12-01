@@ -1,11 +1,12 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.GetKeyPairError
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.GetSoftwareKeyPairError
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
-import ch.admin.foitt.openid4vc.domain.model.toGetKeyPairForKeyBindingError
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.toGetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.usecase.GetHardwareKeyPair
 import ch.admin.foitt.openid4vc.domain.usecase.GetKeyPairForKeyBinding
 import ch.admin.foitt.openid4vc.domain.usecase.GetSoftwareKeyPair
@@ -33,7 +34,7 @@ internal class GetKeyPairForKeyBindingImpl @Inject constructor(
                         .mapError(GetSoftwareKeyPairError::toGetKeyPairForKeyBindingError)
                         .bind()
                 } else {
-                    Err(GetKeyPairForKeyBindingError.SoftwareKeyNotFound).bind()
+                    Err(KeyBindingError.createSoftwareKeyNotFoundError()).bind()
                 }
             }
             KeyBindingType.HARDWARE -> getHardwareKeyPair(keyBinding.identifier, ANDROID_KEY_STORE)

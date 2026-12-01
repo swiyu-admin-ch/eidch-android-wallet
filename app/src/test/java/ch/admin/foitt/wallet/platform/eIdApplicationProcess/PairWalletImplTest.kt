@@ -124,7 +124,7 @@ class PairWalletImplTest {
         coEvery { mockRequestClientAttestation(any(), any()) } returns Ok(mockClientAttestation)
         coEvery { mockSIdRepository.fetchChallenge() } returns Ok(mockSIdChallenge)
         coEvery {
-            mockGenerateProofOfPossession.invoke(
+            mockGenerateProofOfPossession(
                 clientAttestation = any(),
                 challenge = any(),
                 audience = any(),
@@ -156,7 +156,7 @@ class PairWalletImplTest {
 
     @Test
     fun `A success follow specific steps`() = runTest {
-        val result = useCase.invoke(testCaseId)
+        val result = useCase(testCaseId)
         result.assertOk()
 
         coVerifyOrder {
@@ -181,7 +181,7 @@ class PairWalletImplTest {
 
     @Test
     fun `A success returns the fields of the decrypted response`() = runTest {
-        val response = useCase.invoke(testCaseId).assertOk()
+        val response = useCase(testCaseId).assertOk()
 
         assertEquals(testPairingId, response.walletPairingId)
         assertEquals(testCredentialOfferLink, response.credentialOfferLink)
@@ -189,7 +189,7 @@ class PairWalletImplTest {
 
     @Test
     fun `The encrypted response is decrypted with the client attestation key`() = runTest {
-        useCase.invoke(testCaseId).assertOk()
+        useCase(testCaseId).assertOk()
 
         coVerify {
             mockGetHardwareKeyPair(clientAttestationKeyAlias, ANDROID_KEY_STORE)
@@ -223,7 +223,7 @@ class PairWalletImplTest {
     @Test
     fun `A client attestation error is propagated`() = runTest {
         val exception = Exception("testException")
-        coEvery { mockRequestClientAttestation(any(), any()) } returns Err(AttestationError.Unexpected(exception))
+        coEvery { mockRequestClientAttestation(any(), any()) } returns Err(AttestationError.createGeneralError(exception))
 
         val result = useCase("caseId")
         val error = result.assertErrorType(EIdRequestError.Unexpected::class)
@@ -244,7 +244,7 @@ class PairWalletImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = useCase(testCaseId).assertErrorType(EIdRequestError.Unexpected::class)
         assertEquals(exception, error.cause)
@@ -278,7 +278,7 @@ class PairWalletImplTest {
     fun `A decryption failure aborts the case`() = runTest {
         coEvery {
             mockDecryptJWEWithHardwareKey(any(), any(), any(), any())
-        } returns Err(JWEError.Unexpected(Exception("my exception")))
+        } returns Err(JWEError.createGeneralError(throwable = Exception("my exception")))
 
         useCase(testCaseId).assertErrorType(EIdRequestError.Unexpected::class)
 
@@ -322,7 +322,7 @@ class PairWalletImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockDecryptJWEWithHardwareKey(any(), any(), any(), any())
-        } returns Err(JWEError.Unexpected(exception))
+        } returns Err(JWEError.createGeneralError(throwable = exception))
         coEvery { mockAbortSIdProcess(any()) } returns Err(EIdRequestError.NetworkError)
 
         val error = useCase(testCaseId).assertErrorType(EIdRequestError.Unexpected::class)
@@ -333,7 +333,7 @@ class PairWalletImplTest {
     fun `A decryption failure records no pairing id`() = runTest {
         coEvery {
             mockDecryptJWEWithHardwareKey(any(), any(), any(), any())
-        } returns Err(JWEError.Unexpected(Exception("my exception")))
+        } returns Err(JWEError.createGeneralError(throwable = Exception("my exception")))
 
         useCase(testCaseId).assertErr()
 
@@ -347,7 +347,7 @@ class PairWalletImplTest {
         val abortStarted = CompletableDeferred<Unit>()
         coEvery {
             mockDecryptJWEWithHardwareKey(any(), any(), any(), any())
-        } returns Err(JWEError.Unexpected(Exception("my exception")))
+        } returns Err(JWEError.createGeneralError(throwable = Exception("my exception")))
         coEvery { mockAbortSIdProcess(any()) } coAnswers {
             abortStarted.complete(Unit)
             awaitCancellation()

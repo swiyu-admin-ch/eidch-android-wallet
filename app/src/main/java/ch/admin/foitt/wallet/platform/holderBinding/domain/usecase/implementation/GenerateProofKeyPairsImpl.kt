@@ -72,7 +72,7 @@ class GenerateProofKeyPairsImpl @Inject constructor(
         val signingAlgorithms = preferredSigningAlgorithms.intersect(cryptographicSuite.toSet())
 
         return when {
-            signingAlgorithms.isEmpty() -> Err(HolderBindingError.UnsupportedCryptographicSuite)
+            signingAlgorithms.isEmpty() -> Err(HolderBindingError.createUnsupportedCryptographicSuiteError())
             else -> Ok(signingAlgorithms.first())
         }
     }

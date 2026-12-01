@@ -20,8 +20,8 @@ internal class ValidateImageImpl @Inject constructor() : ValidateImage {
     ): Result<Unit, ValidateImageError> = binding {
         val imageType = runSuspendCatching {
             ImageType.getByType(mimeType)
-        }.mapError {
-            ImageValidationError.UnsupportedImageFormat
+        }.mapError { throwable ->
+            ImageValidationError.createUnsupportedImageFormatError(throwable)
         }.bind()
 
         if (image == null) return@binding
@@ -29,7 +29,7 @@ internal class ValidateImageImpl @Inject constructor() : ValidateImage {
         val imageWithoutPrefix = image.substringAfter(",")
 
         if (!imageType.hasMagicNumber(imageWithoutPrefix)) {
-            Err(ImageValidationError.UnsupportedImageFormat).bind()
+            Err(ImageValidationError.createUnsupportedImageFormatError()).bind()
         }
 
         Ok(Unit)

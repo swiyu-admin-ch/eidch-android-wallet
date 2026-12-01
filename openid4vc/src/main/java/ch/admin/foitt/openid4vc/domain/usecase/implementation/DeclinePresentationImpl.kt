@@ -2,8 +2,8 @@ package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseResponse
+import ch.admin.foitt.openid4vc.domain.model.presentationRequest.DeclinePresentationError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationRequestError
-import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitPresentationErrorError
 import ch.admin.foitt.openid4vc.domain.repository.PresentationRequestRepository
 import ch.admin.foitt.openid4vc.domain.usecase.DeclinePresentation
 import com.github.michaelbull.result.Err
@@ -17,9 +17,9 @@ internal class DeclinePresentationImpl @Inject constructor(
         url: String?,
         reason: AuthorizationResponseErrorBody.ErrorType,
         state: String?,
-    ): Result<AuthorizationResponseResponse, SubmitPresentationErrorError> {
+    ): Result<AuthorizationResponseResponse, DeclinePresentationError> {
         if (url == null) {
-            return Err(PresentationRequestError.Unexpected(IllegalStateException("Presentation request url is null")))
+            return Err(PresentationRequestError.createMissingResponseUrlError())
         }
         val body = AuthorizationResponseErrorBody(error = reason, state = state)
         return presentationRequestRepository.submitPresentationError(url, body)

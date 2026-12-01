@@ -25,9 +25,7 @@ internal class VcSchemaRepositoryImpl @Inject constructor(
                 append("Accept", HEADERS.joinToString(","))
             }
         }.body()
-    }.mapError { throwable ->
-        throwable.toVcSchemaRepositoryError(message = "Fetch vc schema error")
-    }
+    }.mapError(Throwable::toVcSchemaRepositoryError)
 
     private companion object {
         const val APPLICATION_JSON = "application/json"

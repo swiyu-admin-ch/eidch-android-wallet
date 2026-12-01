@@ -66,7 +66,7 @@ class GetAttestationUrlFromDidImplTest {
         val exception = IllegalStateException("did resolver error")
         coEvery { mockDidResolverHelper.getHttpsUrl(ACTOR_DID) } returns Err(exception)
 
-        useCase(ACTOR_DID).assertErrorType(AttestationError.Unexpected::class)
+        useCase(ACTOR_DID).assertErrorType(AttestationError.General::class)
     }
 
     @Test

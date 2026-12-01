@@ -90,7 +90,7 @@ class CreateJWEImplTest {
             compressionAlgorithm = ZIP_VALUE,
             payload = "payload",
             encryptionKey = publicKeyJwk,
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test
@@ -101,7 +101,7 @@ class CreateJWEImplTest {
             compressionAlgorithm = ZIP_VALUE,
             payload = "payload",
             encryptionKey = publicKeyJwk,
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     @Test
@@ -112,7 +112,7 @@ class CreateJWEImplTest {
             compressionAlgorithm = ZIP_VALUE,
             payload = "payload",
             encryptionKey = publicKeyJwk.copy(kty = "other"),
-        ).assertErrorType(JWEError.Unexpected::class)
+        ).assertErrorType(JWEError.General::class)
     }
 
     private val keyPair = createKeyPair()

@@ -128,7 +128,7 @@ class FetchSIdCaseImplTest {
         val exception = Exception("testException")
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = fetchSIdCase(testApplyRequest).assertErrorType(EIdRequestError.Unexpected::class)
         assertEquals(exception, error.cause)
@@ -148,7 +148,7 @@ class FetchSIdCaseImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = fetchSIdCase(testApplyRequest).assertErrorType(EIdRequestError.Unexpected::class)
         assertEquals(exception, error.cause)
@@ -165,5 +165,18 @@ class FetchSIdCaseImplTest {
         } returns Err(EIdRequestError.NetworkError)
 
         fetchSIdCase(testApplyRequest).assertErrorType(EIdRequestError.NetworkError::class)
+    }
+
+    @Test
+    fun `A sId request NoEMRTD failure is propagated`() = runTest {
+        coEvery {
+            mockSIdRepository.requestSIdCase(
+                clientAttestation = any(),
+                clientAttestationPoP = any(),
+                applyRequest = any(),
+            )
+        } returns Err(EIdRequestError.NoEMRTD)
+
+        fetchSIdCase(testApplyRequest).assertErrorType(EIdRequestError.NoEMRTD::class)
     }
 }

@@ -104,16 +104,16 @@ class DeleteCredentialImplTest {
     fun `Deleting a credential maps errors from getting the credential`() = runTest {
         coEvery {
             mockCredentialWithKeyBindingRepository.getByCredentialId(CREDENTIAL_ID)
-        } returns Err(SsiError.Unexpected(Exception()))
+        } returns Err(SsiError.createGeneralError(Exception()))
 
-        useCase(CREDENTIAL_ID).assertErrorType(SsiError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(SsiError.General::class)
     }
 
     @Test
     fun `Deleting a credential maps errors from deleting the credential`() = runTest {
-        coEvery { mockCredentialRepository.deleteById(CREDENTIAL_ID) } returns Err(SsiError.Unexpected(Exception()))
+        coEvery { mockCredentialRepository.deleteById(CREDENTIAL_ID) } returns Err(SsiError.createGeneralError(Exception()))
 
-        useCase(CREDENTIAL_ID).assertErrorType(SsiError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(SsiError.General::class)
     }
 
     private companion object {

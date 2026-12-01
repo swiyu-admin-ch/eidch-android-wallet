@@ -27,7 +27,7 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.mapBoth
 import com.github.michaelbull.result.mapError
-import uniffi.heidi_dcql_rust.Meta
+import uniffi.kapun_dcql_rust.Meta
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
@@ -51,7 +51,7 @@ class SendVerifierNonComplianceReportImpl @Inject constructor(
                 .mapError(CredentialActivityRepositoryError::toSendNonComplianceReportError)
                 .bind()
         } ?: return@coroutineBinding Err(
-            NonComplianceError.Unexpected(IllegalStateException("activityId must not be null"))
+            NonComplianceError.createGeneralError(IllegalStateException("activityId must not be null"))
         ).bind<Unit>()
 
         val credential = verifiableCredentialRepo.getById(activity.credentialId)
@@ -89,7 +89,7 @@ class SendVerifierNonComplianceReportImpl @Inject constructor(
     private fun getAuthorizationRequest(nonComplianceData: String?): Result<AuthorizationRequest, SendNonComplianceReportError> = binding {
         if (nonComplianceData == null) {
             return@binding Err(
-                NonComplianceError.Unexpected(IllegalStateException("nonComplianceData must not be null"))
+                NonComplianceError.createGeneralError(IllegalStateException("nonComplianceData must not be null"))
             ).bind<AuthorizationRequest>()
         }
         val authorizationRequest = runSuspendCatching {

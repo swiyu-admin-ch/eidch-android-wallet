@@ -5,106 +5,83 @@ import ch.admin.foitt.openid4vc.domain.model.KeyStorageSecurityLevel
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
 import ch.admin.foitt.openid4vc.domain.model.jwk.hasSameCurveAs
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.model.jwt.ValidateJwtError
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.AttestationAlgorithm
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.AttestationError
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.KeyAttestationJwt
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.ValidateKeyAttestationError
+import ch.admin.foitt.wallet.platform.appAttestation.domain.model.toValidateKeyAttestationError
 import ch.admin.foitt.wallet.platform.appAttestation.domain.usecase.ValidateKeyAttestation
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
-import ch.admin.foitt.wallet.platform.utils.JsonError
 import ch.admin.foitt.wallet.platform.utils.SafeJson
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
-import com.github.michaelbull.result.getOrThrow
+import com.github.michaelbull.result.get
 import com.github.michaelbull.result.mapError
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import timber.log.Timber
-import java.time.Instant
 import javax.inject.Inject
 
 internal class ValidateKeyAttestationImpl @Inject constructor(
+    private val validateJwt: ValidateJwt,
     private val didResolverHelper: DidResolverHelper,
     private val environmentSetupRepo: EnvironmentSetupRepository,
-    private val verifyJwtSignatureFromDid: VerifyJwtSignatureFromDid,
     private val safeJson: SafeJson,
 ) : ValidateKeyAttestation {
     override suspend fun invoke(
         originalJwk: Jwk,
         keyAttestationJwt: KeyAttestationJwt,
     ): Result<Jwt, ValidateKeyAttestationError> = coroutineBinding {
-        runSuspendCatching {
-            val attestation = Jwt(keyAttestationJwt.value)
-            val keyId = checkNotNull(attestation.keyId) { "kid is missing" }
-
-            val did = didResolverHelper.getDidStringFromAbsoluteKeyId(keyId)
-                .mapError { throwable ->
-                    Timber.w(t = throwable, message = "Key attestation validation failed")
-                    AttestationError.ValidationError(throwable.message)
-                }.bind()
-
-            check(did in environmentSetupRepo.attestationsServiceTrustedDids)
-
-            check(attestation.type == SUPPORTED_ATTESTATION_TYPE) {
-                "type is unsupported"
-            }
-
-            val attestationSignatureAlgorithm = AttestationAlgorithm.fromJwt(attestation)
-
-            checkNotNull(attestationSignatureAlgorithm) {
-                "algorithm is unsupported"
-            }
-
-            val verificationResult = verifyJwtSignatureFromDid(
-                kid = keyId,
-                jwt = attestation,
-            )
-
-            check(verificationResult.isOk) {
-                "signature verification failed"
-            }
-
-            checkNotNull(attestation.issuedAt) { "iat is missing" }
-            val expiredAt = checkNotNull(attestation.expInstant) { "exp is missing" }
-            check(Instant.now().isBefore(expiredAt)) {
-                "attestation is expired"
-            }
-
-            val attestedKeys: JsonArray = checkNotNull(attestation.payloadJson[KEY_ATTESTED_KEYS] as? JsonArray) {
-                "attested key is missing"
-            }
-
-            val attestedJwk = safeJson.safeDecodeElementTo<Jwk>(attestedKeys.first())
-                .getOrThrow {
-                    when (it) {
-                        is JsonError.Unexpected -> it.throwable
-                    }
-                }
-
-            check(attestedJwk.hasSameCurveAs(originalJwk)) {
-                "attested key is not the same as the original"
-            }
-
-            attestation.checkKeyStorageValues()
-
-            attestation
+        val attestation = runSuspendCatching {
+            Jwt(keyAttestationJwt.value)
         }.mapError { throwable ->
-            Timber.w(t = throwable, message = "Key attestation validation failed")
-            AttestationError.ValidationError(throwable.message)
+            AttestationError.createInvalidJwtError(throwable)
         }.bind()
-    }
 
-    private fun Jwt.checkKeyStorageValues() {
-        val keyStorage: JsonArray = checkNotNull(payloadJson[KEY_KEY_STORAGE] as? JsonArray) {
-            "key storage is missing"
+        validateJwt(attestation).mapError(ValidateJwtError::toValidateKeyAttestationError).bind()
+
+        val keyId = attestation.keyId ?: Err(AttestationError.createMissingKeyIdError()).bind()
+        val did = didResolverHelper.getDidStringFromAbsoluteKeyId(keyId)
+            .mapError { throwable -> AttestationError.createInvalidKeyIdError(throwable) }
+            .bind()
+
+        when {
+            did !in environmentSetupRepo.attestationsServiceTrustedDids -> Err(AttestationError.createUntrustedDidError()).bind()
+            attestation.type != SUPPORTED_ATTESTATION_TYPE -> Err(AttestationError.createUnsupportedTypeError()).bind()
+            AttestationAlgorithm.fromJwt(attestation) == null -> Err(AttestationError.createUnsupportedAlgorithmError()).bind()
+            attestation.issuedAt == null -> Err(AttestationError.createMissingIssuedAtError()).bind()
+            attestation.expInstant == null -> Err(AttestationError.createMissingExpirationError()).bind()
         }
 
-        keyStorage.map { value ->
-            checkNotNull(KeyStorageSecurityLevel.get(value.jsonPrimitive.content)) {
-                "key storage value is unsupported"
+        val attestedKeys = attestation.payloadJson[KEY_ATTESTED_KEYS] as? JsonArray
+            ?: Err(AttestationError.createMissingAttestedKeyError()).bind()
+        val attestedKey = attestedKeys.firstOrNull() ?: Err(AttestationError.createMissingAttestedKeyError()).bind()
+        val attestedJwk = safeJson.safeDecodeElementTo<Jwk>(attestedKey).get()
+            ?: Err(AttestationError.createInvalidAttestedJwkError()).bind()
+
+        if (!attestedJwk.hasSameCurveAs(originalJwk)) {
+            Err(AttestationError.createAttestedKeyMismatchError()).bind()
+        }
+
+        attestation.hasValidKeyStorageValues().bind()
+
+        attestation
+    }
+
+    private suspend fun Jwt.hasValidKeyStorageValues(): Result<Unit, ValidateKeyAttestationError> = coroutineBinding {
+        val keyStorage: JsonArray = (payloadJson[KEY_KEY_STORAGE] as? JsonArray)
+            ?: Err(AttestationError.createMissingKeyStorageError()).bind()
+
+        if (keyStorage.any {
+                runSuspendCatching {
+                    KeyStorageSecurityLevel.get(it.jsonPrimitive.content) == null
+                }.mapError { throwable -> AttestationError.createInvalidKeyStorageError(throwable) }.bind()
             }
+        ) {
+            Err(AttestationError.createUnsupportedKeyStorageError()).bind()
         }
     }
 

@@ -21,7 +21,6 @@ interface ImageEntityDao {
         "DELETE FROM imageentity WHERE hash NOT IN (" +
             "SELECT imageHash FROM activityactordisplayentity WHERE imageHash IS NOT NULL " +
             "UNION SELECT logoHash FROM credentialdisplay WHERE logoHash IS NOT NULL " +
-            "UNION SELECT imageHash FROM credentialissuerdisplay WHERE imageHash IS NOT NULL" +
             ")"
     )
     fun deleteImagesWithoutChildren()

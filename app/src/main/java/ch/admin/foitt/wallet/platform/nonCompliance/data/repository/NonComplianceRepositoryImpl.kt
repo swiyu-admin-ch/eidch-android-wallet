@@ -34,9 +34,7 @@ class NonComplianceRepositoryImpl @Inject constructor(
         httpClient.get("$baseUrl/mobile-api/v1/challenge") {
             contentType(ContentType.Application.Json)
         }.body()
-    }.mapError { throwable ->
-        throwable.toNonComplianceRepositoryError("fetch non-compliance challenge error")
-    }
+    }.mapError(Throwable::toNonComplianceRepositoryError)
 
     override suspend fun sendReport(
         clientAttestation: ClientAttestation,
@@ -51,7 +49,5 @@ class NonComplianceRepositoryImpl @Inject constructor(
             contentType(ContentType.Application.Json)
             setBody(nonComplianceRequest)
         }.body()
-    }.mapError { throwable ->
-        throwable.toNonComplianceRepositoryError("error when sending non compliance report")
-    }
+    }.mapError(Throwable::toNonComplianceRepositoryError)
 }

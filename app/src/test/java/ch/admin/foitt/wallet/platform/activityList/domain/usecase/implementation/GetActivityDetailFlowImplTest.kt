@@ -23,6 +23,7 @@ import ch.admin.foitt.wallet.platform.credentialCluster.domain.usercase.MapToCre
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithDisplaysAndClustersRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -58,17 +59,21 @@ class GetActivityDetailFlowImplTest {
     @MockK
     private lateinit var mockMapToCredentialClaimCluster: MapToCredentialClaimCluster
 
+    @MockK
+    private lateinit var mockGetCredentialDisplay: GetCredentialDisplay
+
     private lateinit var useCase: GetActivityDetailFlow
 
     @BeforeEach
     fun setUp() {
         MockKAnnotations.init(this)
         useCase = GetActivityDetailFlowImpl(
-            verifiableCredentialWithDisplaysAndClustersRepository = mockVerifiableCredentialWithDisplaysAndClustersRepository,
+            verifiableCredentialWithClustersRepository = mockVerifiableCredentialWithDisplaysAndClustersRepository,
             activityWithDetailsRepository = mockActivityWithDetailsRepository,
             mapToActivityDetailDisplayData = mockMapToActivityDetailDisplayData,
             mapToCredentialDisplayData = mockMapToCredentialDisplayData,
             mapToCredentialClaimCluster = mockMapToCredentialClaimCluster,
+            getCredentialDisplay = mockGetCredentialDisplay,
         )
 
         setupDefaultMocks()
@@ -116,25 +121,25 @@ class GetActivityDetailFlowImplTest {
     @Test
     fun `Getting activity details where getting the credential fails returns an error`() = runTest {
         coEvery {
-            mockVerifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID)
-        } returns flowOf(Err(SsiError.Unexpected(IllegalStateException())))
+            mockVerifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID)
+        } returns flowOf(Err(SsiError.createGeneralError(IllegalStateException())))
 
         val result = useCase(CREDENTIAL_ID, ACTIVITY_ID).firstOrNull()
 
         assertNotNull(result)
-        result.assertErrorType(ActivityListError.Unexpected::class)
+        result.assertErrorType(ActivityListError.General::class)
     }
 
     @Test
     fun `Getting activity details where getting the activity fails returns an error`() = runTest {
         coEvery {
             mockActivityWithDetailsRepository.getNullableByIdFlow(ACTIVITY_ID)
-        } returns flowOf(Err(ActivityListError.Unexpected(IllegalStateException())))
+        } returns flowOf(Err(ActivityListError.createGeneralError(IllegalStateException())))
 
         val result = useCase(CREDENTIAL_ID, ACTIVITY_ID).firstOrNull()
 
         assertNotNull(result)
-        result.assertErrorType(ActivityListError.Unexpected::class)
+        result.assertErrorType(ActivityListError.General::class)
     }
 
     @Test
@@ -147,18 +152,22 @@ class GetActivityDetailFlowImplTest {
                 credentialFormat = CredentialFormat.VC_SD_JWT,
                 status = CredentialStatus.VALID,
             )
-        } returns Err(CredentialError.Unexpected(IllegalStateException()))
+        } returns Err(CredentialError.createGeneralError(throwable = IllegalStateException()))
 
         val result = useCase(CREDENTIAL_ID, ACTIVITY_ID).firstOrNull()
 
         assertNotNull(result)
-        result.assertErrorType(ActivityListError.Unexpected::class)
+        result.assertErrorType(ActivityListError.General::class)
     }
 
     private fun setupDefaultMocks() {
         coEvery {
-            mockVerifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID)
+            mockVerifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID)
         } returns flowOf(Ok(verifiableCredentialWithDisplaysAndClusters))
+
+        coEvery {
+            mockGetCredentialDisplay(any())
+        } returns flowOf(Ok(mockCredentialDisplays))
 
         coEvery {
             mockActivityWithDetailsRepository.getNullableByIdFlow(ACTIVITY_ID)

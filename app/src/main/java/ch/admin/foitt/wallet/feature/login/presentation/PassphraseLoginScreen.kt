@@ -3,7 +3,6 @@ package ch.admin.foitt.wallet.feature.login.presentation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +34,7 @@ import ch.admin.foitt.wallet.platform.composables.presentation.centerHorizontall
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.WalletLayouts
 import ch.admin.foitt.wallet.platform.composables.presentation.windowWidthClass
 import ch.admin.foitt.wallet.platform.passphraseInput.domain.model.PassphraseInputFieldState
+import ch.admin.foitt.wallet.platform.passphraseInput.presentation.DisableAutofill
 import ch.admin.foitt.wallet.platform.passphraseInput.presentation.PassphraseInputComponent
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.scaffold.presentation.FullscreenGradient
@@ -52,6 +52,8 @@ fun PassphraseLoginScreen(
     OnResumeEventHandler {
         viewModel.canUseBiometrics()
     }
+
+    DisableAutofill()
 
     val activity = LocalActivity.current
     BackHandler {
@@ -83,7 +85,6 @@ fun PassphraseLoginScreen(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PassphraseLoginScreenContent(
     textFieldValue: TextFieldValue,
@@ -325,7 +326,7 @@ private fun AuxiliaryContent(
 
 @Composable
 private fun Placeholder() = WalletTexts.BodyLarge(
-    text = stringResource(R.string.tk_login_password_note),
+    text = stringResource(R.string.global_password_body),
     color = WalletTheme.colorScheme.onSurfaceVariantFixed
 )
 

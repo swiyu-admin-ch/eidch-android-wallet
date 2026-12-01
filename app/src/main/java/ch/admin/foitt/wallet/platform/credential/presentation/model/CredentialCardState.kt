@@ -15,7 +15,6 @@ data class CredentialCardState(
     val backgroundColor: Color,
     val contentColor: Color,
     val borderColor: Color,
-    val isCredentialFromBetaIssuer: Boolean,
     val progressionState: VerifiableProgressionState = VerifiableProgressionState.UNACCEPTED,
     val deferredStatus: DeferredProgressionState? = null,
     val showBatchWarning: Boolean = false,

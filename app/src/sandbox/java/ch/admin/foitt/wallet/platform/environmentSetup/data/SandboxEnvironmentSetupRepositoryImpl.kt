@@ -25,7 +25,6 @@ class SandboxEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentS
 
     @Suppress("MaximumLineLength")
     override val attestationsServiceTrustedDids: List<String> = listOf(
-        "did:tdw:QmVxp7q4pFKRp8zf7KftJBRroNRF6dVzHns3Sq7EdjxQep:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:9f94645c-2b23-4f7d-9c8c-21c77e9995a5",
         "did:webvh:QmSnE8nCxzoFuXcJS9GoowDjX8rG3vsWy4fYbpvYEZpKEa:identifier-reg.trust-infra.swiyu.admin.ch:api:v1:did:0e547c8b-64bd-467e-a21f-8b959a1d38b4",
     )
 
@@ -39,14 +38,6 @@ class SandboxEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentS
 
     override val statusListMapping: Map<String, String> = mapOf(
         intTrustRegistryIdentifier to intStatusListUrl
-    )
-
-    @Suppress("MaximumLineLength")
-    private val trustV1IntTrustRegistryDid =
-        "did:tdw:QmWrXWFEDenvoYWFXxSQGFCa6Pi22Cdsg2r6weGhY2ChiQ:identifier-reg.trust-infra.swiyu-int.admin.ch:api:v1:did:2e246676-209a-4c21-aceb-721f8a90b212"
-
-    override val trustV1TrustRegistryTrustedDids: Map<String, List<String>> = mapOf(
-        intTrustRegistryUrl to listOf(trustV1IntTrustRegistryDid),
     )
 
     @Suppress("MaximumLineLength")
@@ -68,12 +59,8 @@ class SandboxEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentS
         )
     )
 
+    // allows registry environment: INT-PROD
     override val trustEnvironmentDidRegex: String = "^did:(?:tdw|webvh):[^:]+:identifier-reg\\.trust-infra\\.swiyu-int\\.admin\\.ch:.*"
-
-    override val demoTrustEnvironmentDidRegex: String = "not available in sandbox env"
-
-    override val baseTrustDomainRegex =
-        Regex("^did:tdw:[^:]+:([^:]+\\.swiyu(-int)?\\.admin\\.ch):[^:]+", setOf(RegexOption.MULTILINE))
 
     override val notificationBackendUrl = "https://push-api.trust-infra.swiyu.admin.ch"
 
@@ -87,7 +74,7 @@ class SandboxEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentS
 
     override val avBackendUrl: String = "https://av.admin.ch/"
 
-    override val eIdNfcWebSocketUrl: String = "wss://av.admin.ch/nfc/ws1/validate"
+    override val eIdNfcWebSocketUrl: String = "wss://av.admin.ch/nfc/ws2/validate"
 
     override val appId: String = BuildConfig.APPLICATION_ID
 
@@ -111,5 +98,6 @@ class SandboxEnvironmentSetupRepositoryImpl @Inject constructor() : EnvironmentS
 
     override val versionEnforcementTrustedDids: List<String> = emptyList()
 
-    override val terminateOnInvalidIdTSEnabled: Boolean = true
+    override val vcMigrationTestingEnabled: Boolean = false
+    override val backupEnabled: Boolean = false
 }

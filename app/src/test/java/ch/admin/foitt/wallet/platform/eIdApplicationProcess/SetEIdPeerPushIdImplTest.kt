@@ -116,7 +116,7 @@ class SetEIdPeerPushIdImplTest {
     fun `Failing client attestation fails push ID registration`() = runTest {
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(Exception()))
+        } returns Err(AttestationError.createGeneralError(Exception()))
 
         useCase(CASE_ID, PUSH_ID).assertErr()
 
@@ -145,7 +145,7 @@ class SetEIdPeerPushIdImplTest {
     fun `Failing PoP generation fails push ID registration`() = runTest {
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(Exception()))
+        } returns Err(AttestationError.createGeneralError(Exception()))
 
         useCase(CASE_ID, PUSH_ID).assertErr()
 

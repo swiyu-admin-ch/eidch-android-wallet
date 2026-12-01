@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
 import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.platform.authenticateWithPassphrase.domain.model.AuthWithPassphraseError
-import ch.admin.foitt.wallet.platform.authenticateWithPassphrase.domain.usecase.AuthenticateWithPassphrase
+import ch.admin.foitt.wallet.platform.authentication.domain.model.AuthenticationError
+import ch.admin.foitt.wallet.platform.authentication.domain.usecase.AuthenticateWithPassphrase
 import ch.admin.foitt.wallet.platform.login.domain.usecase.GetRemainingLoginAttempts
 import ch.admin.foitt.wallet.platform.login.domain.usecase.IncreaseFailedLoginAttemptsCounter
 import ch.admin.foitt.wallet.platform.login.domain.usecase.ResetLockout
@@ -36,7 +36,10 @@ class EnterCurrentPassphraseViewModel @Inject constructor(
     private val increaseFailedLoginAttemptsCounter: IncreaseFailedLoginAttemptsCounter,
     private val setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.tk_global_changepassword)
+    override val topBarState = TopBarState.Details(
+        navManager::popBackStack,
+        R.string.settings_general_securityPrivacy_changePassword_screenTitle
+    )
 
     private val _textFieldValue = MutableStateFlow(TextFieldValue(text = ""))
     val textFieldValue = _textFieldValue.asStateFlow()
@@ -87,7 +90,7 @@ class EnterCurrentPassphraseViewModel @Inject constructor(
                         },
                         failure = { error ->
                             increaseFailedLoginAttemptsCounter()
-                            if (error is AuthWithPassphraseError.General) {
+                            if (error is AuthenticationError.General) {
                                 error.log(ViewmodelPrefixes.ENTER_CURRENT_PASSPHRASE)
                             }
                             _passphraseInputFieldState.value = PassphraseInputFieldState.Error(error.errorOccurrence.errorCode.value)

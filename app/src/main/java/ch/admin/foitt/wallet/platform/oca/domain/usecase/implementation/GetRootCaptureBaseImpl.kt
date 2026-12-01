@@ -14,7 +14,7 @@ class GetRootCaptureBaseImpl @Inject constructor() : GetRootCaptureBase {
     override suspend fun invoke(captureBases: List<CaptureBase>): Result<CaptureBase, GetRootCaptureBaseError> = coroutineBinding {
         val rootCaptureBases = findRootCaptureBases(captureBases)
         if (rootCaptureBases.size != 1) {
-            return@coroutineBinding Err(OcaError.InvalidRootCaptureBase).bind<CaptureBase>()
+            return@coroutineBinding Err(OcaError.createInvalidRootCaptureBaseError()).bind<CaptureBase>()
         }
 
         rootCaptureBases.first()

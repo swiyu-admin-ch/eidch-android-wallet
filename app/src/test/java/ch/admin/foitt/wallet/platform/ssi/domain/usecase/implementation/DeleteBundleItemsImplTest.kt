@@ -108,9 +108,9 @@ class DeleteBundleItemsImplTest {
     fun `Error while fetching items is mapped to DeleteBundleItemError`() = runTest {
         coEvery {
             mockBundleItemWithKeyBindingRepository.getByBundleItemIds(BUNDLE_ITEM_IDS)
-        } returns Err(SsiError.Unexpected(Exception()))
+        } returns Err(SsiError.createGeneralError(Exception()))
 
-        useCase.invoke(BUNDLE_ITEM_IDS).assertErrorType(SsiError.Unexpected::class)
+        useCase.invoke(BUNDLE_ITEM_IDS).assertErrorType(SsiError.General::class)
     }
 
     @Test
@@ -125,9 +125,9 @@ class DeleteBundleItemsImplTest {
         } returns Ok(items)
         coEvery {
             mockBundleItemRepository.deleteByIds(BUNDLE_ITEM_IDS)
-        } returns Err(SsiError.Unexpected(Exception()))
+        } returns Err(SsiError.createGeneralError(Exception()))
 
-        useCase.invoke(BUNDLE_ITEM_IDS).assertErrorType(SsiError.Unexpected::class)
+        useCase.invoke(BUNDLE_ITEM_IDS).assertErrorType(SsiError.General::class)
     }
 
     private companion object {

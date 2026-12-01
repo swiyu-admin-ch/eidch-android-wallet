@@ -49,7 +49,8 @@ class ProximityRepositoryImpl @Inject constructor(
     private suspend fun FlowCollector<Result<ProximityEngagementUpdate, ProximitySubmissionError>>.streamEngagementStates() {
         controller.state.collect { state ->
             when (state) {
-                is ProximityState.Error -> emit(Err(ProximitySubmissionError.Failed(state.error.message)))
+                is ProximityState.Error
+                -> emit(Err(ProximitySubmissionError.createFailedError(state.error)))
                 is ProximityState.ReadyForEngagement -> emit(Ok(ProximityEngagementUpdate.QrCode(state.qrCodeData)))
                 is ProximityState.RequestingDocuments -> emit(Ok(ProximityEngagementUpdate.Request(state.raw, state.origin)))
                 else -> {}
@@ -80,9 +81,8 @@ class ProximityRepositoryImpl @Inject constructor(
                         is ProximityState.PresentationCompleted -> {
                             Ok(Unit)
                         }
-
-                        is ProximityState.Error -> Err(ProximitySubmissionError.Failed(state.error.message))
-                        else -> Err(ProximitySubmissionError.Failed("Unexpected state: $state"))
+                        is ProximityState.Error -> Err(ProximitySubmissionError.createFailedError(state.error))
+                        else -> Err(ProximitySubmissionError.createUnexpectedStateError(state.toString()))
                     }
                 }
             }.bind()

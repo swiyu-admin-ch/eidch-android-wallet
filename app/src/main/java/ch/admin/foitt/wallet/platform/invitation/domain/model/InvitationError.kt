@@ -2,6 +2,11 @@
 
 package ch.admin.foitt.wallet.platform.invitation.domain.model
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.FetchPresentationRequestError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationRequestError
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
@@ -14,6 +19,7 @@ import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.Cr
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.CredentialOfferExpired
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.CredentialRequestDenied
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.EmptyWallet
+import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.General
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.IncompatibleDeviceKeyStorage
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.InsufficientScope
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.InvalidClient
@@ -37,7 +43,6 @@ import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.No
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.NoCredentialsFound
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.UnauthorizedClient
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.UnauthorizedGrantType
-import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.Unexpected
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.UnknownCredentialConfiguration
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.UnknownCredentialIdentifier
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError.UnknownIssuer
@@ -50,34 +55,48 @@ import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.Generi
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.InvitationFailureScreen
 import ch.admin.foitt.wallet.platform.utils.JsonError
 import ch.admin.foitt.wallet.platform.utils.JsonParsingError
-import timber.log.Timber
 import java.net.URI
 
-interface InvitationError {
-    data object UnknownSchema : ValidateInvitationError
-    data object InvalidUri : GetPresentationRequestError, ValidateInvitationError
-    data object InvalidCredentialOffer : ProcessInvitationError
-    data object NoCredentialsFound : GetCredentialOfferError, ValidateInvitationError
-    data class UnsupportedGrantType(val message: String) : GetCredentialOfferError, ValidateInvitationError
-    data class CredentialOfferDeserializationFailed(val throwable: Throwable?) : GetCredentialOfferError, ValidateInvitationError
-    data object NetworkError : ProcessInvitationError, GetPresentationRequestError, ValidateInvitationError
+interface InvitationError : AppError {
+    data class UnknownSchema(override val errorOccurrence: ErrorOccurrence) : ValidateInvitationError
+    data class InvalidUri(override val errorOccurrence: ErrorOccurrence) : GetPresentationRequestError, ValidateInvitationError
+    data class InvalidCredentialOffer(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class NoCredentialsFound(override val errorOccurrence: ErrorOccurrence) : GetCredentialOfferError, ValidateInvitationError
+    data class UnsupportedGrantType(override val errorOccurrence: ErrorOccurrence) :
+        GetCredentialOfferError, ValidateInvitationError
+
+    data class CredentialOfferDeserializationFailed(override val errorOccurrence: ErrorOccurrence) :
+        GetCredentialOfferError, ValidateInvitationError
+
+    data class NetworkError(override val errorOccurrence: ErrorOccurrence) :
+        ProcessInvitationError, GetPresentationRequestError, ValidateInvitationError
+
     data class EmptyWallet(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError
+
     data class NoCompatibleCredential(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError
-    data object InvalidInput : ProcessInvitationError
-    data object InvalidPresentationRequest : GetPresentationRequestError, ValidateInvitationError, ProcessInvitationError
+
+    data class InvalidInput(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidPresentationRequest(override val errorOccurrence: ErrorOccurrence) :
+        GetPresentationRequestError, ValidateInvitationError, ProcessInvitationError
+
     data class InvalidPresentation(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError, GetPresentationRequestError, ValidateInvitationError
+
     data class InvalidClientPresentation(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError,
         GetPresentationRequestError,
         ValidateInvitationError
@@ -85,59 +104,130 @@ interface InvitationError {
     data class InvalidTransactionData(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError,
         GetPresentationRequestError,
         ValidateInvitationError
 
-    data object UnverifiedIssuer :
+    data class UnverifiedIssuer(override val errorOccurrence: ErrorOccurrence) :
         ProcessInvitationError,
         ValidateInvitationError
 
     data class UnverifiedVerifier(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError,
         GetPresentationRequestError,
         ValidateInvitationError
 
-    data object UnauthorizedIssuance :
+    data class UnauthorizedIssuance(override val errorOccurrence: ErrorOccurrence) :
         ProcessInvitationError,
         ValidateInvitationError
 
     data class UnknownRegistry(
         val responseUri: String?,
         val state: String?,
+        override val errorOccurrence: ErrorOccurrence,
     ) : ProcessInvitationError,
         ValidateInvitationError,
         GetPresentationRequestError
 
-    data object CredentialOfferExpired : ProcessInvitationError
-    data object UnknownIssuer : ProcessInvitationError
-    data object UnknownVerifier : ProcessInvitationError, GetPresentationRequestError, ValidateInvitationError
-    data object UnsupportedKeyStorageSecurityLevel : ProcessInvitationError
-    data object IncompatibleDeviceKeyStorage : ProcessInvitationError
-    data class MetadataMisconfiguration(val message: String) : ProcessInvitationError
+    data class CredentialOfferExpired(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnknownIssuer(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnknownVerifier(override val errorOccurrence: ErrorOccurrence) :
+        ProcessInvitationError, GetPresentationRequestError, ValidateInvitationError
 
-    data object CredentialRequestDenied : ProcessInvitationError
-    data object InsufficientScope : ProcessInvitationError
-    data object InvalidClient : ProcessInvitationError
-    data object InvalidCredentialRequest : ProcessInvitationError
-    data object InvalidEncryptionParameters : ProcessInvitationError
-    data object InvalidNonce : ProcessInvitationError
-    data object InvalidProof : ProcessInvitationError
-    data object InvalidRequest : ProcessInvitationError
-    data object InvalidRequestBearerToken : ProcessInvitationError
-    data object InvalidToken : ProcessInvitationError
-    data object UnauthorizedClient : ProcessInvitationError
-    data object UnauthorizedGrantType : ProcessInvitationError
-    data object UnknownCredentialConfiguration : ProcessInvitationError
-    data object UnknownCredentialIdentifier : ProcessInvitationError
+    data class UnsupportedKeyStorageSecurityLevel(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class IncompatibleDeviceKeyStorage(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class MetadataMisconfiguration(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
 
-    data object Unexpected :
+    data class CredentialRequestDenied(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InsufficientScope(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidClient(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidCredentialRequest(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidEncryptionParameters(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidNonce(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidProof(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidRequest(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidRequestBearerToken(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class InvalidToken(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnauthorizedClient(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnauthorizedGrantType(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnknownCredentialConfiguration(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+    data class UnknownCredentialIdentifier(override val errorOccurrence: ErrorOccurrence) : ProcessInvitationError
+
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         ProcessInvitationError,
         GetPresentationRequestError,
         GetProximityPresentationRequestError,
         ValidateInvitationError
+
+    companion object {
+        fun createUnknownSchemaError(scheme: String?) = UnknownSchema(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.unknownSchemaError(),
+                logLevel = LogLevel.DEBUG,
+                details = "Unknown schema of uri: $scheme",
+            )
+        )
+
+        fun createInvalidUriError(throwable: Throwable?, uri: String) = InvalidUri(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.invalidUriError(),
+                logLevel = LogLevel.DEBUG,
+                throwable = throwable,
+                details = "Invalid uri: $uri",
+            )
+        )
+
+        fun createMissingClientIdError(uri: String) = InvalidUri(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.missingClientIdError(),
+                logLevel = LogLevel.DEBUG,
+                details = "Invalid uri: $uri",
+            )
+        )
+
+        fun createInvalidPresentationSchemeError(uri: String) = InvalidUri(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.invalidPresentationSchemeError(),
+                logLevel = LogLevel.DEBUG,
+                details = "Invalid uri: $uri",
+            )
+        )
+
+        fun createNoCredentialsFoundError() = NoCredentialsFound(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.noCredentialsFoundError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createUnsupportedGrantTypeError() = UnsupportedGrantType(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.unsupportedGrantTypeError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+
+        fun createCredentialOfferDeserializationFailedError(
+            throwable: Throwable?,
+        ) = CredentialOfferDeserializationFailed(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.deserializationError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createGeneralError() = General(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.Invitation.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+            )
+        )
+    }
 }
 
 sealed interface ProcessInvitationError : InvitationError
@@ -148,213 +238,308 @@ sealed interface ValidateInvitationError : InvitationError
 
 //region Error to Error mappings
 internal fun FetchPresentationRequestError.toGetPresentationRequestError(): GetPresentationRequestError = when (this) {
-    PresentationRequestError.NetworkError -> NetworkError
-    is PresentationRequestError.Unexpected -> InvalidPresentationRequest
+    is PresentationRequestError.NetworkError -> mapTo(InvitationError::NetworkError)
+    is PresentationRequestError.General -> mapTo(InvitationError::InvalidPresentationRequest)
 }
 
 internal fun GetPresentationRequestError.toValidateInvitationError(): ValidateInvitationError = when (this) {
-    is InvalidUri -> this
-    is NetworkError -> this
-    is InvalidPresentationRequest -> this
-    is Unexpected -> this
-    is InvalidPresentation -> this
-    is InvalidClientPresentation -> this
-    is UnknownVerifier -> this
-    is InvalidTransactionData -> this
-    is InvitationError.UnverifiedVerifier -> this
-    is InvitationError.UnknownRegistry -> this
+    is InvalidUri -> mapTo(::InvalidUri)
+    is NetworkError -> mapTo(::NetworkError)
+    is InvalidPresentationRequest -> mapTo(::InvalidPresentationRequest)
+    is General -> mapTo(::General)
+    is InvalidPresentation -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidPresentation)
+    is InvalidClientPresentation -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidClientPresentation)
+    is UnknownVerifier -> mapTo(::UnknownVerifier)
+    is InvalidTransactionData -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidTransactionData)
+    is InvitationError.UnverifiedVerifier -> mapTo(responseUri = responseUri, state = state, factory = InvitationError::UnverifiedVerifier)
+    is InvitationError.UnknownRegistry -> mapTo(responseUri = responseUri, state = state, factory = InvitationError::UnknownRegistry)
 }
 
 internal fun GetProximityPresentationRequestError.toValidateInvitationError(): ValidateInvitationError = when (this) {
-    is Unexpected -> this
+    is General -> mapTo(::General)
 }
 
 internal fun GetCredentialOfferError.toValidateInvitationError(): ValidateInvitationError = when (this) {
-    is CredentialOfferDeserializationFailed -> this
-    is NoCredentialsFound -> this
-    is UnsupportedGrantType -> this
+    is CredentialOfferDeserializationFailed -> mapTo(::CredentialOfferDeserializationFailed)
+    is NoCredentialsFound -> mapTo(::NoCredentialsFound)
+    is UnsupportedGrantType -> mapTo(::UnsupportedGrantType)
 }
 
 @Suppress("CyclomaticComplexMethod")
 internal fun FetchCredentialError.toProcessInvitationError(): ProcessInvitationError = when (this) {
-    CredentialError.InvalidGrant -> CredentialOfferExpired
-    CredentialError.IntegrityCheckFailed,
-    CredentialError.UnsupportedGrantType,
-    CredentialError.InvalidCredentialOffer,
-    CredentialError.UnsupportedCredentialFormat,
-    CredentialError.UnsupportedCredentialIdentifier,
-    CredentialError.UnsupportedProofType,
-    CredentialError.UnsupportedCryptographicSuite,
-    CredentialError.CredentialParsingError,
-    CredentialError.InvalidJsonScheme,
+    is CredentialError.InvalidGrant -> mapTo(InvitationError::CredentialOfferExpired)
+    is CredentialError.InvalidTxCode,
+    is CredentialError.IntegrityCheckFailed,
+    is CredentialError.UnsupportedGrantType,
+    is CredentialError.InvalidCredentialOffer,
+    is CredentialError.UnsupportedCredentialFormat,
+    is CredentialError.UnsupportedCredentialIdentifier,
+    is CredentialError.UnsupportedProofType,
+    is CredentialError.UnsupportedCryptographicSuite,
+    is CredentialError.CredentialParsingError,
+    is CredentialError.InvalidJsonScheme,
     is CredentialError.InvalidSignedMetadata,
-    CredentialError.InvalidIssuerCredentialInfo,
-    CredentialError.UnsupportedImageFormat,
-    CredentialError.InvalidGenerateMetadataClaims -> InvalidCredentialOffer
+    is CredentialError.InvalidIssuerCredentialInfo,
+    is CredentialError.UnsupportedImageFormat,
+    is CredentialError.InvalidGenerateMetadataClaims -> mapTo(InvitationError::InvalidCredentialOffer)
 
-    CredentialError.NetworkError -> NetworkError
-    CredentialError.DatabaseError,
-    is CredentialError.Unexpected -> Unexpected
+    is CredentialError.NetworkError -> mapTo(InvitationError::NetworkError)
+    is CredentialError.DatabaseError,
+    is CredentialError.General -> mapTo(InvitationError::General)
 
-    CredentialError.UnknownIssuer -> UnknownIssuer
-    CredentialError.UnsupportedKeyStorageSecurityLevel -> UnsupportedKeyStorageSecurityLevel
-    CredentialError.IncompatibleDeviceKeyStorage -> IncompatibleDeviceKeyStorage
-    is CredentialError.MetadataMisconfiguration -> MetadataMisconfiguration(message)
-    CredentialError.CredentialRequestDenied -> CredentialRequestDenied
-    CredentialError.InsufficientScope -> InsufficientScope
-    CredentialError.InvalidClient -> InvalidClient
-    CredentialError.InvalidCredentialRequest -> InvalidCredentialRequest
-    CredentialError.InvalidEncryptionParameters -> InvalidEncryptionParameters
-    CredentialError.InvalidNonce -> InvalidNonce
-    CredentialError.InvalidProof -> InvalidProof
-    CredentialError.InvalidRequest -> InvalidRequest
-    CredentialError.InvalidRequestBearerToken -> InvalidRequestBearerToken
-    CredentialError.InvalidToken -> InvalidToken
-    CredentialError.UnauthorizedClient -> UnauthorizedClient
-    CredentialError.UnauthorizedGrantType -> UnauthorizedGrantType
-    CredentialError.UnknownCredentialConfiguration -> UnknownCredentialConfiguration
-    CredentialError.UnknownCredentialIdentifier -> UnknownCredentialIdentifier
+    is CredentialError.UnknownIssuer -> mapTo(InvitationError::UnknownIssuer)
+    is CredentialError.UnsupportedKeyStorageSecurityLevel -> mapTo(InvitationError::UnsupportedKeyStorageSecurityLevel)
+    is CredentialError.IncompatibleDeviceKeyStorage -> mapTo(InvitationError::IncompatibleDeviceKeyStorage)
+    is CredentialError.MetadataMisconfiguration -> mapTo(InvitationError::MetadataMisconfiguration)
+    is CredentialError.CredentialRequestDenied -> mapTo(InvitationError::CredentialRequestDenied)
+    is CredentialError.InsufficientScope -> mapTo(InvitationError::InsufficientScope)
+    is CredentialError.InvalidClient -> mapTo(InvitationError::InvalidClient)
+    is CredentialError.InvalidCredentialRequest -> mapTo(InvitationError::InvalidCredentialRequest)
+    is CredentialError.InvalidEncryptionParameters -> mapTo(InvitationError::InvalidEncryptionParameters)
+    is CredentialError.InvalidNonce -> mapTo(InvitationError::InvalidNonce)
+    is CredentialError.InvalidProof -> mapTo(InvitationError::InvalidProof)
+    is CredentialError.InvalidRequest -> mapTo(InvitationError::InvalidRequest)
+    is CredentialError.InvalidRequestBearerToken -> mapTo(InvitationError::InvalidRequestBearerToken)
+    is CredentialError.InvalidToken -> mapTo(InvitationError::InvalidToken)
+    is CredentialError.UnauthorizedClient -> mapTo(InvitationError::UnauthorizedClient)
+    is CredentialError.UnauthorizedGrantType -> mapTo(InvitationError::UnauthorizedGrantType)
+    is CredentialError.UnknownCredentialConfiguration -> mapTo(InvitationError::UnknownCredentialConfiguration)
+    is CredentialError.UnknownCredentialIdentifier -> mapTo(InvitationError::UnknownCredentialIdentifier)
 
-    CredentialError.UnverifiedIssuer -> InvitationError.UnverifiedIssuer
-    CredentialError.UnauthorizedIssuance -> InvitationError.UnauthorizedIssuance
-    CredentialError.UnknownRegistry -> InvitationError.UnknownRegistry(null, null) // no responseUri in issuance
+    is CredentialError.UnverifiedIssuer -> mapTo(InvitationError::UnverifiedIssuer)
+    is CredentialError.UnauthorizedIssuance -> mapTo(InvitationError::UnauthorizedIssuance)
+    // no responseUri/state in issuance
+    is CredentialError.UnknownRegistry -> mapTo(responseUri = null, state = null, factory = InvitationError::UnknownRegistry)
 }
 
+@Suppress("CyclomaticComplexMethod")
 internal fun ValidateInvitationError.toProcessInvitationError(): ProcessInvitationError = when (this) {
     is InvalidUri,
-    is UnknownSchema -> InvalidInput
+    is UnknownSchema -> mapTo(InvitationError::InvalidInput)
 
-    is InvalidPresentationRequest -> this
-    is NetworkError -> this
+    is InvalidPresentationRequest -> mapTo(::InvalidPresentationRequest)
+    is NetworkError -> mapTo(::NetworkError)
     is UnsupportedGrantType,
     is CredentialOfferDeserializationFailed,
-    is NoCredentialsFound -> InvalidCredentialOffer
+    is NoCredentialsFound -> mapTo(InvitationError::InvalidCredentialOffer)
 
-    is Unexpected -> this
-    is InvalidPresentation -> this
-    is InvalidClientPresentation -> this
-    is UnknownVerifier -> this
-    is InvalidTransactionData -> this
+    is General -> mapTo(::General)
+    is InvalidPresentation -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidPresentation)
+    is InvalidClientPresentation -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidClientPresentation)
+    is UnknownVerifier -> mapTo(::UnknownVerifier)
+    is InvalidTransactionData -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidTransactionData)
 
-    is InvitationError.UnverifiedIssuer -> this
-    is InvitationError.UnverifiedVerifier -> this
-    is InvitationError.UnauthorizedIssuance -> this
-    is InvitationError.UnknownRegistry -> this
+    is InvitationError.UnverifiedIssuer -> mapTo(InvitationError::UnverifiedIssuer)
+    is InvitationError.UnverifiedVerifier -> mapTo(responseUri = responseUri, state = state, factory = InvitationError::UnverifiedVerifier)
+    is InvitationError.UnauthorizedIssuance -> mapTo(InvitationError::UnauthorizedIssuance)
+    is InvitationError.UnknownRegistry -> mapTo(responseUri = responseUri, state = state, factory = InvitationError::UnknownRegistry)
 }
 
-internal fun Throwable.toGetCredentialOfferError(message: String): GetCredentialOfferError {
-    Timber.e(t = this, message = message)
-    return CredentialOfferDeserializationFailed(this)
-}
+internal fun Throwable.toGetCredentialOfferError(): GetCredentialOfferError =
+    InvitationError.createCredentialOfferDeserializationFailedError(throwable = this)
 
 internal fun JsonParsingError.toGetCredentialOfferError(): GetCredentialOfferError = when (this) {
-    is JsonError.Unexpected -> CredentialOfferDeserializationFailed(throwable)
+    is JsonError.General -> mapTo(InvitationError::CredentialOfferDeserializationFailed)
 }
 
 internal fun ProcessPresentationRequestError.toProcessInvitationError(): ProcessInvitationError = when (this) {
-    is CredentialPresentationError.EmptyWallet -> EmptyWallet(responseUri, state)
-    is CredentialPresentationError.NoCompatibleCredential -> NoCompatibleCredential(responseUri, state)
-    is CredentialPresentationError.InvalidRequest -> InvalidPresentation(responseUri, state)
-    is CredentialPresentationError.Unexpected -> Unexpected
-    is CredentialPresentationError.UnknownVerifier -> UnknownVerifier
-    CredentialPresentationError.NetworkError -> NetworkError
-    is CredentialPresentationError.InvalidClient -> InvalidClientPresentation(responseUri, state)
-    is CredentialPresentationError.InvalidTransactionData -> InvalidTransactionData(responseUri, state)
+    is CredentialPresentationError.EmptyWallet -> mapTo(responseUri = responseUri, state = state, factory = ::EmptyWallet)
+    is CredentialPresentationError.NoCompatibleCredential -> mapTo(
+        responseUri = responseUri,
+        state = state,
+        factory = ::NoCompatibleCredential,
+    )
+    is CredentialPresentationError.InvalidRequest -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidPresentation)
+    is CredentialPresentationError.General -> mapTo(InvitationError::General)
+    is CredentialPresentationError.UnknownVerifier -> mapTo(InvitationError::UnknownVerifier)
+    is CredentialPresentationError.NetworkError -> mapTo(InvitationError::NetworkError)
+    is CredentialPresentationError.InvalidClient -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidClientPresentation)
+    is CredentialPresentationError.InvalidTransactionData -> mapTo(
+        responseUri = responseUri,
+        state = state,
+        factory = ::InvalidTransactionData,
+    )
 }
 
 @Suppress("CyclomaticComplexMethod")
 internal fun ProcessInvitationError.toErrorDestination(uri: String?, state: String?): Destination = when (this) {
-    NetworkError -> InvitationFailureScreen(invitationError = InvitationErrorScreenState.NETWORK_ERROR, responseUri = uri, state = state)
-    InvalidCredentialOffer,
-    InvalidInput,
+    is NetworkError -> InvitationFailureScreen(
+        invitationError = InvitationErrorScreenState.NETWORK_ERROR,
+        responseUri = uri,
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
+    )
+    is InvalidCredentialOffer,
+    is InvalidInput,
     is MetadataMisconfiguration,
-    CredentialOfferExpired -> InvitationFailureScreen(
+    is CredentialOfferExpired -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.INVALID_CREDENTIAL,
         responseUri = uri,
-        state = state
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
     )
 
-    UnknownVerifier,
-    Unexpected -> {
-        Timber.w("Unexpected state on processing deeplink")
-        InvitationFailureScreen(invitationError = InvitationErrorScreenState.UNEXPECTED, responseUri = uri, state = state)
-    }
+    is UnknownVerifier,
+    is General -> InvitationFailureScreen(
+        invitationError = InvitationErrorScreenState.UNEXPECTED,
+        responseUri = uri,
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
+    )
 
-    UnknownIssuer -> InvitationFailureScreen(invitationError = InvitationErrorScreenState.UNKNOWN_ISSUER, responseUri = uri, state = state)
-    UnsupportedKeyStorageSecurityLevel -> InvitationFailureScreen(
+    is UnknownIssuer -> InvitationFailureScreen(
+        invitationError = InvitationErrorScreenState.UNKNOWN_ISSUER,
+        responseUri = uri,
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
+    )
+
+    is UnsupportedKeyStorageSecurityLevel -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE,
         responseUri = uri,
-        state = state
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
     )
 
-    IncompatibleDeviceKeyStorage -> InvitationFailureScreen(
+    is IncompatibleDeviceKeyStorage -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE_CAPABILITIES,
         responseUri = uri,
-        state = state
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
     )
 
-    InvalidPresentationRequest -> InvitationFailureScreen(
+    is InvalidPresentationRequest -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.INVALID_PRESENTATION,
         responseUri = uri,
-        state = state
+        state = state,
+        errorCode = errorOccurrence.errorCode.value
     )
+
     is EmptyWallet -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.EMPTY_WALLET,
         responseUri = this.responseUri,
-        state = this.state
+        state = this.state,
+        errorCode = errorOccurrence.errorCode.value
     )
+
     is NoCompatibleCredential -> InvitationFailureScreen(
         invitationError = InvitationErrorScreenState.NO_COMPATIBLE_CREDENTIAL,
         responseUri = this.responseUri,
-        state = this.state
+        state = this.state,
+        errorCode = errorOccurrence.errorCode.value
     )
 
-    CredentialRequestDenied -> GenericErrorScreen(GenericErrorScreenState.Offer.credentialRequestDenied())
-    InsufficientScope -> GenericErrorScreen(error = GenericErrorScreenState.Offer.insufficientScope())
-    InvalidClient -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidClient())
-    InvalidCredentialRequest -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidCredentialRequest())
-    InvalidEncryptionParameters -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidEncryptionParameters())
+    is CredentialRequestDenied -> GenericErrorScreen(
+        GenericErrorScreenState.Offer.credentialRequestDenied(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InsufficientScope -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.insufficientScope(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidClient -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidClient(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidCredentialRequest -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidCredentialRequest(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidEncryptionParameters -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidEncryptionParameters(errorCode = errorOccurrence.errorCode.value)
+    )
 
-    InvalidNonce -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidNonce())
-    InvalidProof -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidProof())
-    InvalidRequest -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidRequest())
-    InvalidRequestBearerToken -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidRequestBearerToken())
-    InvalidToken -> GenericErrorScreen(error = GenericErrorScreenState.Offer.invalidToken())
-    UnauthorizedClient -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unauthorizedClient())
-    UnauthorizedGrantType -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unauthorizedGrantType())
-    UnknownCredentialConfiguration -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unknownCredentialConfiguration())
-    UnknownCredentialIdentifier -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unknownCredentialIdentifier())
+    is InvalidNonce -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidNonce(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidProof -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidProof(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidRequest -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidRequest(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidRequestBearerToken -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidRequestBearerToken(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidToken -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.invalidToken(errorCode = errorOccurrence.errorCode.value)
+    )
+    is UnauthorizedClient -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unauthorizedClient(errorCode = errorOccurrence.errorCode.value)
+    )
+    is UnauthorizedGrantType -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unauthorizedGrantType(errorCode = errorOccurrence.errorCode.value)
+    )
+    is UnknownCredentialConfiguration -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unknownCredentialConfiguration(errorCode = errorOccurrence.errorCode.value)
+    )
+    is UnknownCredentialIdentifier -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unknownCredentialIdentifier(errorCode = errorOccurrence.errorCode.value)
+    )
 
-    is InvalidPresentation -> GenericErrorScreen(error = GenericErrorScreenState.Presentation.invalidRequest()) // no need to decline again
-    is InvalidClientPresentation -> GenericErrorScreen(error = GenericErrorScreenState.Presentation.invalidClient(responseUri, this.state))
+    is InvalidPresentation -> GenericErrorScreen(
+        // no need to decline again
+        error = GenericErrorScreenState.Presentation.invalidRequest(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvalidClientPresentation -> GenericErrorScreen(
+        error = GenericErrorScreenState.Presentation.invalidClient(
+            responseUri = responseUri,
+            state = this.state,
+            errorCode = errorOccurrence.errorCode.value,
+        )
+    )
     is InvalidTransactionData -> GenericErrorScreen(
-        error = GenericErrorScreenState.Presentation.invalidTransactionData(responseUri, this.state)
+        error = GenericErrorScreenState.Presentation.invalidTransactionData(
+            responseUri = responseUri,
+            state = this.state,
+            errorCode = errorOccurrence.errorCode.value,
+        )
     )
 
-    is InvitationError.UnverifiedIssuer -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unverifiedIssuer())
-    is InvitationError.UnauthorizedIssuance -> GenericErrorScreen(error = GenericErrorScreenState.Offer.unauthorizedIssuance())
+    is InvitationError.UnverifiedIssuer -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unverifiedIssuer(errorCode = errorOccurrence.errorCode.value)
+    )
+    is InvitationError.UnauthorizedIssuance -> GenericErrorScreen(
+        error = GenericErrorScreenState.Offer.unauthorizedIssuance(errorCode = errorOccurrence.errorCode.value)
+    )
     is InvitationError.UnverifiedVerifier -> GenericErrorScreen(
-        error = GenericErrorScreenState.Presentation.unverifiedVerifier(responseUri, this.state)
+        error = GenericErrorScreenState.Presentation.unverifiedVerifier(
+            responseUri = responseUri,
+            state = this.state,
+            errorCode = errorOccurrence.errorCode.value,
+        )
     )
+
     is InvitationError.UnknownRegistry -> GenericErrorScreen(
-        error = GenericErrorScreenState.General.unknownRegistry(responseUri, this.state)
+        error = GenericErrorScreenState.General.unknownRegistry(
+            responseUri = responseUri,
+            state = this.state,
+            errorCode = errorOccurrence.errorCode.value,
+        )
     )
 }
 
-internal fun Throwable.toGetPresentationRequestError(uri: URI): GetPresentationRequestError {
+internal fun Throwable.toGetPresentationRequestError(uri: URI): GetPresentationRequestError =
     // do not log this to dynatrace
-    Timber.d("Invalid uri: $uri")
-    return InvalidUri
-}
+    InvitationError.createInvalidUriError(throwable = this, uri = uri.toString())
 
 internal fun ValidatePresentationRequestError.toGetPresentationRequestError(): GetPresentationRequestError = when (this) {
-    is CredentialPresentationError.InvalidRequest -> InvalidPresentation(responseUri, state)
-    is CredentialPresentationError.InvalidClient -> InvalidClientPresentation(responseUri, state)
-    is CredentialPresentationError.InvalidTransactionData -> InvalidTransactionData(responseUri, state)
-    is CredentialPresentationError.UnknownVerifier -> UnknownVerifier
-    is CredentialPresentationError.UnverifiedVerifier -> InvitationError.UnverifiedVerifier(responseUri, state)
-    is CredentialPresentationError.UnknownRegistry -> InvitationError.UnknownRegistry(responseUri, state)
-    is CredentialPresentationError.NetworkError -> NetworkError
-    is CredentialPresentationError.Unexpected -> Unexpected
+    is CredentialPresentationError.InvalidRequest -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidPresentation)
+    is CredentialPresentationError.InvalidClient -> mapTo(responseUri = responseUri, state = state, factory = ::InvalidClientPresentation)
+    is CredentialPresentationError.InvalidTransactionData -> mapTo(
+        responseUri = responseUri,
+        state = state,
+        factory = ::InvalidTransactionData,
+    )
+    is CredentialPresentationError.UnknownVerifier -> mapTo(InvitationError::UnknownVerifier)
+    is CredentialPresentationError.UnverifiedVerifier -> mapTo(
+        responseUri = responseUri,
+        state = state,
+        factory = InvitationError::UnverifiedVerifier,
+    )
+    is CredentialPresentationError.UnknownRegistry -> mapTo(
+        responseUri = responseUri,
+        state = state,
+        factory = InvitationError::UnknownRegistry,
+    )
+    is CredentialPresentationError.NetworkError -> mapTo(InvitationError::NetworkError)
+    is CredentialPresentationError.MissingResponseUri,
+    is CredentialPresentationError.General -> mapTo(InvitationError::General)
 }
 //endregion

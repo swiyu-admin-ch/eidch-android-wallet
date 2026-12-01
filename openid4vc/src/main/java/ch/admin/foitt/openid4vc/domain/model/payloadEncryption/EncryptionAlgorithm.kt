@@ -5,5 +5,5 @@ package ch.admin.foitt.openid4vc.domain.model.payloadEncryption
  * offers several, the first entry that it also supports is the one negotiated, so the declaration order matters.
  */
 enum class EncryptionAlgorithm {
-    A256GCM, A128GCM
+    A256GCM
 }

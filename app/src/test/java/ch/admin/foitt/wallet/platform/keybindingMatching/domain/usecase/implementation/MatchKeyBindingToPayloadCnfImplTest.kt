@@ -102,7 +102,7 @@ class MatchKeyBindingToPayloadCnfImplTest {
         val cnfJwk = publicKeyToJwk(differentKeyPair.public as ECPublicKey)
         val payload = buildJwtWithCnf(cnfJwk)
 
-        useCase(listOf(nonMatchingKb), payload).assertErrorType(MatchKeyBindingToPayloadCnfError.Unexpected::class)
+        useCase(listOf(nonMatchingKb), payload).assertErrorType(MatchKeyBindingToPayloadCnfError.NoMatchingKeyBinding::class)
     }
 
     @Test
@@ -116,7 +116,7 @@ class MatchKeyBindingToPayloadCnfImplTest {
         // Create a payload with malformed jwk (missing required fields)
         val payload = buildJwtWithRawCnf(mapOf("jwk" to emptyMap<String, Any>()))
 
-        useCase(listOf(softwareKb), payload).assertErrorType(MatchKeyBindingToPayloadCnfError.Unexpected::class)
+        useCase(listOf(softwareKb), payload).assertErrorType(MatchKeyBindingToPayloadCnfError.General::class)
     }
 
     // Helpers

@@ -19,10 +19,12 @@ import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredential
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithDisplaysAndClusters
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithDisplaysAndClustersRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.claims
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
+import ch.admin.foitt.wallet.util.assertOkNullable
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
@@ -54,6 +56,9 @@ class GetCredentialOfferFlowImplTest {
     lateinit var mockMapToCredentialClaimCluster: MapToCredentialClaimCluster
 
     @MockK
+    lateinit var mockGetCredentialDisplay: GetCredentialDisplay
+
+    @MockK
     lateinit var mockVerifiableCredential: VerifiableCredentialEntity
 
     @MockK
@@ -72,6 +77,7 @@ class GetCredentialOfferFlowImplTest {
             mockCredentialWithDisplaysAndClustersRepository,
             mockMapToCredentialDisplayData,
             mockMapToCredentialClaimCluster,
+            mockGetCredentialDisplay,
         )
 
         setupDefaultMocks()
@@ -100,7 +106,7 @@ class GetCredentialOfferFlowImplTest {
     @Test
     fun `Getting the credential offer flow with updates returns a flow with the credential offer`() = runTest {
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID)
+            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID)
         } returns flow {
             emit(Ok(mockCredentialWithDisplaysAndClusters))
             emit(Ok(mockCredentialWithDisplaysAndClusters))
@@ -118,14 +124,14 @@ class GetCredentialOfferFlowImplTest {
     fun `Getting the credential offer flow maps errors from the repository`() = runTest {
         val exception = IllegalStateException("db error")
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID)
-        } returns flowOf(Err(SsiError.Unexpected(exception)))
+            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID)
+        } returns flowOf(Err(SsiError.createGeneralError(exception)))
 
         val result = useCase(CREDENTIAL_ID).firstOrNull()
 
         assertNotNull(result)
-        val error = result?.assertErrorType(CredentialOfferError.Unexpected::class)
-        assertEquals(exception, error?.throwable)
+        val error = result?.assertErrorType(CredentialOfferError.General::class)
+        assertEquals(exception, error?.errorOccurrence?.throwable)
     }
 
     @Test
@@ -133,13 +139,39 @@ class GetCredentialOfferFlowImplTest {
         val exception = IllegalStateException("map to credential claim display data error")
         coEvery {
             mockMapToCredentialDisplayData(any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val result = useCase(CREDENTIAL_ID).firstOrNull()
 
         assertNotNull(result)
-        val error = result?.assertErrorType(CredentialOfferError.Unexpected::class)
-        assertEquals(exception, error?.throwable)
+        val error = result?.assertErrorType(CredentialOfferError.General::class)
+        assertEquals(exception, error?.errorOccurrence?.throwable)
+    }
+
+    @Test
+    fun `Getting the credential offer flow returns null when credential display fails`() = runTest {
+        coEvery {
+            mockGetCredentialDisplay(any())
+        } returns flowOf(Err(SsiError.createGeneralError(IllegalStateException("display error"))))
+
+        val result = useCase(CREDENTIAL_ID).firstOrNull()
+
+        assertNotNull(result)
+        val value = result?.assertOkNullable()
+        assertEquals(null, value)
+    }
+
+    @Test
+    fun `Getting the credential offer flow returns null when verifiable credential with clusters is null`() = runTest {
+        coEvery {
+            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID)
+        } returns flowOf(Ok(null))
+
+        val result = useCase(CREDENTIAL_ID).firstOrNull()
+
+        assertNotNull(result)
+        val value = result?.assertOkNullable()
+        assertEquals(null, value)
     }
 
     private fun setupDefaultMocks() {
@@ -147,7 +179,9 @@ class GetCredentialOfferFlowImplTest {
         coEvery {
             mockCredentialWithDisplaysAndClusters.verifiableCredential
         } returns mockVerifiableCredential
-        coEvery { mockCredentialWithDisplaysAndClusters.credentialDisplays } returns MockCredentialDetail.credentialDisplays
+        coEvery {
+            mockGetCredentialDisplay.invoke(credentialId = any())
+        } returns flow { emit(Ok(MockCredentialDetail.credentialDisplays)) }
         coEvery { mockCredentialWithDisplaysAndClusters.credential } returns MockCredentialDetail.credential
         coEvery { mockCredentialWithDisplaysAndClusters.nextPresentableStatus } returns CredentialStatus.VALID
         coEvery { mockCredentialWithDisplaysAndClusters.clusters } returns listOf(
@@ -157,7 +191,7 @@ class GetCredentialOfferFlowImplTest {
             )
         )
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(
+            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithClustersFlowById(
                 MockCredentialDetail.CREDENTIAL_ID
             )
         } returns flowOf(Ok(mockCredentialWithDisplaysAndClusters))

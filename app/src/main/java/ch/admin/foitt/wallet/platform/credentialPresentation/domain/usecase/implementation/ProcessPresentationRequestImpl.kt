@@ -15,7 +15,7 @@ import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 import javax.inject.Inject
 
 class ProcessPresentationRequestImpl @Inject constructor(
@@ -36,7 +36,7 @@ class ProcessPresentationRequestImpl @Inject constructor(
 
         when {
             compatibleCredentials.isEmpty() -> Err(
-                CredentialPresentationError.NoCompatibleCredential(
+                CredentialPresentationError.createNoCompatibleCredentialError(
                     responseUri = presentationRequestWithRaw.authorizationRequest.responseUri,
                     state = presentationRequestWithRaw.authorizationRequest.state,
                 )
@@ -65,7 +65,7 @@ class ProcessPresentationRequestImpl @Inject constructor(
             .bind()
 
         if (credentials.isEmpty()) {
-            Err(CredentialPresentationError.EmptyWallet(responseUri = responseUri, state = state)).bind<Unit>()
+            Err(CredentialPresentationError.createEmptyWalletError(responseUri = responseUri, state = state)).bind<Unit>()
         }
     }
 

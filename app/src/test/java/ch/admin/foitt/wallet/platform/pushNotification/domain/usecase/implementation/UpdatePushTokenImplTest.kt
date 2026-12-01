@@ -112,7 +112,7 @@ class UpdatePushTokenImplTest {
     fun `Failing to fetch device token fails update`() = runTest {
         coEvery {
             mockPushDeviceTokenRepository.fetchToken()
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase().assertErr()
 
@@ -141,7 +141,7 @@ class UpdatePushTokenImplTest {
     fun `Failing to generate push client attestation fails update`() = runTest {
         coEvery {
             mockGeneratePushClientAttestation(any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase().assertErr()
 
@@ -154,7 +154,7 @@ class UpdatePushTokenImplTest {
     fun `Failing backend token update fails use case`() = runTest {
         coEvery {
             mockPushNotificationRepository.updatePushDeviceToken(any(), any(), any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase().assertErr()
     }

@@ -10,7 +10,6 @@ import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialDi
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimCluster
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 
 data class CredentialDetailUiState(
     val credential: CredentialCardState,
@@ -32,16 +31,14 @@ data class CredentialDetailUiState(
                 backgroundColor = Color.Transparent,
                 contentColor = Color.Transparent,
                 borderColor = Color.Transparent,
-                isCredentialFromBetaIssuer = false
             ),
             clusterItems = emptyList(),
             issuer = ActorUiState(
                 name = null,
                 painter = null,
                 trustStatus = TrustStatus.UNKNOWN,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.UNKNOWN,
-                actorComplianceState = ActorComplianceState.UNKNOWN,
+                actorComplianceState = ActorComplianceState.NOT_REPORTED,
                 nonComplianceReason = null,
             ),
             issuanceType = null,

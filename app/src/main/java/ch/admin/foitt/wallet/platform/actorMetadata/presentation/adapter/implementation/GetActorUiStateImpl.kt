@@ -3,7 +3,6 @@ package ch.admin.foitt.wallet.platform.actorMetadata.presentation.adapter.implem
 import androidx.compose.ui.graphics.painter.Painter
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorField
-import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.GetLocalizedActorImageData
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.adapter.GetActorUiState
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiState
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetDrawableFromImageData
@@ -14,7 +13,6 @@ import javax.inject.Inject
 internal class GetActorUiStateImpl @Inject constructor(
     private val getLocalizedDisplay: GetLocalizedDisplay,
     private val getDrawableFromImageData: GetDrawableFromImageData,
-    private val getLocalizedActorImageData: GetLocalizedActorImageData,
 ) : GetActorUiState {
     override suspend fun invoke(
         actorDisplayData: ActorDisplayData,
@@ -27,7 +25,6 @@ internal class GetActorUiStateImpl @Inject constructor(
             name = actorName,
             painter = actorDataLogo,
             trustStatus = actorDisplayData.trustStatus,
-            vcSchemaTrustStatus = actorDisplayData.vcSchemaTrustStatus,
             actorType = actorDisplayData.actorType,
             actorComplianceState = actorDisplayData.actorComplianceState,
             nonComplianceReason = localizedNonComplianceReason,
@@ -44,10 +41,13 @@ internal class GetActorUiStateImpl @Inject constructor(
         actorField.value
     }
 
-    private suspend fun ActorDisplayData.getLocalizedIcon(): Painter? =
-        getLocalizedActorImageData(this)?.let {
-            getDrawableFromImageData(it)?.toPainter()
-        }
+    private suspend fun ActorDisplayData.getLocalizedIcon(): Painter? = this.imageData?.let {
+        val localizedDisplay = getLocalizedDisplay(
+            displays = it,
+            preferredLocaleString = preferredLanguage,
+        )
+        localizedDisplay?.let { getDrawableFromImageData(localizedDisplay.value)?.toPainter() }
+    }
 
     private fun ActorDisplayData.getLocalizedReason(): String? = nonComplianceReason?.let {
         getLocalizedDisplay(

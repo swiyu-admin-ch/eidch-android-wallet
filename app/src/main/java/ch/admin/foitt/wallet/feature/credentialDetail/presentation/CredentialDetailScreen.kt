@@ -56,6 +56,9 @@ import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiState
 import ch.admin.foitt.wallet.platform.composables.Buttons
 import ch.admin.foitt.wallet.platform.composables.LoadingOverlay
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadline
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineDefaults
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineStyle
 import ch.admin.foitt.wallet.platform.composables.presentation.WindowWidthClass
 import ch.admin.foitt.wallet.platform.composables.presentation.clusterLazyListItem
 import ch.admin.foitt.wallet.platform.composables.presentation.horizontalSafeDrawing
@@ -71,7 +74,6 @@ import ch.admin.foitt.wallet.platform.preview.AllLargeScreensPreview
 import ch.admin.foitt.wallet.platform.scaffold.presentation.LocalScaffoldPaddings
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
@@ -217,7 +219,7 @@ private fun CredentialDetailCompact(
             .fillMaxWidth()
             .scrollToTopOnStuckFocus(lazyListState = scrollState, coroutineScope = coroutineScope),
         state = scrollState,
-        contentPadding = PaddingValues(vertical = Sizes.s04),
+        contentPadding = PaddingValues(Sizes.s04),
         useTopInsets = false,
     ) {
         item {
@@ -229,10 +231,7 @@ private fun CredentialDetailCompact(
 
         if (credentialDetail.showBatchWarning) {
             item {
-                BatchWarningCard(
-                    onViewDetails = onIssuanceInfo,
-                    modifier = Modifier.padding(horizontal = Sizes.s04)
-                )
+                BatchWarningCard(onViewDetails = onIssuanceInfo)
 
                 Spacer(Modifier.height(Sizes.s04))
             }
@@ -241,9 +240,7 @@ private fun CredentialDetailCompact(
         item {
             CredentialCardCreditFormat(
                 credentialCardState = credentialDetail.credential,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Sizes.s04),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -280,7 +277,6 @@ private fun CredentialDetailCompact(
             clusterLazyListItem(
                 isFirstItem = true,
                 isLastItem = true,
-                paddingValues = PaddingValues(horizontal = Sizes.s04),
             ) {
                 DestructiveActionButton(
                     title = R.string.tk_activity_activityDetail_reportIssuer_button,
@@ -303,6 +299,13 @@ private fun CredentialDetailLarge(
     onReportIssuer: () -> Unit,
 ) {
     val issuanceTypeLabel = credentialDetail.issuanceType.labelRes()?.let { stringResource(it) }
+
+    // A gap around the two panes, plus horizontal padding within each of them. The vertical gap
+    // deliberately does not sit on the Row: the scrolling pane folds it into its contentPadding
+    // instead, so that its items scroll through the gap rather than being clipped at it.
+    val containerGap = Sizes.s04
+    val panePadding = Sizes.s04
+
     Column {
         WalletLayouts.TopInsetSpacer(
             shouldScrollUnderTopBar = true,
@@ -310,13 +313,15 @@ private fun CredentialDetailLarge(
         )
 
         Row(
-            modifier = Modifier.horizontalSafeDrawing()
+            modifier = Modifier
+                .horizontalSafeDrawing()
+                .padding(horizontal = containerGap)
         ) {
             Column(
                 modifier = Modifier
                     .semantics { isTraversalGroup = true }
                     .weight(1f)
-                    .padding(Sizes.s04),
+                    .padding(horizontal = panePadding, vertical = containerGap),
             ) {
                 if (credentialDetail.showBatchWarning) {
                     BatchWarningCard(onViewDetails = onIssuanceInfo)
@@ -336,7 +341,10 @@ private fun CredentialDetailLarge(
                     .weight(1f)
                     .scrollToTopOnStuckFocus(lazyListState = lazyListState, coroutineScope = coroutineScope),
                 state = lazyListState,
-                contentPadding = PaddingValues(Sizes.s04),
+                contentPadding = PaddingValues(
+                    horizontal = panePadding,
+                    vertical = containerGap,
+                ),
                 useTopInsets = false,
             ) {
                 latestActivities(
@@ -368,7 +376,6 @@ private fun CredentialDetailLarge(
                     clusterLazyListItem(
                         isFirstItem = true,
                         isLastItem = true,
-                        paddingValues = PaddingValues(horizontal = Sizes.s04),
                     ) {
                         DestructiveActionButton(
                             title = R.string.tk_activity_activityDetail_reportIssuer_button,
@@ -445,38 +452,32 @@ private fun LazyListScope.latestActivities(
     onEntireHistory: () -> Unit,
     onActivitySettings: () -> Unit,
 ) {
-    val contentPadding = PaddingValues(horizontal = Sizes.s04)
     item {
-        WalletTexts.ClusterHeadline(
+        ClusterHeadline(
             text = stringResource(R.string.tk_activity_latestActivities_title),
-            depth = 0
+            modifier = Modifier.padding(ClusterHeadlineDefaults.padding(ClusterHeadlineStyle.Section)),
         )
         Spacer(modifier = Modifier.height(Sizes.s02))
     }
 
     if (areActivitiesEnabled) {
         enabledActivityList(
-            contentPadding = contentPadding,
             credentialHistoryFocusRequester = credentialHistoryFocusRequester,
             activities = activities,
             onEntireHistory = onEntireHistory,
         )
     } else {
-        disabledActivityList(
-            contentPadding = contentPadding,
-            onActivitySettings = onActivitySettings,
-        )
+        disabledActivityList(onActivitySettings = onActivitySettings)
     }
 }
 
 private fun LazyListScope.enabledActivityList(
-    contentPadding: PaddingValues,
     credentialHistoryFocusRequester: FocusRequester,
     activities: List<ActivityUiState>,
     onEntireHistory: () -> Unit,
 ) {
     if (activities.isEmpty()) {
-        emptyHistoryActivityListItem(paddingValues = contentPadding)
+        emptyHistoryActivityListItem()
     } else {
         activities.forEachIndexed { index, activity ->
             this.activityListItem(
@@ -486,12 +487,10 @@ private fun LazyListScope.enabledActivityList(
                 activityDate = activity.date,
                 isFirstItem = index == activities.indices.first,
                 isLastItem = false, // it can never be the last item, because of the entire history button
-                paddingValues = contentPadding,
             )
         }
 
         entireHistoryButton(
-            paddingValues = contentPadding,
             credentialHistoryFocusRequester = credentialHistoryFocusRequester,
             onClick = onEntireHistory,
         )
@@ -499,14 +498,10 @@ private fun LazyListScope.enabledActivityList(
 }
 
 private fun LazyListScope.disabledActivityList(
-    contentPadding: PaddingValues,
     onActivitySettings: () -> Unit,
 ) {
-    disabledHistoryActivityListItem(paddingValues = contentPadding)
-    goToHistorySettingsButton(
-        paddingValues = contentPadding,
-        onClick = onActivitySettings,
-    )
+    disabledHistoryActivityListItem()
+    goToHistorySettingsButton(onClick = onActivitySettings)
 }
 
 @AllCompactScreensPreview
@@ -538,7 +533,6 @@ private fun CredentialDetailScreenPreview(windowWidthClass: WindowWidthClass) {
                 name = "Issuer",
                 painter = painterResource(id = R.drawable.ic_swiss_cross_small),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.ISSUER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",

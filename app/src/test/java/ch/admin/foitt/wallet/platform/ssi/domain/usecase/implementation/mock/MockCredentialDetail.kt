@@ -3,7 +3,7 @@ package ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
-import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.model.toDisplayStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.BundleItemEntity
@@ -11,8 +11,6 @@ import ch.admin.foitt.wallet.platform.database.domain.model.Credential
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaimWithDisplays
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimCluster
@@ -43,25 +41,15 @@ object MockCredentialDetail {
     )
 
     @OptIn(ExperimentalStdlibApi::class)
-    val credentialDisplay1 = CredentialDisplay(
-        CredentialDisplayEntity(
-            id = 23,
-            credentialId = CREDENTIAL_ID,
-            locale = "locale1",
-            name = "name1",
-            backgroundColor = "#" + Color.Black.toArgb().toHexString()
-        ),
-        logo = null,
+    val credentialDisplay1 = AnyCredentialDisplay(
+        locale = "locale1",
+        name = "name1",
+        backgroundColor = "#" + Color.Black.toArgb().toHexString(),
     )
 
-    val credentialDisplay2 = CredentialDisplay(
-        CredentialDisplayEntity(
-            id = 24,
-            credentialId = CREDENTIAL_ID,
-            locale = "locale2",
-            name = "name2",
-        ),
-        logo = null,
+    val credentialDisplay2 = AnyCredentialDisplay(
+        locale = "locale2",
+        name = "name2",
     )
 
     val credentialDisplays = listOf(credentialDisplay1, credentialDisplay2)
@@ -164,7 +152,7 @@ object MockCredentialDetail {
         credentialId = credential.id,
         status = bundleItem.status.toDisplayStatus(),
         credentialDisplay = credentialDisplay1,
-        actorEnvironment = ActorEnvironment.PRODUCTION,
+        logoData = null,
         progressionState = VerifiableProgressionState.ACCEPTED,
         createdAt = 1,
     )
@@ -183,7 +171,7 @@ object MockCredentialDetail {
         credentialId = CREDENTIAL_ID,
         status = CredentialStatus.VALID.toDisplayStatus(),
         credentialDisplay = credentialDisplay1,
-        actorEnvironment = ActorEnvironment.PRODUCTION,
+        logoData = null,
         progressionState = VerifiableProgressionState.ACCEPTED,
         createdAt = 1,
     )
@@ -192,7 +180,7 @@ object MockCredentialDetail {
         credentialId = CREDENTIAL_ID_2,
         status = CredentialStatus.VALID.toDisplayStatus(),
         credentialDisplay = credentialDisplay2,
-        actorEnvironment = ActorEnvironment.BETA,
+        logoData = null,
         progressionState = VerifiableProgressionState.ACCEPTED,
         createdAt = 2,
     )

@@ -1,14 +1,15 @@
 package ch.admin.foitt.wallet.feature.eIdApplicationProcess.presentation
 
 import android.content.Context
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUnsupportedDeviceReason
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.EIdNotSupportedDeviceScreen
-import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination.EIdPrivacyPolicyScreen
 import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
 import ch.admin.foitt.wallet.platform.utils.hasGyroscope
+import ch.admin.foitt.wallet.platform.utils.hasNFCHardware
 import ch.admin.foitt.wallet.platform.utils.isUsbImageDeviceDetected
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,14 +27,22 @@ class EIdIntroViewModel @Inject constructor(
     )
 
     val hasGyroscope = appContext.hasGyroscope()
+    val hasNfc = appContext.hasNFCHardware()
 
     fun onRequestEId() {
-        if (appContext.isUsbImageDeviceDetected) {
-            navManager.navigateTo(Destination.EIdExternalDeviceDetectedScreen)
-        } else if (hasGyroscope) {
-            navManager.navigateTo(EIdPrivacyPolicyScreen)
-        } else {
-            navManager.navigateTo(EIdNotSupportedDeviceScreen)
+        when {
+            appContext.isUsbImageDeviceDetected -> navManager.navigateTo(Destination.EIdExternalDeviceDetectedScreen)
+            !hasGyroscope -> navManager.navigateTo(
+                EIdNotSupportedDeviceScreen(
+                    reason = EIdUnsupportedDeviceReason.NoGyroscope
+                )
+            )
+            !hasNfc -> navManager.navigateTo(
+                EIdNotSupportedDeviceScreen(
+                    reason = EIdUnsupportedDeviceReason.NoNFC
+                )
+            )
+            else -> navManager.navigateTo(Destination.EIdDocumentTypeSelectionScreen)
         }
     }
 

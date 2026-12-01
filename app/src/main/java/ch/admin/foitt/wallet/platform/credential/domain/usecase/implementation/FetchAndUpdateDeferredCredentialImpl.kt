@@ -38,15 +38,14 @@ import ch.admin.foitt.wallet.platform.payloadEncryption.domain.model.GetPayloadE
 import ch.admin.foitt.wallet.platform.payloadEncryption.domain.usecase.GetPayloadEncryption
 import ch.admin.foitt.wallet.platform.ssi.domain.model.DeferredCredentialRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRepository
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessIdentityTrustStatementError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ValidateIdentityTrustStatementError
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.andThenRecover
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
 import com.github.michaelbull.result.onErr
-import timber.log.Timber
 import java.net.URL
 import java.time.Instant
 import javax.inject.Inject
@@ -58,7 +57,7 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
     private val getPayloadEncryption: GetPayloadEncryption,
     private val createCredentialRequest: CreateCredentialRequest,
     private val getSignedMetadataDid: GetSignedMetadataDid,
-    private val processIdentityTrustStatement: ProcessIdentityTrustStatement,
+    private val validateIdentityTrustStatement: ValidateIdentityTrustStatement,
     private val createDPoPProofJwt: CreateDPoPProofJwt,
     private val getBindingKeyPair: GetBindingKeyPair,
     private val oidCredentialOfferRepository: OIDCredentialOfferRepository,
@@ -91,10 +90,10 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
         val actorDid = getSignedMetadataDid(rawAndParsedIssuerCredentialInfo.rawIssuerCredentialInfo)
             .mapError(GetSignedMetadataDidError::toFetchAndUpdateDeferredCredentialError)
             .bind()
-        val identityV2TrustStatement = processIdentityTrustStatement(
-            identityTrustStatementJwt = rawAndParsedIssuerCredentialInfo.issuerCredentialInfo.identityTrustStatement,
+        val identityV2TrustStatement = validateIdentityTrustStatement(
+            trustStatement = rawAndParsedIssuerCredentialInfo.issuerCredentialInfo.identityTrustStatement,
             actorDid = actorDid
-        ).mapError(ProcessIdentityTrustStatementError::toFetchAndUpdateDeferredCredentialError)
+        ).mapError(ValidateIdentityTrustStatementError::toFetchAndUpdateDeferredCredentialError)
             .bind()
 
         val credentialResponse = tryFetchDeferredCredentialWithRefreshToken(
@@ -103,10 +102,7 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
             request = request,
             payloadEncryption = payloadEncryption,
         ).onErr { error ->
-            handleDeferredError(
-                error = error,
-                deferredCredential = deferredCredentialEntity,
-            )
+            if (error is CredentialError.InvalidCredentialOffer) invalidateCredential(deferredCredentialEntity)
         }.mapError(UpdateDeferredCredentialError::toFetchAndUpdateDeferredCredentialError).bind()
 
         when (credentialResponse) {
@@ -114,9 +110,7 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
                 deferredCredentialEntity = deferredCredentialEntity,
                 credentialResponse = credentialResponse,
                 rawAndParsedIssuerCredentialInfo = rawAndParsedIssuerCredentialInfo,
-            ).onErr {
-                Timber.e(message = "Deferred refresh: update deferred failed")
-            }
+            ).mapError(UpdateDeferredCredentialError::toFetchAndUpdateDeferredCredentialError).bind()
 
             is CredentialResponse.VerifiableCredential -> saveCredentialFromDeferred(
                 deferredCredentialEntity = deferredCredentialEntity,
@@ -124,11 +118,8 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
                 rawAndParsedIssuerCredentialInfo = rawAndParsedIssuerCredentialInfo,
                 identityV2TrustStatement = identityV2TrustStatement,
             ).onErr { error ->
-                handleCredentialError(
-                    deferredCredentialEntity = deferredCredentialEntity,
-                    error = error,
-                )
-            }
+                if (error.isFailedCredential) failedCredential(deferredCredentialEntity)
+            }.mapError(SaveCredentialFromDeferredError::toFetchAndUpdateDeferredCredentialError).bind()
         }
     }
 
@@ -163,7 +154,8 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
                 error is CredentialOfferError.InvalidToken &&
                 credentialAuthentication.refreshToken != null
             ) {
-                val refreshToken = credentialAuthentication.refreshToken ?: Err(CredentialError.InvalidCredentialOffer).bind()
+                val refreshToken = credentialAuthentication.refreshToken
+                    ?: Err(CredentialError.createMissingRefreshTokenError()).bind()
                 val issuerConfiguration = fetchIssuerConfiguration(deferredCredentialEntity.credential.issuerUrl)
                     .mapError(FetchIssuerConfigurationError::toUpdateDeferredCredentialError).bind()
 
@@ -281,29 +273,6 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
         }
     }
 
-    private suspend fun handleDeferredError(
-        error: UpdateDeferredCredentialError,
-        deferredCredential: DeferredCredentialWithAuthenticationAndKeyBinding,
-    ) {
-        when (error) {
-            CredentialError.InvalidCredentialOffer -> invalidateCredential(deferredCredential)
-            CredentialError.IncompatibleDeviceKeyStorage,
-            CredentialError.InvalidGenerateMetadataClaims,
-            CredentialError.InvalidIssuerCredentialInfo,
-            CredentialError.UnsupportedKeyStorageSecurityLevel,
-            CredentialError.UnsupportedCryptographicSuite,
-            is CredentialError.InvalidSignedMetadata,
-            CredentialError.NetworkError,
-            CredentialError.UnsupportedImageFormat -> {
-                Timber.d(message = "Deferred refresh: fetch deferred failed with error $error")
-            }
-
-            is CredentialError.Unexpected -> {
-                Timber.w(t = error.cause, message = "Deferred refresh: fetch deferred failed")
-            }
-        }
-    }
-
     private suspend fun invalidateCredential(deferredCredentialEntity: DeferredCredentialWithAuthenticationAndKeyBinding) =
         deferredCredentialRepository.updateStatus(
             credentialId = deferredCredentialEntity.credential.id,
@@ -312,32 +281,23 @@ internal class FetchAndUpdateDeferredCredentialImpl @Inject constructor(
             pollInterval = deferredCredentialEntity.deferredCredential.pollInterval,
         )
 
-    private suspend fun handleCredentialError(
-        deferredCredentialEntity: DeferredCredentialWithAuthenticationAndKeyBinding,
-        error: SaveCredentialFromDeferredError,
-    ) = when (error) {
-        CredentialError.InvalidIssuerCredentialInfo,
-        CredentialError.IntegrityCheckFailed,
-        CredentialError.InvalidCredentialOffer,
-        CredentialError.InvalidGenerateMetadataClaims,
-        CredentialError.InvalidJsonScheme,
-        CredentialError.UnknownIssuer,
-        CredentialError.UnverifiedIssuer,
-        CredentialError.UnauthorizedIssuance,
-        CredentialError.UnknownRegistry,
-        CredentialError.UnsupportedCredentialFormat,
-        CredentialError.UnsupportedKeyStorageSecurityLevel,
-        CredentialError.IncompatibleDeviceKeyStorage -> failedCredential(deferredCredentialEntity)
+    private val SaveCredentialFromDeferredError.isFailedCredential: Boolean
+        get() = when (this) {
+            is CredentialError.IntegrityCheckFailed,
+            is CredentialError.InvalidCredentialOffer,
+            is CredentialError.InvalidGenerateMetadataClaims,
+            is CredentialError.InvalidJsonScheme,
+            is CredentialError.UnknownIssuer,
+            is CredentialError.UnverifiedIssuer,
+            is CredentialError.UnauthorizedIssuance,
+            is CredentialError.UnknownRegistry,
+            is CredentialError.InvalidIssuerCredentialInfo,
+            is CredentialError.UnsupportedCredentialFormat -> true
 
-        CredentialError.NetworkError,
-        CredentialError.UnsupportedImageFormat -> {
-            Timber.d(message = "Deferred refresh: fetch deferred failed with error $error")
+            is CredentialError.NetworkError,
+            is CredentialError.UnsupportedImageFormat,
+            is CredentialError.General -> false
         }
-
-        is CredentialError.Unexpected -> {
-            Timber.w(t = error.cause, message = "Deferred refresh: fetch credential failed")
-        }
-    }
 
     private suspend fun failedCredential(deferredCredentialEntity: DeferredCredentialWithAuthenticationAndKeyBinding) =
         deferredCredentialRepository.updateStatus(

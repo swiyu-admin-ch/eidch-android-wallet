@@ -1,37 +1,56 @@
 package ch.admin.foitt.openid4vc.domain.model.vcSdJwt
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.sriValidator.domain.model.SRIError
-import timber.log.Timber
 import java.io.IOException
 
-interface VcSchemaError {
-    data object InvalidVcSchema : FetchVcSchemaError
-    data object NetworkError :
+interface VcSchemaError : AppError {
+    data class InvalidVcSchema(override val errorOccurrence: ErrorOccurrence) : FetchVcSchemaError
+    data class NetworkError(override val errorOccurrence: ErrorOccurrence) :
         VcSchemaRepositoryError,
         FetchVcSchemaError
-    data class Unexpected(val cause: Throwable?) :
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         VcSchemaRepositoryError,
         FetchVcSchemaError
-}
 
-sealed interface FetchVcSchemaError
-sealed interface VcSchemaRepositoryError
+    companion object {
+        fun createNetworkErrorError(throwable: Throwable?) = NetworkError(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.OIDVcSchema.networkError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
 
-internal fun Throwable.toVcSchemaRepositoryError(message: String): VcSchemaRepositoryError {
-    Timber.e(t = this, message = message)
-    return when (this) {
-        is IOException -> VcSchemaError.NetworkError
-        else -> VcSchemaError.Unexpected(this)
+        fun createGeneralError(throwable: Throwable?) = General(
+            ErrorOccurrence(
+                errorCode = ErrorCodes.OIDVcSchema.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
     }
 }
 
+sealed interface FetchVcSchemaError : VcSchemaError
+sealed interface VcSchemaRepositoryError : VcSchemaError
+
+internal fun Throwable.toVcSchemaRepositoryError(): VcSchemaRepositoryError = when (this) {
+    is IOException -> VcSchemaError.createNetworkErrorError(throwable = this)
+    else -> VcSchemaError.createGeneralError(throwable = this)
+}
+
 internal fun VcSchemaRepositoryError.toFetchVcSchemaError(): FetchVcSchemaError = when (this) {
-    is VcSchemaError.NetworkError -> this
-    is VcSchemaError.Unexpected -> this
+    is VcSchemaError.NetworkError -> mapTo(VcSchemaError::NetworkError)
+    is VcSchemaError.General -> mapTo(VcSchemaError::General)
 }
 
 internal fun SRIError.toFetchVcSchemaError(): FetchVcSchemaError = when (this) {
-    is SRIError.ValidationFailed,
+    is SRIError.ValidationError,
     is SRIError.MalformedIntegrity,
-    is SRIError.UnsupportedAlgorithm -> VcSchemaError.InvalidVcSchema
+    is SRIError.UnsupportedAlgorithm -> mapTo(VcSchemaError::InvalidVcSchema)
 }

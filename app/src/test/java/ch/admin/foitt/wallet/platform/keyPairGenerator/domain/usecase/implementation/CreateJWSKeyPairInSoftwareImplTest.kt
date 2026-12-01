@@ -43,6 +43,6 @@ class CreateJWSKeyPairInSoftwareImplTest {
         mockkStatic(UUID::class)
         every { UUID.randomUUID() } throws IllegalStateException()
 
-        useCase(signingAlgorithm = SigningAlgorithm.ES256).assertErrorType(KeyPairError.Unexpected::class)
+        useCase(signingAlgorithm = SigningAlgorithm.ES256).assertErrorType(KeyPairError.General::class)
     }
 }

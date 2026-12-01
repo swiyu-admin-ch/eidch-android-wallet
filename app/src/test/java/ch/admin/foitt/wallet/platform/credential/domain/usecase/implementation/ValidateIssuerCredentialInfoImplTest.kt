@@ -6,15 +6,16 @@ import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerCred
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwks
 import ch.admin.foitt.openid4vc.domain.model.payloadEncryption.EncryptionAlgorithm
+import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.ValidateIssuerCredentialInfo
+import ch.admin.foitt.wallet.util.assertErrorType
+import ch.admin.foitt.wallet.util.assertOk
 import io.mockk.MockKAnnotations
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -53,70 +54,70 @@ class ValidateIssuerCredentialInfoImplTest {
 
     @Test
     fun `Valid config returns success`() = runTest {
-        assertTrue(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertOk()
     }
 
     @Test
-    fun `Response encryption contains unsupported algorithm`() = runTest {
+    fun `Response encryption containing unsupported algorithm returns error`() = runTest {
         every { mockResponseEncryption.algValuesSupported } returns listOf(SUPPORTED_ALGORITHM, OTHER_ALGORITHM)
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Response encryption contains supported and unsupported encryption`() = runTest {
-        every { mockResponseEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION, SUPPORTED_ENCRYPTION_2)
+    fun `Response encryption containing supported and unsupported encryption returns ok`() = runTest {
+        every { mockResponseEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION, SUPPORTED_ENCRYPTION)
 
-        assertTrue(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertOk()
     }
 
     @Test
-    fun `Response encryption contains only unsupported encryption`() = runTest {
+    fun `Response encryption containing only unsupported encryption returns error`() = runTest {
         every { mockResponseEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION)
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Response encryption contains unsupported zip value`() = runTest {
+    fun `Response encryption containing unsupported zip value returns error`() = runTest {
         every { mockResponseEncryption.zipValuesSupported } returns listOf(SUPPORTED_ZIP_VALUE, OTHER_ZIP_VALUE)
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Request encryption contains supported and unsupported encryption`() = runTest {
-        every { mockRequestEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION, SUPPORTED_ENCRYPTION_2)
+    fun `Request encryption containing supported and unsupported encryption returns ok`() = runTest {
+        every { mockRequestEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION, SUPPORTED_ENCRYPTION)
 
-        assertTrue(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertOk()
     }
 
     @Test
-    fun `Request encryption contains only unsupported encryption`() = runTest {
+    fun `Request encryption containing only unsupported encryption returns error`() = runTest {
         every { mockRequestEncryption.encValuesSupported } returns listOf(OTHER_ENCRYPTION)
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Request encryption contains unsupported zip value`() = runTest {
+    fun `Request encryption containing unsupported zip value returns error`() = runTest {
         every { mockRequestEncryption.zipValuesSupported } returns listOf(SUPPORTED_ZIP_VALUE, OTHER_ZIP_VALUE)
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Request encryption contains jwk with unsupported curve`() = runTest {
+    fun `Request encryption containing jwk with unsupported curve returns error`() = runTest {
         every { mockJwk.crv } returns OTHER_CURVE
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     @Test
-    fun `Request encryption contains jwk with unsupported algorithm`() = runTest {
+    fun `Request encryption containing jwk with unsupported algorithm returns error`() = runTest {
         every { mockJwk.alg } returns OTHER_ALGORITHM
 
-        assertFalse(useCase(mockIssuerCredentialInfo))
+        useCase(mockIssuerCredentialInfo).assertErrorType(CredentialError.InvalidIssuerCredentialInfo::class)
     }
 
     private fun defaultMocks() {
@@ -124,7 +125,7 @@ class ValidateIssuerCredentialInfoImplTest {
         every { mockIssuerCredentialInfo.credentialResponseEncryption } returns mockResponseEncryption
 
         every { mockRequestEncryption.jwks } returns mockJwks
-        every { mockRequestEncryption.encValuesSupported } returns listOf(SUPPORTED_ENCRYPTION_1, SUPPORTED_ENCRYPTION_2)
+        every { mockRequestEncryption.encValuesSupported } returns listOf(SUPPORTED_ENCRYPTION)
         every { mockRequestEncryption.zipValuesSupported } returns listOf(SUPPORTED_ZIP_VALUE)
 
         every { mockJwks.keys } returns listOf(mockJwk)
@@ -133,15 +134,14 @@ class ValidateIssuerCredentialInfoImplTest {
         every { mockJwk.alg } returns SUPPORTED_ALGORITHM
 
         every { mockResponseEncryption.algValuesSupported } returns listOf(SUPPORTED_ALGORITHM)
-        every { mockResponseEncryption.encValuesSupported } returns listOf(SUPPORTED_ENCRYPTION_1, SUPPORTED_ENCRYPTION_2)
+        every { mockResponseEncryption.encValuesSupported } returns listOf(SUPPORTED_ENCRYPTION)
         every { mockResponseEncryption.zipValuesSupported } returns listOf(SUPPORTED_ZIP_VALUE)
     }
 
     private companion object {
         const val SUPPORTED_ALGORITHM = "ECDH-ES"
         const val OTHER_ALGORITHM = "other algorithm"
-        val SUPPORTED_ENCRYPTION_1 = EncryptionAlgorithm.A128GCM.name
-        val SUPPORTED_ENCRYPTION_2 = EncryptionAlgorithm.A256GCM.name
+        val SUPPORTED_ENCRYPTION = EncryptionAlgorithm.A256GCM.name
         const val OTHER_ENCRYPTION = "other encryption"
         const val SUPPORTED_ZIP_VALUE = "DEF"
         const val OTHER_ZIP_VALUE = "other zip value"

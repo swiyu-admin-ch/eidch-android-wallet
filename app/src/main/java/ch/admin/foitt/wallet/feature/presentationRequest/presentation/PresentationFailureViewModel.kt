@@ -35,6 +35,7 @@ class PresentationFailureViewModel @AssistedInject constructor(
     setTopBarState: SetTopBarState,
     @Assisted private val compatibleCredential: CompatibleCredential,
     @Assisted private val presentationRequestWithRaw: PresentationRequestWithRaw,
+    @Assisted val errorCode: String,
 ) : ScreenViewModel(setTopBarState) {
 
     @AssistedFactory
@@ -42,6 +43,7 @@ class PresentationFailureViewModel @AssistedInject constructor(
         fun create(
             compatibleCredential: CompatibleCredential,
             presentationRequestWithRaw: PresentationRequestWithRaw,
+            errorCode: String
         ): PresentationFailureViewModel
     }
 

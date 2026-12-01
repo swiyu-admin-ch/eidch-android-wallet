@@ -45,12 +45,12 @@ private fun DataAnalysisScreenContent() {
             modifier = Modifier.padding(Sizes.s04)
         ) {
             WalletTexts.BodyMedium(
-                text = stringResource(id = R.string.tk_settings_diagnosticData_body),
+                text = stringResource(id = R.string.settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_body),
                 color = WalletTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(Sizes.s02))
             WalletListItems.TextSettingsItem(
-                title = stringResource(R.string.tk_settings_diagnosticData_generalError),
+                title = stringResource(R.string.settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_generalError_body),
                 leadingContent = {
                     Icon(
                         painter = painterResource(id = R.drawable.wallet_ic_checkmark_big),
@@ -59,7 +59,7 @@ private fun DataAnalysisScreenContent() {
                 }
             )
             WalletListItems.TextSettingsItem(
-                title = stringResource(R.string.tk_settings_diagnosticData_communicationError),
+                title = stringResource(R.string.settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_communicationError_body),
                 leadingContent = {
                     Icon(
                         painter = painterResource(id = R.drawable.wallet_ic_checkmark_big),
@@ -68,7 +68,7 @@ private fun DataAnalysisScreenContent() {
                 }
             )
             WalletListItems.TextSettingsItem(
-                title = stringResource(R.string.tk_settings_diagnosticData_appCrash),
+                title = stringResource(R.string.settings_general_securityPrivacy_dataProtection_diagnosticDataInfo_appCrash_body),
                 leadingContent = {
                     Icon(
                         painter = painterResource(id = R.drawable.wallet_ic_checkmark_big),

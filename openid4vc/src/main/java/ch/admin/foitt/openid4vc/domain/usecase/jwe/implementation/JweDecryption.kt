@@ -47,8 +47,8 @@ internal fun decryptJwe(
 }.mapError { throwable ->
     Timber.e(t = throwable, message = "Error during JWE decryption")
     when (throwable) {
-        is UnsupportedJweHeaderException -> JWEError.UnsupportedHeader(throwable.message.orEmpty())
-        is PayloadSizeExceededException -> JWEError.PayloadSizeExceeded
-        else -> JWEError.Unexpected(throwable)
+        is UnsupportedJweHeaderException -> JWEError.createUnsupportedHeaderError(throwable)
+        is PayloadSizeExceededException -> JWEError.createPayloadSizeExceededError(throwable)
+        else -> JWEError.createGeneralError(throwable)
     }
 }

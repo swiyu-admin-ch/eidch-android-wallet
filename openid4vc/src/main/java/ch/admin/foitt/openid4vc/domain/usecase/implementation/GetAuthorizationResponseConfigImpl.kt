@@ -46,9 +46,7 @@ internal class GetAuthorizationResponseConfigImpl @Inject constructor(
         ).mapError(CreateAnyVerifiablePresentationError::toGetAuthorizationResponseConfigError)
             .bind()
 
-        val dcqlId = presentationContext.dcqlQueryId ?: return@coroutineBinding Err(
-            PresentationRequestError.Unexpected(IllegalStateException("No dcql query provided"))
-        ).bind<AuthorizationResponseConfig>()
+        val dcqlId = presentationContext.dcqlQueryId ?: Err(PresentationRequestError.createMissingDcqlQueryIdError()).bind()
 
         val authorizationResponse = getAuthorizationResponseByDcqlId(
             dcqlQueryId = dcqlId,
@@ -67,7 +65,7 @@ internal class GetAuthorizationResponseConfigImpl @Inject constructor(
                 getDCQLAuthorizationResponseConfig(authorizationResponse)
             }
             else -> {
-                Err(PresentationRequestError.Unexpected(IllegalStateException("invalid response mode")))
+                Err(PresentationRequestError.createUnsupportedResponseModeError())
             }
         }.bind()
     }
@@ -110,9 +108,7 @@ internal class GetAuthorizationResponseConfigImpl @Inject constructor(
         }
 
         if (jwk == null) {
-            return@binding Err(
-                PresentationRequestError.Unexpected(IllegalStateException("no valid jwk provided"))
-            ).bind<AuthorizationResponseConfig>()
+            return@binding Err(PresentationRequestError.createMissingEncryptionJwkError()).bind<AuthorizationResponseConfig>()
         }
 
         val encValuesSupported = clientMetadata.encryptedResponseEncValuesSupported
@@ -124,9 +120,7 @@ internal class GetAuthorizationResponseConfigImpl @Inject constructor(
         } else {
             encValuesSupported.firstOrNull { enc ->
                 enc in SUPPORTED_ENC_VALUES
-            } ?: return@binding Err(
-                PresentationRequestError.Unexpected(IllegalStateException("no valid enc value provided"))
-            ).bind<AuthorizationResponseConfig>()
+            } ?: return@binding Err(PresentationRequestError.createUnsupportedResponseEncryptionError()).bind<AuthorizationResponseConfig>()
         }
 
         val payloadJson = when (authorizationResponse) {
@@ -167,6 +161,6 @@ internal class GetAuthorizationResponseConfigImpl @Inject constructor(
         private val SUPPORTED_ALGORITHMS = listOf("ECDH-ES")
         private val SUPPORTED_CURVES = listOf("P-256")
         private val DEFAULT_ENCRYPTION_ALGORITHM = EncryptionAlgorithm.A256GCM.name
-        private val SUPPORTED_ENC_VALUES = listOf(DEFAULT_ENCRYPTION_ALGORITHM, EncryptionAlgorithm.A128GCM.name)
+        private val SUPPORTED_ENC_VALUES = listOf(DEFAULT_ENCRYPTION_ALGORITHM)
     }
 }

@@ -16,11 +16,8 @@ interface DaoProvider {
     val deferredCredentialDao: StateFlow<DeferredCredentialDao?>
     val credentialAuthenticationDaoFlow: StateFlow<CredentialAuthenticationDao?>
     val dpopBindingDaoFlow: StateFlow<DpopBindingDao?>
-    val deferredCredentialWithDisplaysDao: StateFlow<DeferredCredentialWithDisplaysDao?>
-    val credentialDisplayDaoFlow: StateFlow<CredentialDisplayDao?>
     val credentialClaimDaoFlow: StateFlow<CredentialClaimDao?>
     val credentialClaimDisplayDaoFlow: StateFlow<CredentialClaimDisplayDao?>
-    val credentialIssuerDisplayDaoFlow: StateFlow<CredentialIssuerDisplayDao?>
     val credentialClaimClusterEntityDao: StateFlow<CredentialClaimClusterEntityDao?>
     val credentialClaimClusterDisplayEntityDao: StateFlow<CredentialClaimClusterDisplayEntityDao?>
     val credentialKeyBindingEntityDaoFlow: StateFlow<CredentialKeyBindingEntityDao?>
@@ -40,4 +37,7 @@ interface DaoProvider {
     val rawCredentialDataDao: StateFlow<RawCredentialDataDao?>
     val clientAttestationDaoFlow: StateFlow<ClientAttestationDao?>
     val batchRefreshDataDao: StateFlow<BatchRefreshDataDao?>
+    val backupMetadataDaoFlow: StateFlow<BackupMetadataDao?>
+    val mediaDaoFlow: StateFlow<MediaDao?>
+    val announcementStateDaoFlow: StateFlow<AnnouncementStateDao?>
 }

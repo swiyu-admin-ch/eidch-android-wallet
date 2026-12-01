@@ -4,6 +4,7 @@ import ch.admin.foitt.wallet.platform.appAttestation.domain.model.ClientAttestat
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.ClientAttestationPoP
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.KeyAttestation
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.ApplyRequest
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.ApplyRequestError
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.AutoVerificationResponse
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.CaseResponse
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdPeerPushIdRequest
@@ -23,7 +24,7 @@ interface SIdRepository {
         clientAttestation: ClientAttestation,
         clientAttestationPoP: ClientAttestationPoP,
         applyRequest: ApplyRequest,
-    ): Result<CaseResponse, SIdRepositoryError>
+    ): Result<CaseResponse, ApplyRequestError>
     suspend fun fetchSIdState(
         caseId: String,
         clientAttestation: ClientAttestation,

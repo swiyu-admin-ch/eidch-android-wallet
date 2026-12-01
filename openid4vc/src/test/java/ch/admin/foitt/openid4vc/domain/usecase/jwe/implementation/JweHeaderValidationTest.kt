@@ -27,11 +27,6 @@ class JweHeaderValidationTest {
     }
 
     @Test
-    fun `A128GCM is accepted for as long as it is not confirmed that all backends use A256GCM`() {
-        header(encryptionMethod = EncryptionMethod.A128GCM).checkSwissProfile()
-    }
-
-    @Test
     fun `An uncompressed JWE is accepted`() {
         header(compressionAlgorithm = null).checkSwissProfile()
     }
@@ -53,8 +48,9 @@ class JweHeaderValidationTest {
     }
 
     @Test
-    fun `An encryption method other than A256GCM or A128GCM is rejected`() {
+    fun `An encryption method other than A256GCM is rejected`() {
         listOf(
+            EncryptionMethod.A128GCM,
             EncryptionMethod.A192GCM,
             EncryptionMethod.A128CBC_HS256,
             EncryptionMethod.A192CBC_HS384,

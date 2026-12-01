@@ -4,12 +4,8 @@ import ch.admin.foitt.wallet.platform.trustRegistry.data.TrustStatementRepositor
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProtectedVerificationClaims
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.repository.TrustStatementRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.CheckActorCompliance
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.FetchVcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.GetTrustDomainFromDid
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.GetTrustUrlFromDid
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.IsTrustedDid
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityV1TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessProtectedIssuanceAuthorizationTrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessProtectedIssuanceTrustListStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessVerificationAuthorizationTrustStatement
@@ -17,17 +13,12 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdent
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateNonComplianceTrustListStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateProtectedIssuanceAuthorizationTrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateProtectedIssuanceTrustListStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementJwt
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateTrustStatementStatus
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateVerificationAuthorizationTrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.CheckActorComplianceImpl
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.FetchVcSchemaTrustStatusImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.GetTrustDomainFromDidImpl
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.GetTrustUrlFromDidImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.IsTrustedDidImpl
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ProcessIdentityTrustStatementImpl
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ProcessIdentityV1TrustStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ProcessProtectedIssuanceAuthorizationTrustStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ProcessProtectedIssuanceTrustListStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ProcessVerificationAuthorizationTrustStatementImpl
@@ -35,7 +26,6 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementatio
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateNonComplianceTrustListStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateProtectedIssuanceAuthorizationTrustStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateProtectedIssuanceTrustListStatementImpl
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateTrustStatementImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateTrustStatementJwtImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateTrustStatementStatusImpl
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.implementation.ValidateVerificationAuthorizationTrustStatementImpl
@@ -59,21 +49,6 @@ class TrustRegistryModule {
 @InstallIn(ActivityRetainedComponent::class)
 internal interface TrustRegistryBindings {
     @Binds
-    fun bindProcessIdentityTrustStatement(
-        useCase: ProcessIdentityTrustStatementImpl
-    ): ProcessIdentityTrustStatement
-
-    @Binds
-    fun bindProcessIdentityV1TrustStatement(
-        useCase: ProcessIdentityV1TrustStatementImpl
-    ): ProcessIdentityV1TrustStatement
-
-    @Binds
-    fun bindFetchVcSchemaTrustStatus(
-        useCase: FetchVcSchemaTrustStatusImpl
-    ): FetchVcSchemaTrustStatus
-
-    @Binds
     fun bindCheckActorCompliance(
         useCase: CheckActorComplianceImpl
     ): CheckActorCompliance
@@ -82,11 +57,6 @@ internal interface TrustRegistryBindings {
     fun bindGetTrustDomainFromDid(
         useCase: GetTrustDomainFromDidImpl
     ): GetTrustDomainFromDid
-
-    @Binds
-    fun bindGetTrustUrlFromDid(
-        useCase: GetTrustUrlFromDidImpl
-    ): GetTrustUrlFromDid
 
     @Binds
     fun bindIsTrustedDid(
@@ -98,11 +68,6 @@ internal interface TrustRegistryBindings {
     fun bindTrustStatementRepository(
         repo: TrustStatementRepositoryImpl
     ): TrustStatementRepository
-
-    @Binds
-    fun bindValidateTrustStatement(
-        useCase: ValidateTrustStatementImpl
-    ): ValidateTrustStatement
 
     @Binds
     fun bindValidateTrustStatementJwt(

@@ -64,7 +64,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.model.CredentialCa
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.TestTags
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
@@ -337,12 +336,14 @@ private fun ContentList(
                 showsUnregisteredRequestCallout = presentationRequestUiState.showsUnregisteredRequestCallout,
                 credentialCardState = presentationRequestUiState.credentialCardState,
                 claimBadgesUiStates = presentationRequestUiState.claimBadgesUiStates,
-                onBadge = onBadge
+                onBadge = onBadge,
+                paddingValues = PaddingValues(horizontal = Sizes.s04),
             )
             item { Spacer(modifier = Modifier.height(Sizes.s04)) }
 
             credentialElements(
                 elements = presentationRequestUiState.requestedClaims,
+                contentPadding = PaddingValues(horizontal = Sizes.s04),
             )
         }
 
@@ -443,7 +444,6 @@ private fun PresentationRequestScreenPreview() {
                 name = "My Verifier Name",
                 painter = painterResource(id = R.drawable.ic_swiss_cross_small),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.VERIFIER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",

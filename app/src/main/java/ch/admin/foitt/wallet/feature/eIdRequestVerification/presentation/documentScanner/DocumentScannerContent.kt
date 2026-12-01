@@ -56,7 +56,7 @@ internal fun DocumentScannerBacksideInfoContent(
             icon = R.drawable.wallet_ic_scan_number_block,
             primaryText = R.string.tk_eidRequest_scanDocument_secondPage_idCard_primary,
             secondaryText = R.string.tk_eidRequest_scanDocument_secondPage_idCard_secondary,
-            buttonText = R.string.tk_global_continue,
+            buttonText = R.string.global_continue_body,
             modifier = Modifier.background(WalletTheme.colorScheme.background),
             onButtonClick = onButtonClick,
         )
@@ -65,7 +65,7 @@ internal fun DocumentScannerBacksideInfoContent(
             icon = R.drawable.wallet_ic_scan_second_side,
             primaryText = R.string.tk_eidRequest_scanDocument_secondPage_passport_primary,
             secondaryText = R.string.tk_eidRequest_scanDocument_secondPage_passport_secondary,
-            buttonText = R.string.tk_global_continue,
+            buttonText = R.string.global_continue_body,
             modifier = Modifier.background(WalletTheme.colorScheme.background),
             onButtonClick = onButtonClick,
         )

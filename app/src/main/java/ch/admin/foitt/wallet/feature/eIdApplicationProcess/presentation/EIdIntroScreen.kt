@@ -54,14 +54,12 @@ private fun EIdIntroScreenContent(
                         Buttons.FilledPrimary(
                             text = stringResource(R.string.tk_getEid_intro_primaryButton),
                             onClick = onRequestEId,
-                            modifier = Modifier.testTag(TestTags.ACCEPT_BUTTON.name),
                         )
                     },
                     {
                         Buttons.TonalSecondary(
                             text = stringResource(R.string.tk_getEid_intro_secondaryButton),
                             onClick = onSkip,
-                            modifier = Modifier.testTag(TestTags.DECLINE_BUTTON.name),
                         )
                     },
                 ),

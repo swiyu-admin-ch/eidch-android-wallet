@@ -2,20 +2,20 @@ package ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation
 
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
-import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.IssuerCredentialInfo
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.RawAndParsedIssuerCredentialInfo
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.VcSdJwtCredentialConfiguration
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSchema
 import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtCredential
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateAnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.SaveVcSdJwtCredentials
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockFetchCredential.credentialConfig
+import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockFetchCredential.CREDENTIAL_IDENTIFIER
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockFetchCredential.oneConfigCredentialInformation
+import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaError
 import ch.admin.foitt.wallet.platform.oca.domain.model.RawOcaBundle
@@ -26,7 +26,6 @@ import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialOfferRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -50,6 +49,9 @@ import java.time.Instant
 
 class SaveVcSdJwtCredentialsImplTest {
     @MockK
+    private lateinit var mockFetchTrustForIssuance: FetchTrustForIssuance
+
+    @MockK
     private lateinit var mockFetchVcMetadataByFormat: FetchVcMetadataByFormat
 
     @MockK
@@ -62,9 +64,6 @@ class SaveVcSdJwtCredentialsImplTest {
     private lateinit var mockCredentialOfferRepository: CredentialOfferRepository
 
     @MockK
-    private lateinit var mockFetchTrustForIssuance: FetchTrustForIssuance
-
-    @MockK
     private lateinit var mockIdentityTrustStatement: IdentityV2TrustStatement
 
     @MockK
@@ -75,6 +74,12 @@ class SaveVcSdJwtCredentialsImplTest {
 
     @MockK
     private lateinit var mockTrustCheckResult: TrustCheckResult
+
+    @MockK
+    private lateinit var mockPiaTS: Jwt
+
+    @MockK
+    private lateinit var mockCredentialConfiguration: VcSdJwtCredentialConfiguration
 
     private lateinit var useCase: SaveVcSdJwtCredentials
 
@@ -105,24 +110,22 @@ class SaveVcSdJwtCredentialsImplTest {
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
+            credentialConfig = mockCredentialConfiguration,
         ).assertOk()
         assertEquals(CREDENTIAL_ID, result)
 
         coVerifyOrder {
-            mockFetchVcMetadataByFormat(mockVcSdJwtCredential)
             mockFetchTrustForIssuance(
                 identityTrustStatement = mockIdentityTrustStatement,
-                protectedIssuanceAuthorizationTrustStatement = null,
+                protectedIssuanceAuthorizationTrustStatement = mockPiaTS,
                 issuerDid = ISSUER_DID,
                 vcSchemaId = VC_SCHEMA_ID,
             )
+            mockFetchVcMetadataByFormat(mockVcSdJwtCredential)
             mockOcaBundler(vcMetadata.rawOcaBundle!!.rawOcaBundle)
             mockGenerateAnyDisplays(
                 anyCredential = mockVcSdJwtCredential,
-                issuerInfo = oneConfigCredentialInformation,
-                trustStatement = mockIdentityTrustStatement,
-                credentialConfiguration = credentialConfig,
+                credentialConfiguration = mockCredentialConfiguration,
                 ocaBundle = ocaBundle
             )
             mockCredentialOfferRepository.saveCredentialOffer(
@@ -133,9 +136,7 @@ class SaveVcSdJwtCredentialsImplTest {
                 validFrom = any(),
                 validUntil = any(),
                 issuer = ISSUER_DID,
-                issuerDisplays = anyDisplays.issuerDisplays,
-                credentialDisplays = anyDisplays.credentialDisplays,
-                clusters = anyDisplays.clusters,
+                clusters = clusters,
                 rawCredentialData = any(),
                 issuerUrl = ISSUER_URL,
             )
@@ -151,7 +152,7 @@ class SaveVcSdJwtCredentialsImplTest {
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
+            credentialConfig = mockCredentialConfiguration,
         ).assertOk()
 
         coVerify {
@@ -163,8 +164,6 @@ class SaveVcSdJwtCredentialsImplTest {
                 validFrom = any(),
                 validUntil = any(),
                 issuer = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
                 clusters = any(),
                 rawCredentialData = any(),
                 issuerUrl = any(),
@@ -173,69 +172,66 @@ class SaveVcSdJwtCredentialsImplTest {
     }
 
     @Test
-    fun `Saving credential maps errors from fetching the vc metadata`() = runTest {
-        coEvery { mockFetchVcMetadataByFormat(any()) } returns Err(OcaError.InvalidOca)
-
-        useCase(
-            vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
-            issuerUrl = ISSUER_URL,
-            rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
-            identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
-        ).assertErrorType(CredentialError.InvalidCredentialOffer::class)
-    }
-
-    @Test
     fun `Saving credential maps errors from fetching the trust result`() = runTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockFetchTrustForIssuance(any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         useCase(
             vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
-        ).assertErrorType(CredentialError.Unexpected::class)
+            credentialConfig = mockCredentialConfiguration,
+        ).assertErrorType(CredentialError.General::class)
+    }
+
+    @Test
+    fun `Saving credential maps errors from fetching the vc metadata`() = runTest {
+        coEvery { mockFetchVcMetadataByFormat(any()) } returns Err(OcaError.createInvalidUriError())
+
+        useCase(
+            vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
+            issuerUrl = ISSUER_URL,
+            rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
+            identityTrustStatement = mockIdentityTrustStatement,
+            credentialConfig = mockCredentialConfiguration,
+        ).assertErrorType(CredentialError.InvalidCredentialOffer::class)
     }
 
     @Test
     fun `An Untrusted trust check results in no trusted issuer names`() = runTest {
         every { mockTrustCheckResult.identityTrustStatement } returns null
-        every { mockTrustCheckResult.vcSchemaTrustStatus } returns VcSchemaTrustStatus.NOT_TRUSTED
 
         useCase(
             vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
+            credentialConfig = mockCredentialConfiguration,
         ).assertOk()
 
         coVerifyOrder {
-            mockGenerateAnyDisplays(any(), any(), null, any(), any())
+            mockGenerateAnyDisplays(any(), any(), any())
         }
     }
 
     @Test
     fun `Saving credential does not use oca bundle if error during processing`() = runTest {
-        coEvery { mockOcaBundler(RAW_OCA_BUNDLE) } returns Err(OcaError.InvalidOca)
+        coEvery { mockOcaBundler(RAW_OCA_BUNDLE) } returns Err(OcaError.createInvalidUriError())
 
         useCase(
             vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
+            credentialConfig = mockCredentialConfiguration,
         ).assertOk()
 
         coVerify {
             mockGenerateAnyDisplays(
                 anyCredential = any(),
-                issuerInfo = any(),
-                trustStatement = any(),
                 credentialConfiguration = any(),
                 ocaBundle = null
             )
@@ -246,17 +242,17 @@ class SaveVcSdJwtCredentialsImplTest {
     fun `Saving credential maps errors from credential displays generator`() = runTest {
         val exception = IllegalStateException("my exception")
         coEvery {
-            mockGenerateAnyDisplays(any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+            mockGenerateAnyDisplays(any(), any(), any())
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val error = useCase(
             vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
-        ).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(exception, error.cause)
+            credentialConfig = mockCredentialConfiguration,
+        ).assertErrorType(CredentialError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -271,29 +267,26 @@ class SaveVcSdJwtCredentialsImplTest {
                 validFrom = any(),
                 validUntil = any(),
                 issuer = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
                 clusters = any(),
                 rawCredentialData = any(),
                 issuerUrl = any(),
             )
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
         val error = useCase(
             vcSdJwtCredentials = listOf(mockVcSdJwtCredential),
             issuerUrl = ISSUER_URL,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             identityTrustStatement = mockIdentityTrustStatement,
-            credentialConfig = credentialConfig,
-        ).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+            credentialConfig = mockCredentialConfiguration,
+        ).assertErrorType(CredentialError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
-    private fun setupDefaultMocks(
-        credentialInfo: IssuerCredentialInfo = oneConfigCredentialInformation,
-    ) {
-        every { credentialConfig.format } returns CredentialFormat.VC_SD_JWT
-        every { credentialConfig.protectedIssuanceAuthorizationTrustStatement } returns null
+    private fun setupDefaultMocks() {
+        every { mockCredentialConfiguration.identifier } returns CREDENTIAL_IDENTIFIER
+        every { mockCredentialConfiguration.format } returns CredentialFormat.VC_SD_JWT
+        every { mockCredentialConfiguration.protectedIssuanceAuthorizationTrustStatement } returns mockPiaTS
 
         every { mockIssuerCredentialInfoJwt.payloadString } returns ""
 
@@ -319,17 +312,14 @@ class SaveVcSdJwtCredentialsImplTest {
         every { mockIdentityTrustStatement.entityName } returns orgNames
 
         coEvery { mockTrustCheckResult.identityTrustStatement } returns mockIdentityTrustStatement
-        coEvery { mockTrustCheckResult.vcSchemaTrustStatus } returns VcSchemaTrustStatus.TRUSTED
 
         coEvery {
             mockGenerateAnyDisplays(
                 anyCredential = any(),
-                issuerInfo = credentialInfo,
-                trustStatement = any(),
-                credentialConfiguration = credentialConfig,
+                credentialConfiguration = mockCredentialConfiguration,
                 ocaBundle = any(),
             )
-        } returns Ok(anyDisplays)
+        } returns Ok(clusters)
 
         coEvery {
             mockCredentialOfferRepository.saveCredentialOffer(
@@ -340,8 +330,6 @@ class SaveVcSdJwtCredentialsImplTest {
                 validFrom = any(),
                 validUntil = any(),
                 issuer = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
                 clusters = any(),
                 rawCredentialData = any(),
                 issuerUrl = any(),
@@ -359,8 +347,6 @@ class SaveVcSdJwtCredentialsImplTest {
                 keyBindings = any(),
                 dpopKeyBinding = any(),
                 format = any(),
-                issuerDisplays = any(),
-                credentialDisplays = any(),
                 rawCredentialData = any(),
                 selectedConfigurationId = any(),
                 issuerUrl = any(),
@@ -400,7 +386,7 @@ class SaveVcSdJwtCredentialsImplTest {
 
         val vcMetadata = VcMetadata(vcSchema = VcSchema(VC_SCHEMA), rawOcaBundle = RawOcaBundle(RAW_OCA_BUNDLE))
         val ocaBundle = OcaBundle(emptyList(), emptyList())
-        val anyDisplays = AnyDisplays(emptyList(), emptyList(), emptyList())
+        val clusters = emptyList<Cluster>()
 
         private val keyBinding = KeyBinding(
             identifier = "keyId",

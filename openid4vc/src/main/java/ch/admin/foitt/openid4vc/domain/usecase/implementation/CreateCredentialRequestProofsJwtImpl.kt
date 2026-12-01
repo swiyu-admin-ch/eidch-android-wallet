@@ -1,10 +1,10 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOfferError
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialRequestProofsJwt
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.toFetchVerifiableCredentialError
+import ch.admin.foitt.openid4vc.domain.model.jwk.CreateJwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.BindingKeyPair
 import ch.admin.foitt.openid4vc.domain.model.toCurve
@@ -86,6 +86,6 @@ internal class CreateCredentialRequestProofsJwtImpl @Inject constructor(
         jwt.sign(signer)
         jwt.serialize()
     }.mapError { throwable ->
-        CredentialOfferError.Unexpected(throwable)
+        CredentialOfferError.createGeneralError(throwable)
     }
 }

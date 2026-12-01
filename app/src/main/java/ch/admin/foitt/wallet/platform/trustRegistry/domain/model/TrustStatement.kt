@@ -1,7 +1,6 @@
 package ch.admin.foitt.wallet.platform.trustRegistry.domain.model
 
 import ch.admin.foitt.openid4vc.domain.model.SignatureAlgorithm
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialStatusProperties
 import kotlinx.serialization.SerialName
 
 sealed interface TrustStatement {
@@ -14,23 +13,6 @@ sealed interface TrustStatement {
     companion object {
         const val CLAIM_NAME_STATUS = "status"
     }
-}
-
-sealed interface TrustStatementV1 : TrustStatement {
-    override val iat: Long
-    override val exp: Long?
-
-    @SerialName("vct")
-    val vct: String
-
-    @SerialName("sub")
-    val sub: String
-
-    @SerialName("status")
-    val status: CredentialStatusProperties?
-
-    @SerialName("nbf")
-    val nbf: Long?
 }
 
 sealed interface TrustStatementV2 : TrustStatement {

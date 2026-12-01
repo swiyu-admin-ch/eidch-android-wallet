@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.CountDownTimer
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.biometricPrompt.domain.model.BiometricPromptType
 import ch.admin.foitt.wallet.platform.biometricPrompt.presentation.AndroidBiometricPrompt
@@ -24,6 +26,8 @@ import ch.admin.foitt.wallet.platform.utils.trackCompletion
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.AppVersionInfo
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.EnforcementType
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.FetchAppVersionInfo
+import com.github.michaelbull.result.getOrElse
+import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,7 +63,12 @@ class LockoutViewModel @Inject constructor(
     val showBiometricLoginButton = _showBiometricLoginButton.asStateFlow()
 
     private var appVersionInfo = flow {
-        emit(fetchAppVersionInfo())
+        emit(
+            fetchAppVersionInfo().getOrElse { error ->
+                error.log(ViewmodelPrefixes.LOCKOUT)
+                AppVersionInfo.Unknown
+            }
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -105,8 +114,8 @@ class LockoutViewModel @Inject constructor(
     fun tryLoginWithBiometrics(activity: FragmentActivity) = viewModelScope.launch {
         canUseBiometricsForLogin().let { result ->
             if (result != CanUseBiometricsForLoginResult.Usable) {
-                Timber.w("Biometrics cannot be used for login: $result")
-                resetBiometrics()
+                Timber.d("Biometrics cannot be used for login: $result")
+                resetBiometrics().onErr { error -> error.log(ViewmodelPrefixes.LOCKOUT) }
                 return@launch
             }
         }

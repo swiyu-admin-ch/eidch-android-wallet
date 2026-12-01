@@ -8,7 +8,6 @@ import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimClusterEn
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialWithDisplaysAndClustersDao
 import ch.admin.foitt.wallet.platform.database.domain.model.ClusterWithDisplaysAndClaims
@@ -26,8 +25,6 @@ import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestD
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialClaimDisplay1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialClaimDisplay2
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialClaimDisplay3
-import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialDisplay1
-import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialDisplay2
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.verifiableCredential1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.verifiableCredential2
 import kotlinx.coroutines.flow.firstOrNull
@@ -44,7 +41,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
 
     private lateinit var credentialDao: CredentialDao
     private lateinit var verifiableCredentialDao: VerifiableCredentialDao
-    private lateinit var credentialDisplayDao: CredentialDisplayDao
     private lateinit var credentialClaimClusterEntityDao: CredentialClaimClusterEntityDao
     private lateinit var credentialClaimClusterDisplayEntityDao: CredentialClaimClusterDisplayEntityDao
     private lateinit var credentialClaimDao: CredentialClaimDao
@@ -59,7 +55,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
 
         credentialDao = database.credentialDao()
         verifiableCredentialDao = database.verifiableCredentialDao()
-        credentialDisplayDao = database.credentialDisplayDao()
         credentialClaimClusterEntityDao = database.credentialClaimClusterEntityDao()
         credentialClaimClusterDisplayEntityDao = database.credentialClaimClusterDisplayEntityDao()
         credentialClaimDao = database.credentialClaimDao()
@@ -76,7 +71,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
     fun getCredentialWithDisplaysAndClaimsFlowByIdTest() = runTest {
         credentialDao.insert(credential1)
         verifiableCredentialDao.insert(verifiableCredential1)
-        credentialDisplayDao.insertAll(listOf(credentialDisplay1.entity))
         credentialClaimClusterEntityDao.insert(cluster1)
         credentialClaimClusterDisplayEntityDao.insert(clusterDisplay1)
         credentialClaimDao.insert(credentialClaim1)
@@ -88,7 +82,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
         val expected = VerifiableCredentialWithDisplaysAndClusters(
             verifiableCredential = verifiableCredential1,
             credential = credential1,
-            credentialDisplays = listOf(credentialDisplay1),
             clusters = listOf(
                 ClusterWithDisplaysAndClaims(
                     claimsWithDisplays = listOf(
@@ -113,7 +106,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
     fun getNullableCredentialWithDisplaysAndClaimsFlowByIdTest() = runTest {
         credentialDao.insert(credential1)
         verifiableCredentialDao.insert(verifiableCredential1)
-        credentialDisplayDao.insertAll(listOf(credentialDisplay1.entity))
         credentialClaimClusterEntityDao.insert(cluster1)
         credentialClaimClusterDisplayEntityDao.insert(clusterDisplay1)
         credentialClaimDao.insert(credentialClaim1)
@@ -137,7 +129,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
         val expected = VerifiableCredentialWithDisplaysAndClusters(
             verifiableCredential = verifiableCredential1,
             credential = credential1,
-            credentialDisplays = listOf(credentialDisplay1),
             clusters = listOf(
                 ClusterWithDisplaysAndClaims(
                     claimsWithDisplays = listOf(
@@ -164,7 +155,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
     fun getCredentialsWithDisplaysAndClustersFlowTest() = runTest {
         credentialDao.insert(credential1)
         verifiableCredentialDao.insert(verifiableCredential1)
-        credentialDisplayDao.insertAll(listOf(credentialDisplay1.entity))
         credentialClaimClusterEntityDao.insert(cluster1)
         credentialClaimClusterDisplayEntityDao.insert(clusterDisplay1)
         credentialClaimDao.insert(credentialClaim1)
@@ -172,7 +162,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
 
         credentialDao.insert(credential2)
         verifiableCredentialDao.insert(verifiableCredential2)
-        credentialDisplayDao.insertAll(listOf(credentialDisplay2.entity))
         credentialClaimClusterEntityDao.insert(cluster2)
         credentialClaimClusterDisplayEntityDao.insert(clusterDisplay2)
         credentialClaimDao.insert(credentialClaim2)
@@ -183,7 +172,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
         val expected1 = VerifiableCredentialWithDisplaysAndClusters(
             verifiableCredential = verifiableCredential1,
             credential = credential1,
-            credentialDisplays = listOf(credentialDisplay1),
             clusters = listOf(
                 ClusterWithDisplaysAndClaims(
                     claimsWithDisplays = listOf(
@@ -204,7 +192,6 @@ class CredentialWithDisplaysAndClustersDaoTest {
         val expected2 = VerifiableCredentialWithDisplaysAndClusters(
             verifiableCredential = verifiableCredential2,
             credential = credential2,
-            credentialDisplays = listOf(credentialDisplay2),
             clusters = listOf(
                 ClusterWithDisplaysAndClaims(
                     claimsWithDisplays = listOf(

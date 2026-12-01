@@ -49,35 +49,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.DARK
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.DARK
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.DARK
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test
@@ -88,35 +88,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test
@@ -127,35 +127,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.DARK
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.DARK
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.DARK
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test
@@ -166,35 +166,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test
@@ -205,35 +205,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.DARK
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.DARK
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.DARK
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.DARK
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test
@@ -244,35 +244,35 @@ class GetLocalizedAndThemedDisplayImplTest {
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-CH", displayWithSupportedLocaleWithCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithCountryCode?.theme)
 
         val displayWithSupportedLocaleWithDifferentCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleWithDifferentCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("de-DE", displayWithSupportedLocaleWithDifferentCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleWithDifferentCountryCode?.theme)
 
         val displayWithSupportedLocaleNoCountryCode = getLocalizedAndThemedDisplay(
             credentialDisplays = withSupportedLocaleNoCountryCode,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("en", displayWithSupportedLocaleNoCountryCode?.locale)
-        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.entity?.theme)
+        assertEquals("dark", displayWithSupportedLocaleNoCountryCode?.theme)
 
         val displayNoSupportedLocaleAndNoFallback = getLocalizedAndThemedDisplay(
             credentialDisplays = noSupportedLocaleAndNoFallback,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("xx", displayNoSupportedLocaleAndNoFallback?.locale)
-        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.entity?.theme)
+        assertEquals("dark", displayNoSupportedLocaleAndNoFallback?.theme)
 
         val displayWithFallbackAndNoSupportedLocale = getLocalizedAndThemedDisplay(
             credentialDisplays = withFallbackAndNoSupportedLocale,
             preferredTheme = Theme.LIGHT
         )
         assertEquals("fallback", displayWithFallbackAndNoSupportedLocale?.locale)
-        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.entity?.theme)
+        assertEquals("dark", displayWithFallbackAndNoSupportedLocale?.theme)
     }
 
     @Test

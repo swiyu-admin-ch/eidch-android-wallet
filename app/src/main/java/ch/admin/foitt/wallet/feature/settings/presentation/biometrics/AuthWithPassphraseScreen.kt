@@ -24,6 +24,7 @@ import ch.admin.foitt.wallet.platform.composables.presentation.WindowWidthClass
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.WalletLayouts
 import ch.admin.foitt.wallet.platform.composables.presentation.windowWidthClass
 import ch.admin.foitt.wallet.platform.passphraseInput.domain.model.PassphraseInputFieldState
+import ch.admin.foitt.wallet.platform.passphraseInput.presentation.DisableAutofill
 import ch.admin.foitt.wallet.platform.passphraseInput.presentation.PassphraseInputComponent
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.utils.OnResumeEventHandler
@@ -40,6 +41,8 @@ fun AuthWithPassphraseScreen(
     OnResumeEventHandler {
         viewModel.checkRemainingAttempts()
     }
+
+    DisableAutofill()
 
     AuthWithPassphraseScreenContent(
         enableBiometrics = viewModel.enableBiometrics,
@@ -211,7 +214,7 @@ private fun LargeContent(
 private fun Label(
     passphraseInputFieldState: PassphraseInputFieldState,
 ) = WalletTexts.BodyLarge(
-    text = stringResource(R.string.tk_changepassword_step1_note1),
+    text = stringResource(R.string.settings_general_securityPrivacy_changePassword_currentPassword_note),
     color = if (passphraseInputFieldState is PassphraseInputFieldState.Error) {
         WalletTheme.colorScheme.error
     } else {
@@ -228,9 +231,9 @@ private fun SupportingText(
 ) = WalletTexts.BodySmall(
     text = if (initialSupportText) {
         if (enableBiometrics) {
-            stringResource(R.string.tk_menu_activatingBiometrics_android_body)
+            stringResource(R.string.settings_general_securityPrivacy_biometrics_enable_note)
         } else {
-            stringResource(R.string.tk_menu_deactivatingBiometrics_android_note)
+            stringResource(R.string.settings_general_securityPrivacy_biometrics_disable_note)
         }
     } else {
         errorMessage(remainingAuthAttempts, passphraseInputFieldState)
@@ -262,7 +265,7 @@ private fun errorMessageText(
     attemptsLeft: Int,
     errorCode: String,
 ): String = pluralStringResource(
-    id = R.plurals.tk_settings_securityPrivacy_currentPassword_inputError,
+    id = R.plurals.settings_general_securityPrivacy_changePassword_currentPassword_error_note,
     count = attemptsLeft,
     attemptsLeft,
     errorCode
@@ -274,7 +277,7 @@ private fun BottomButton(
     onCheckPassphrase: () -> Unit
 ) = Buttons.FilledPrimary(
     modifier = Modifier.testTag(TestTags.CONTINUE_BUTTON.name),
-    text = stringResource(R.string.tk_global_continue),
+    text = stringResource(R.string.global_continue_body),
     enabled = enabled,
     onClick = onCheckPassphrase
 )

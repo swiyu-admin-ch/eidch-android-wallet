@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.platform.jsonSchema.domain.usecase.implementation
 import ch.admin.foitt.wallet.platform.jsonSchema.domain.model.JsonSchemaError
 import ch.admin.foitt.wallet.platform.jsonSchema.domain.model.toJsonSchemaError
 import ch.admin.foitt.wallet.platform.jsonSchema.domain.usecase.JsonSchemaValidator
+import ch.admin.foitt.wallet.platform.utils.JsonParsingError
+import ch.admin.foitt.wallet.platform.utils.SafeJson
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.binding
@@ -14,10 +16,22 @@ import com.networknt.schema.Schema
 import com.networknt.schema.SchemaLocation
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.dialect.Dialects
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 
-internal class VcSdJwtJsonSchemaValidatorImpl @Inject constructor() : JsonSchemaValidator {
+internal class VcSdJwtJsonSchemaValidatorImpl @Inject constructor(
+    private val safeJson: SafeJson,
+) : JsonSchemaValidator {
     override suspend fun invoke(data: String, jsonSchema: String): Result<Unit, JsonSchemaError> = coroutineBinding {
+        val schemaJson = safeJson.safeParseToJsonElement(jsonSchema)
+            .mapError(JsonParsingError::toJsonSchemaError).bind()
+
+        if (containsRegularExpression(schemaJson)) {
+            Err(JsonSchemaError.createContainsRegularExpressionError()).bind()
+        }
+
         val schemaRegistry = SchemaRegistry.withDialect(Dialects.getDraft202012())
 
         // validate jsonSchema conforms to Json Schema Draft 2010-12
@@ -33,6 +47,16 @@ internal class VcSdJwtJsonSchemaValidatorImpl @Inject constructor() : JsonSchema
         validateDataWithJsonSchema(data = data, jsonSchema = schema).bind()
     }
 
+    private fun containsRegularExpression(jsonElement: JsonElement): Boolean {
+        return when (jsonElement) {
+            is JsonObject -> jsonElement.keys.any {
+                it in regularExpressionKeywords
+            } || jsonElement.values.any { containsRegularExpression(it) }
+            is JsonArray -> jsonElement.any { containsRegularExpression(it) }
+            else -> false
+        }
+    }
+
     private fun validateDataWithJsonSchema(
         data: String,
         jsonSchema: Schema
@@ -44,7 +68,7 @@ internal class VcSdJwtJsonSchemaValidatorImpl @Inject constructor() : JsonSchema
         }.bind()
 
         if (assertions.isNotEmpty()) {
-            Err(JsonSchemaError.ValidationFailed).bind()
+            Err(JsonSchemaError.createDataDoesNotMatchSchemaError()).bind()
         }
     }
 
@@ -57,6 +81,7 @@ internal class VcSdJwtJsonSchemaValidatorImpl @Inject constructor() : JsonSchema
     }
 
     companion object {
+        private val regularExpressionKeywords = listOf("pattern", "patternProperties")
         private val vcSdJwtMetaSchemaString = """
             {
               "type": "object",

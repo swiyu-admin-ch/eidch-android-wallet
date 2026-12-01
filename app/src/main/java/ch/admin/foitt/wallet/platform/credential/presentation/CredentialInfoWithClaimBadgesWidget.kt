@@ -34,9 +34,7 @@ fun LazyListScope.credentialInfoWithClaimBadgesWidget(
     claimBadgesUiStates: List<ClaimBadgeUiState> = emptyList(),
     onBadge: (BadgeType) -> Unit = {},
     onUnregisteredRequestInfo: (() -> Unit)? = null,
-    paddingValues: PaddingValues = PaddingValues(
-        horizontal = Sizes.s04
-    )
+    paddingValues: PaddingValues = PaddingValues(),
 ) {
     if (showsUnregisteredRequestCallout) {
         clusterLazyListItem(
@@ -103,7 +101,7 @@ private fun LazyListScope.claimInfoBadgeListItem(
 private fun CredentialInfoWithClaimBadgesWidgetPreview() {
     val cardState = CredentialMocks.cardState01
     WalletTheme {
-        WalletLayouts.LazyColumn {
+        WalletLayouts.LazyColumn(contentPadding = PaddingValues(horizontal = Sizes.s04)) {
             credentialInfoWithClaimBadgesWidget(
                 showsUnregisteredRequestCallout = true,
                 credentialCardState = cardState,

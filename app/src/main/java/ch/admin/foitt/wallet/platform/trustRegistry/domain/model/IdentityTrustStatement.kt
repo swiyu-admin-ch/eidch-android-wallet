@@ -18,23 +18,6 @@ sealed interface IdentityTrustStatement {
 }
 
 @Serializable
-data class IdentityV1TrustStatement(
-    override val iat: Long,
-    override val exp: Long?,
-    override val vct: String,
-    override val sub: String,
-    override val status: CredentialStatusProperties,
-    override val nbf: Long?,
-
-    @SerialName("entityName")
-    override val entityName: Map<String, String>,
-    @SerialName("registryIds")
-    override val registryIds: List<RegistryId>?,
-    @SerialName("isStateActor")
-    override val isStateActor: Boolean,
-) : IdentityTrustStatement, TrustStatementV1
-
-@Serializable
 data class RegistryId(
     @SerialName("type")
     val type: String,

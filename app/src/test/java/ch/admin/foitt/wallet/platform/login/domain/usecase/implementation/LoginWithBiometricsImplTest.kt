@@ -1,5 +1,6 @@
 package ch.admin.foitt.wallet.platform.login.domain.usecase.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.wallet.platform.biometricPrompt.domain.model.BiometricAuthenticationError
 import ch.admin.foitt.wallet.platform.biometricPrompt.domain.model.BiometricPromptWrapper
 import ch.admin.foitt.wallet.platform.biometricPrompt.domain.usecase.LaunchBiometricPrompt
@@ -8,6 +9,7 @@ import ch.admin.foitt.wallet.platform.biometrics.domain.usecase.GetBiometricsCip
 import ch.admin.foitt.wallet.platform.biometrics.domain.usecase.ResetBiometrics
 import ch.admin.foitt.wallet.platform.database.domain.model.DatabaseError
 import ch.admin.foitt.wallet.platform.database.domain.usecase.OpenAppDatabase
+import ch.admin.foitt.wallet.platform.keystoreCrypto.domain.model.KeystoreError
 import ch.admin.foitt.wallet.platform.login.domain.model.LoginError
 import ch.admin.foitt.wallet.platform.login.domain.usecase.LoginWithBiometrics
 import ch.admin.foitt.wallet.platform.passphrase.domain.model.PassphraseError
@@ -94,7 +96,9 @@ class LoginWithBiometricsImplTest {
 
     @Test
     fun `LoginWithBiometrics returns an error when biometrics changed`() = runTest {
-        coEvery { mockGetBiometricsCipher() } returns Err(BiometricsError.createInvalidatedKeyError())
+        coEvery {
+            mockGetBiometricsCipher()
+        } returns Err(KeystoreError.createInvalidatedKeyError().mapTo(BiometricsError::InvalidatedKey))
         useCase(mockBiometricPromptWrapper).assertErrorType(LoginError.BiometricsChanged::class)
 
         coVerify(exactly = 1) {
@@ -134,7 +138,7 @@ class LoginWithBiometricsImplTest {
             mockOpenAppDatabase(mockDecryptedPassphrase)
         } returns Err(DatabaseError.createWrongPassphraseError(Exception()))
 
-        useCase(mockBiometricPromptWrapper).assertErrorType(LoginError.InvalidPassphrase::class)
+        useCase(mockBiometricPromptWrapper).assertErrorType(LoginError.General::class)
 
         coVerify(exactly = 1) {
             mockResetBiometrics()

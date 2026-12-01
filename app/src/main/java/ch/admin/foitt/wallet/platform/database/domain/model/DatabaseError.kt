@@ -33,11 +33,8 @@ sealed interface DatabaseError : AppError {
             )
         )
 
-        fun createReKeyFailed(message: String) = ReKeyFailed(
-            errorOccurrence = createError(
-                code = ErrorCodes.Database.reKeyError(),
-                message = message,
-            )
+        fun createDatabaseNotOpenError() = ReKeyFailed(
+            errorOccurrence = createError(code = ErrorCodes.Database.databaseNotOpenError())
         )
 
         fun createWrongPassphraseError(throwable: Throwable) = WrongPassphrase(
@@ -47,11 +44,10 @@ sealed interface DatabaseError : AppError {
             )
         )
 
-        private fun createError(code: ErrorCode, throwable: Throwable? = null, message: String? = null) = ErrorOccurrence(
+        private fun createError(code: ErrorCode, throwable: Throwable? = null) = ErrorOccurrence(
             errorCode = code,
             logLevel = LogLevel.DYNATRACE,
             throwable = throwable,
-            details = throwable?.message ?: message,
         )
     }
 }

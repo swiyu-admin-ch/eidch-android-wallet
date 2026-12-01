@@ -12,45 +12,64 @@ import ch.admin.foitt.wallet.platform.credential.domain.usecase.MapToCredentialD
 import ch.admin.foitt.wallet.platform.credentialCluster.domain.usercase.MapToCredentialClaimCluster
 import ch.admin.foitt.wallet.platform.database.domain.model.ClusterWithDisplaysAndClaims
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialWithDisplaysRepositoryError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.GetCredentialDisplayError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithDisplaysAndClustersRepository
-import ch.admin.foitt.wallet.platform.utils.andThen
-import ch.admin.foitt.wallet.platform.utils.mapError
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 class GetPresentationRequestFlowImpl @Inject constructor(
     private val verifiableCredentialWithDisplaysAndClustersRepository: VerifiableCredentialWithDisplaysAndClustersRepository,
     private val mapToCredentialDisplayData: MapToCredentialDisplayData,
-    private val mapToCredentialClaimCluster: MapToCredentialClaimCluster
+    private val mapToCredentialClaimCluster: MapToCredentialClaimCluster,
+    private val getCredentialDisplay: GetCredentialDisplay,
 ) : GetPresentationRequestFlow {
     override fun invoke(
         id: Long,
         presentationPaths: List<ClaimsPathPointer>,
-    ): Flow<Result<PresentationRequestDisplayData, GetPresentationRequestFlowError>> =
-        verifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithDisplaysAndClustersFlowById(id)
-            .mapError(CredentialWithDisplaysRepositoryError::toGetPresentationRequestFlowError)
-            .andThen { credentialWithDisplaysAndClusters ->
+    ): Flow<Result<PresentationRequestDisplayData, GetPresentationRequestFlowError>> {
+        val verifiableCredentialFlow = verifiableCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithClustersFlowById(
+            id
+        )
+        val credentialDisplayFlow = getCredentialDisplay(id)
+
+        val presentationRequestDisplayDataFlow:
+            Flow<Result<PresentationRequestDisplayData, GetPresentationRequestFlowError>> = combine(
+                credentialDisplayFlow,
+                verifiableCredentialFlow,
+            ) { credentialDisplayResult, verifiableCredentialResult ->
                 coroutineBinding {
+                    val credentialDisplays = credentialDisplayResult
+                        .mapError(GetCredentialDisplayError::toGetPresentationRequestFlowError)
+                        .bind()
+                    val verifiableCredential = verifiableCredentialResult
+                        .mapError(CredentialWithDisplaysRepositoryError::toGetPresentationRequestFlowError)
+                        .bind()
+
                     val credentialDisplayData = mapToCredentialDisplayData(
-                        verifiableCredential = credentialWithDisplaysAndClusters.verifiableCredential,
-                        credentialDisplays = credentialWithDisplaysAndClusters.credentialDisplays,
-                        claims = credentialWithDisplaysAndClusters.clusters.flatMap { it.claimsWithDisplays },
-                        credentialFormat = credentialWithDisplaysAndClusters.credential.format,
-                        status = credentialWithDisplaysAndClusters.nextPresentableStatus,
+                        verifiableCredential = verifiableCredential.verifiableCredential,
+                        credentialDisplays = credentialDisplays,
+                        claims = verifiableCredential.clusters.flatMap { it.claimsWithDisplays },
+                        credentialFormat = verifiableCredential.credential.format,
+                        status = verifiableCredential.nextPresentableStatus,
                     ).mapError(MapToCredentialDisplayDataError::toGetPresentationRequestFlowError)
                         .bind()
 
                     PresentationRequestDisplayData(
                         credential = credentialDisplayData,
                         requestedClaims = mapToCredentialClaimCluster(
-                            credentialWithDisplaysAndClusters.clusters.filterFor(presentationPaths)
+                            verifiableCredential.clusters.filterFor(presentationPaths)
                         )
                     )
                 }
             }
+
+        return presentationRequestDisplayDataFlow
+    }
 
     private fun List<ClusterWithDisplaysAndClaims>.filterFor(
         presentationPaths: List<ClaimsPathPointer>

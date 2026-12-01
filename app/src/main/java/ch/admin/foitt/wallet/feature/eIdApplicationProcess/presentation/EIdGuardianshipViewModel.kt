@@ -25,7 +25,7 @@ class EIdGuardianshipViewModel @Inject constructor(
 
     fun onDeclareGuardianship(hasGuardianship: Boolean) {
         setHasLegalGuardian(hasGuardianship)
-        navManager.navigateTo(Destination.EIdDocumentSelectionScreen)
+        navManager.navigateTo(Destination.EIdDocumentScannerInfoScreen(caseId = ""))
     }
 
     fun goBack() {

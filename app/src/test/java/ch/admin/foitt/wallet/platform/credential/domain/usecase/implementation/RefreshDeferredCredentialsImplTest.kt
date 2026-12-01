@@ -1,5 +1,6 @@
 package ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
 import ch.admin.foitt.openid4vc.domain.model.TokenType
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
@@ -13,8 +14,6 @@ import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialWi
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredProgressionState
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRepository
-import ch.admin.foitt.wallet.util.assertErrorType
-import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
@@ -75,7 +74,7 @@ class RefreshDeferredCredentialsImplTest {
 
     @Test
     fun `A simple refresh of the deferred credentials runs specific things`() = runTest {
-        useCase().assertOk()
+        assertEquals(emptyList<AppError>(), useCase())
 
         coVerifyOrder {
             mockDeferredCredentialRepository.getAll()
@@ -87,7 +86,7 @@ class RefreshDeferredCredentialsImplTest {
     fun `Deferred credentials are not refreshed if their interval has not passed`() = runTest {
         coEvery { Instant.now().epochSecond } returns polledAt01 + pollInterval01 - 1
 
-        useCase().assertOk()
+        assertEquals(emptyList<AppError>(), useCase())
 
         coVerifyOrder {
             mockDeferredCredentialRepository.getAll()
@@ -111,7 +110,7 @@ class RefreshDeferredCredentialsImplTest {
             )
         )
 
-        useCase().assertOk()
+        assertEquals(emptyList<AppError>(), useCase())
 
         coVerifyOrder {
             mockDeferredCredentialRepository.getAll()
@@ -123,18 +122,22 @@ class RefreshDeferredCredentialsImplTest {
     }
 
     @Test
-    fun `A deferred credential repository error is mapped`() = runTest {
-        val exception = Exception("my exception")
-        coEvery { mockDeferredCredentialRepository.getAll() } returns Err(SsiError.Unexpected(exception))
+    fun `A deferred credential repository error is returned`() = runTest {
+        val error = SsiError.createGeneralError(Exception("my exception"))
+        coEvery { mockDeferredCredentialRepository.getAll() } returns Err(error)
 
-        val error = useCase().assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        assertEquals(listOf(error), useCase())
     }
 
     @Test
-    fun `A fetchAndUpdate error is ignored`() = runTest {
-        coEvery { mockFetchAndUpdateDeferredCredential(any()) } returns Err(CredentialError.NetworkError)
-        useCase().assertOk()
+    fun `A fetchAndUpdate error is returned`() = runTest {
+        val error = CredentialError.createUnknownRegistryError()
+        coEvery { mockDeferredCredentialRepository.getAll() } returns Ok(
+            listOf(deferredCredentialEntityWithBinding01, deferredCredentialEntityWithBinding01)
+        )
+        coEvery { mockFetchAndUpdateDeferredCredential(any()) } returns Err(error)
+
+        assertEquals(listOf(error, error), useCase())
     }
 
     @Suppress("MayBeConst")

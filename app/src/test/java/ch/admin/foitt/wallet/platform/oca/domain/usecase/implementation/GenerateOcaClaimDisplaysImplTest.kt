@@ -287,7 +287,7 @@ class GenerateOcaClaimDisplaysImplTest {
 
     @Test
     fun `Generating Oca claim displays from a binary image map a ValidateImage error`() {
-        every { mockValidateImage(any(), any()) } returns Err(ImageValidationError.UnsupportedImageFormat)
+        every { mockValidateImage(any(), any()) } returns Err(ImageValidationError.createUnsupportedImageFormatError())
 
         val ocaClaimDataBinary =
             createOcaClaimData(AttributeType.Binary, characterEncoding = CharacterEncoding.Base64, format = ImageType.PNG.mimeType)
@@ -297,7 +297,7 @@ class GenerateOcaClaimDisplaysImplTest {
 
     @Test
     fun `Generating Oca claim displays from a dataUrl image map a ValidateImage error`() {
-        every { mockValidateImage(any(), any()) } returns Err(ImageValidationError.UnsupportedImageFormat)
+        every { mockValidateImage(any(), any()) } returns Err(ImageValidationError.createUnsupportedImageFormatError())
 
         val ocaClaimDataUrl = createOcaClaimData(AttributeType.Text, standard = Standard.DataUrl)
 

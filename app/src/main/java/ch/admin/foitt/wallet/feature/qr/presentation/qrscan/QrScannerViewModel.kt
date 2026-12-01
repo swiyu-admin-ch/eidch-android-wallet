@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.qr.presentation.qrscan
 import android.content.Context
 import androidx.camera.view.PreviewView
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.BuildConfig
 import ch.admin.foitt.wallet.feature.qr.domain.model.qrscan.FlashLightState
 import ch.admin.foitt.wallet.feature.qr.infra.qrscan.QrScanner
@@ -20,6 +22,7 @@ import ch.admin.foitt.wallet.platform.proximity.domain.usecase.GetProximityRepos
 import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.extension.hasCameraPermission
+import ch.admin.foitt.wallet.platform.userInteraction.domain.usecase.UserInteraction
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.onOk
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +37,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import java.net.URI
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -47,6 +49,7 @@ class QrScannerViewModel @Inject constructor(
     private val qrScanner: QrScanner,
     private val navManager: NavigationManager,
     private val getFirstCredentialWasAdded: GetFirstCredentialWasAdded,
+    private val userInteraction: UserInteraction,
     getProximityRepositoryForScope: GetProximityRepositoryForScope,
     environmentSetupRepository: EnvironmentSetupRepository,
     setTopBarState: SetTopBarState,
@@ -105,13 +108,14 @@ class QrScannerViewModel @Inject constructor(
     }
 
     fun onInitScan(previewView: PreviewView) {
-        qrScanner.registerScanner(previewView).onErr { throwable ->
-            _infoState.update { QrInfoState.UnexpectedError }
-            Timber.e(t = throwable, message = "ValidationFailure while registering scanner")
+        qrScanner.registerScanner(previewView).onErr { error ->
+            error.log(ViewmodelPrefixes.QR_SCANNER)
+            _infoState.update { QrInfoState.UnexpectedError(errorCode = error.errorOccurrence.errorCode.value) }
         }
     }
 
     private fun onQrScanSuccess(barcodesContent: List<String>) {
+        userInteraction()
         if (job?.isActive == true) {
             return
         }
@@ -139,6 +143,7 @@ class QrScannerViewModel @Inject constructor(
                 }
                 .onErr { invitationError ->
                     job?.ensureActive()
+                    invitationError.log(ViewmodelPrefixes.QR_SCANNER)
                     handleProcessingFailure(invitationError)
                 }
         }.apply {
@@ -176,72 +181,84 @@ class QrScannerViewModel @Inject constructor(
 
     private fun handleProximityError(failureResult: ProcessInvitationError) = when (failureResult) {
         is InvitationError.NoCompatibleCredential,
-        is InvitationError.EmptyWallet -> navigateToInvitationFailureError(failureResult, null, null)
+        is InvitationError.EmptyWallet -> navigateToInvitationFailureError(failureResult = failureResult, responseUri = null, state = null)
 
         else -> proximityRepository.decline()
     }
 
     private fun handleQrError(failureResult: ProcessInvitationError) = when (failureResult) {
         is InvitationError.InvalidPresentation -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
         is InvitationError.InvalidTransactionData -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
         is InvitationError.InvalidClientPresentation -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
-        is InvitationError.EmptyWallet -> navigateToInvitationFailureError(failureResult, failureResult.responseUri, failureResult.state)
+        is InvitationError.EmptyWallet -> navigateToInvitationFailureError(
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
+        )
         is InvitationError.NoCompatibleCredential -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
-        InvitationError.CredentialRequestDenied,
-        InvitationError.InsufficientScope,
-        InvitationError.InvalidClient,
-        InvitationError.InvalidCredentialRequest,
-        InvitationError.InvalidEncryptionParameters,
-        InvitationError.InvalidNonce,
-        InvitationError.InvalidProof,
-        InvitationError.InvalidRequest,
-        InvitationError.InvalidRequestBearerToken,
-        InvitationError.InvalidToken,
-        InvitationError.UnauthorizedClient,
-        InvitationError.UnauthorizedGrantType,
-        InvitationError.UnknownCredentialIdentifier,
-        InvitationError.UnknownCredentialConfiguration -> navigateToInvitationFailureError(failureResult, null, null)
+        is InvitationError.CredentialRequestDenied,
+        is InvitationError.InsufficientScope,
+        is InvitationError.InvalidClient,
+        is InvitationError.InvalidCredentialRequest,
+        is InvitationError.InvalidEncryptionParameters,
+        is InvitationError.InvalidNonce,
+        is InvitationError.InvalidProof,
+        is InvitationError.InvalidRequest,
+        is InvitationError.InvalidRequestBearerToken,
+        is InvitationError.InvalidToken,
+        is InvitationError.UnauthorizedClient,
+        is InvitationError.UnauthorizedGrantType,
+        is InvitationError.UnknownCredentialIdentifier,
+        is InvitationError.UnknownCredentialConfiguration -> navigateToInvitationFailureError(
+            failureResult = failureResult,
+            responseUri = null,
+            state = null
+        )
 
-        InvitationError.UnverifiedIssuer,
-        InvitationError.UnauthorizedIssuance -> navigateToInvitationFailureError(failureResult, null, null)
+        is InvitationError.UnverifiedIssuer,
+        is InvitationError.UnauthorizedIssuance -> navigateToInvitationFailureError(
+            failureResult = failureResult,
+            responseUri = null,
+            state = null
+        )
 
         is InvitationError.UnverifiedVerifier -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
         is InvitationError.UnknownRegistry -> navigateToInvitationFailureError(
-            failureResult,
-            failureResult.responseUri,
-            failureResult.state
+            failureResult = failureResult,
+            responseUri = failureResult.responseUri,
+            state = failureResult.state
         )
 
         else -> {}
     }
 
     private fun navigateToInvitationFailureError(failureResult: ProcessInvitationError, responseUri: String?, state: String?) {
-        val destination = failureResult.toErrorDestination(responseUri, state)
+        val destination = failureResult.toErrorDestination(uri = responseUri, state = state)
         navManager.replaceCurrentWith(destination)
     }
 
@@ -270,48 +287,51 @@ class QrScannerViewModel @Inject constructor(
     }
 
     @Suppress("CyclomaticComplexMethod")
-    private fun ProcessInvitationError.toQrInfoState() = when (this) {
-        InvitationError.InvalidInput -> QrInfoState.InvalidQr
-        is InvitationError.MetadataMisconfiguration -> QrInfoState.InvalidCredentialOffer
-        InvitationError.InvalidCredentialOffer -> QrInfoState.InvalidCredentialOffer
-        InvitationError.CredentialOfferExpired -> QrInfoState.ExpiredCredentialOffer
-        InvitationError.NetworkError -> QrInfoState.NetworkError
+    private fun ProcessInvitationError.toQrInfoState(): QrInfoState {
+        val errorCode = errorOccurrence.errorCode.value
+        return when (this) {
+            is InvitationError.InvalidInput -> QrInfoState.InvalidQr(errorCode)
+            is InvitationError.MetadataMisconfiguration,
+            is InvitationError.InvalidCredentialOffer -> QrInfoState.InvalidCredentialOffer(errorCode)
+            is InvitationError.CredentialOfferExpired -> QrInfoState.ExpiredCredentialOffer(errorCode)
+            is InvitationError.NetworkError -> QrInfoState.NetworkError(errorCode)
 
-        // unexpected error when fetching presentation request
-        InvitationError.InvalidPresentationRequest -> QrInfoState.InvalidPresentation
+            // unexpected error when fetching presentation request
+            is InvitationError.InvalidPresentationRequest -> QrInfoState.InvalidPresentation(errorCode)
 
-        // real presentation request errors
-        is InvitationError.NoCompatibleCredential,
-        is InvitationError.EmptyWallet -> QrInfoState.Empty // -> go to grey error screen
-        is InvitationError.InvalidClientPresentation,
-        is InvitationError.InvalidTransactionData -> QrInfoState.Empty // -> go to spec error screen
-        is InvitationError.InvalidPresentation -> QrInfoState.InvalidPresentation // -> Show invalid presentation toast
+            // real presentation request errors
+            is InvitationError.NoCompatibleCredential,
+            is InvitationError.EmptyWallet -> QrInfoState.Empty // -> go to grey error screen
+            is InvitationError.InvalidClientPresentation,
+            is InvitationError.InvalidTransactionData -> QrInfoState.Empty // -> go to spec error screen
+            is InvitationError.InvalidPresentation -> QrInfoState.InvalidPresentation(errorCode) // -> Show invalid presentation toast
 
-        InvitationError.Unexpected -> QrInfoState.UnexpectedError
-        InvitationError.UnknownIssuer -> QrInfoState.UnknownIssuer
-        InvitationError.UnknownVerifier -> QrInfoState.UnknownVerifier
-        InvitationError.UnsupportedKeyStorageSecurityLevel -> QrInfoState.UnsupportedKeyStorageSecurityLevel
-        InvitationError.IncompatibleDeviceKeyStorage -> QrInfoState.IncompatibleDeviceKeyStorage
+            is InvitationError.General -> QrInfoState.UnexpectedError(errorCode)
+            is InvitationError.UnknownIssuer -> QrInfoState.UnknownIssuer(errorCode)
+            is InvitationError.UnknownVerifier -> QrInfoState.UnknownVerifier(errorCode)
+            is InvitationError.UnsupportedKeyStorageSecurityLevel -> QrInfoState.UnsupportedKeyStorageSecurityLevel(errorCode)
+            is InvitationError.IncompatibleDeviceKeyStorage -> QrInfoState.IncompatibleDeviceKeyStorage(errorCode)
 
-        InvitationError.CredentialRequestDenied,
-        InvitationError.InsufficientScope,
-        InvitationError.InvalidClient,
-        InvitationError.InvalidCredentialRequest,
-        InvitationError.InvalidEncryptionParameters,
-        InvitationError.InvalidNonce,
-        InvitationError.InvalidProof,
-        InvitationError.InvalidRequest,
-        InvitationError.InvalidRequestBearerToken,
-        InvitationError.InvalidToken,
-        InvitationError.UnauthorizedClient,
-        InvitationError.UnauthorizedGrantType,
-        InvitationError.UnknownCredentialConfiguration,
-        InvitationError.UnknownCredentialIdentifier -> QrInfoState.Empty
+            is InvitationError.CredentialRequestDenied,
+            is InvitationError.InsufficientScope,
+            is InvitationError.InvalidClient,
+            is InvitationError.InvalidCredentialRequest,
+            is InvitationError.InvalidEncryptionParameters,
+            is InvitationError.InvalidNonce,
+            is InvitationError.InvalidProof,
+            is InvitationError.InvalidRequest,
+            is InvitationError.InvalidRequestBearerToken,
+            is InvitationError.InvalidToken,
+            is InvitationError.UnauthorizedClient,
+            is InvitationError.UnauthorizedGrantType,
+            is InvitationError.UnknownCredentialConfiguration,
+            is InvitationError.UnknownCredentialIdentifier -> QrInfoState.Empty
 
-        is InvitationError.UnverifiedIssuer,
-        is InvitationError.UnverifiedVerifier,
-        is InvitationError.UnauthorizedIssuance,
-        is InvitationError.UnknownRegistry -> QrInfoState.Empty // -> go to generic error screen
+            is InvitationError.UnverifiedIssuer,
+            is InvitationError.UnverifiedVerifier,
+            is InvitationError.UnauthorizedIssuance,
+            is InvitationError.UnknownRegistry -> QrInfoState.Empty // -> go to generic error screen
+        }
     }
 
     fun onCameraStateChange() {
@@ -358,6 +378,7 @@ class QrScannerViewModel @Inject constructor(
                 }
                 .onErr { invitationError ->
                     job?.ensureActive()
+                    invitationError.log(ViewmodelPrefixes.QR_SCANNER)
                     handleProcessingFailure(invitationError)
                 }
         }.apply {

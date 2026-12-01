@@ -135,9 +135,9 @@ class FetchDeferredVcMetadataByFormatImplTest {
     fun `Fetching deferred credential metadata maps errors from resolving meta data integrity`() = runTest {
         coEvery {
             mockResolveMetaDataIntegrity(any())
-        } returns Err(OcaError.Unexpected(IllegalStateException("Vct is not a url, but vct#integrity is provided")))
+        } returns Err(OcaError.createIntegrityWithoutVctUrlError())
 
-        useCase(mockCredentialConfig).assertErrorType(OcaError.Unexpected::class)
+        useCase(mockCredentialConfig).assertErrorType(OcaError.ValidationError::class)
     }
 
     @Test
@@ -152,10 +152,10 @@ class FetchDeferredVcMetadataByFormatImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockFetchTypeMetadata(credentialVct = any(), url = any(), integrity = any())
-        } returns Err(TypeMetadataError.Unexpected(exception))
+        } returns Err(TypeMetadataError.createGeneralError(throwable = exception))
 
-        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -163,10 +163,10 @@ class FetchDeferredVcMetadataByFormatImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockFetchVcSchema(schemaUrl = any(), schemaUriIntegrity = any())
-        } returns Err(VcSchemaError.Unexpected(exception))
+        } returns Err(VcSchemaError.createGeneralError(throwable = exception))
 
-        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -174,10 +174,10 @@ class FetchDeferredVcMetadataByFormatImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockFetchOcaBundle(uri = any(), integrity = any())
-        } returns Err(OcaError.Unexpected(exception))
+        } returns Err(OcaError.createGeneralError(exception))
 
-        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = useCase(credentialConfig = mockCredentialConfig).assertErrorType(OcaError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test

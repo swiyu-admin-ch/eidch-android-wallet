@@ -103,7 +103,7 @@ class FetchRawAndParsedIssuerCredentialInfoImplTest {
     fun `UseCase should return an error when the CredentialOffer repository returns an error`() = runTest {
         coEvery {
             mockCredentialOfferRepository.fetchRawAndParsedIssuerCredentialInformation(any())
-        } returns Err(CredentialOfferError.NetworkInfoError)
+        } returns Err(CredentialOfferError.createNetworkInfoError())
 
         val result = useCase(
             issuerEndpoint = CREDENTIAL_ISSUER,
@@ -116,7 +116,7 @@ class FetchRawAndParsedIssuerCredentialInfoImplTest {
     fun `UseCase should return an error when the jwt validation returns an error`() = runTest {
         coEvery {
             mockValidateIssuerMetadataJwt(any(), any(), any())
-        } returns Err(CredentialOfferError.InvalidSignedMetadata("test"))
+        } returns Err(CredentialOfferError.createUnsupportedMetadataAlgorithmError("HS256"))
 
         val result = useCase(
             issuerEndpoint = CREDENTIAL_ISSUER,

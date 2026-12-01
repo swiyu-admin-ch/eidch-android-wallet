@@ -9,9 +9,11 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.Valida
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.VerificationProcessType
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ValidatePresentationRequest
 import ch.admin.foitt.wallet.platform.invitation.domain.model.GetPresentationRequestError
+import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationError
 import ch.admin.foitt.wallet.platform.invitation.domain.model.toGetPresentationRequestError
 import ch.admin.foitt.wallet.platform.invitation.domain.usecase.GetPresentationRequestFromUri
 import ch.admin.foitt.wallet.platform.utils.getQueryParameter
+import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
@@ -39,33 +41,22 @@ internal class GetPresentationRequestFromUriImpl @Inject constructor(
                 BuildConfig.SCHEME_PRESENTATION_REQUEST_OID,
                 BuildConfig.SCHEME_PRESENTATION_REQUEST_SWIYU -> {
                     val clientId = uri.getQueryParameter(QUERY_PARAM_CLIENT_ID)
-                        .mapError {
-                            it.toGetPresentationRequestError(uri)
-                        }.bind()
-                    checkNotNull(clientId) { "client_id must not be null" }
-
-                    val redirectUri = uri.getQueryParameter(QUERY_PARAM_REDIRECT_URI)
-                        .mapError {
-                            it.toGetPresentationRequestError(uri)
-                        }.bind()
+                        .mapError { it.toGetPresentationRequestError(uri) }.bind()
+                        ?: Err(InvitationError.createMissingClientIdError(uri.toString())).bind()
 
                     val requestUri = uri.getQueryParameter(QUERY_PARAM_REQUEST_URI)
-                        .mapError {
-                            it.toGetPresentationRequestError(uri)
-                        }.bind()
+                        .mapError { it.toGetPresentationRequestError(uri) }.bind()
 
                     val presentationRequestJwt = fetchPresentationRequest(URL(requestUri))
                         .mapError(FetchPresentationRequestError::toGetPresentationRequestError)
                         .bind()
 
-                    RequestObject(presentationRequestJwt, clientId, redirectUri)
+                    RequestObject(presentationRequestJwt, clientId, null)
                 }
 
-                else -> error("invalid presentation schema")
+                else -> Err(InvitationError.createInvalidPresentationSchemeError(uri.toString())).bind()
             }
-        }.mapError {
-            it.toGetPresentationRequestError(uri)
-        }.bind()
+        }.mapError { it.toGetPresentationRequestError(uri) }.bind()
 
         validatePresentationRequest(
             verificationProcessType = VerificationProcessType.NETWORK,
@@ -77,6 +68,5 @@ internal class GetPresentationRequestFromUriImpl @Inject constructor(
     private companion object {
         const val QUERY_PARAM_CLIENT_ID = "client_id"
         const val QUERY_PARAM_REQUEST_URI = "request_uri"
-        const val QUERY_PARAM_REDIRECT_URI = "redirect_uri"
     }
 }

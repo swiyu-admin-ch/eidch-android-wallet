@@ -88,7 +88,7 @@ class GetAllAnyCredentialsByCredentialIdImplTest {
         val exception = IllegalStateException("no credential found")
         coEvery {
             mockCredentialWithKeyBindingRepository.getByCredentialId(any())
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
         useCase(CREDENTIAL_ID).assertErrorType(GetAllAnyCredentialsByCredentialIdError::class)
     }
@@ -98,9 +98,7 @@ class GetAllAnyCredentialsByCredentialIdImplTest {
         val mockCredential = createMockCredentialWithKeyBinding(format = CredentialFormat.UNKNOWN)
         coEvery { mockCredentialWithKeyBindingRepository.getByCredentialId(CREDENTIAL_ID) } returns Ok(mockCredential)
 
-        val result = useCase(CREDENTIAL_ID)
-
-        result.assertErrorType(CredentialError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(CredentialError.General::class)
     }
 
     @Test
@@ -110,9 +108,7 @@ class GetAllAnyCredentialsByCredentialIdImplTest {
             mockCredentialWithKeyBindingRepository.getByCredentialId(CREDENTIAL_ID)
         } returns Ok(mockCredential)
 
-        val result = useCase(CREDENTIAL_ID)
-
-        result.assertErrorType(CredentialError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(CredentialError.General::class)
     }
 
     private fun createMockCredentialWithKeyBinding(

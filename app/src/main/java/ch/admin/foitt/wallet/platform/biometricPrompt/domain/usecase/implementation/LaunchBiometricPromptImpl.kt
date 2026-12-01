@@ -20,7 +20,7 @@ class LaunchBiometricPromptImpl @Inject constructor(
         cipher: Cipher,
     ): Result<Cipher, BiometricAuthenticationError> {
         if (biometricsStatus() != BiometricManagerResult.Available) {
-            return Err(BiometricAuthenticationError.createGeneralError(("Cannot use biometrics")))
+            return Err(BiometricAuthenticationError.createBiometricsUnavailableError())
         }
         return promptWrapper.launchPrompt(
             cipher = cipher,

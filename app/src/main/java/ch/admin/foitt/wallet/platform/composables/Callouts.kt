@@ -23,8 +23,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import ch.admin.foitt.wallet.R
@@ -81,6 +79,31 @@ object Callouts {
             }
         }
     )
+
+    @Composable
+    fun WarningCallout(
+        modifier: Modifier = Modifier,
+        @StringRes label: Int,
+        leadingIcon: Painter? = painterResource(R.drawable.wallet_ic_info),
+        onClick: (() -> Unit)? = null
+    ) = BaseCallout(
+        modifier = modifier,
+        label = label,
+        textAlign = TextAlign.Start,
+        onClick = onClick,
+        background = WalletTheme.colorScheme.lightOrange,
+        borderColor = WalletTheme.colorScheme.onLightOrange,
+        leadingContent = {
+            leadingIcon?.let {
+                Icon(
+                    modifier = Modifier.size(Sizes.s06),
+                    painter = leadingIcon,
+                    contentDescription = null,
+                    tint = WalletTheme.colorScheme.onLightOrange,
+                )
+            }
+        }
+    )
 }
 
 @Composable
@@ -109,9 +132,17 @@ private fun BaseCallout(
                 shape = RoundedCornerShape(Sizes.s02)
             )
             .then(
-                if (onClick != null) Modifier.clickable(onClick = onClick).spaceBarKeyClickable(onSpace = onClick) else Modifier
+                if (onClick != null) {
+                    Modifier
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onClick
+                        )
+                        .spaceBarKeyClickable(onSpace = onClick)
+                } else {
+                    Modifier
+                }
             )
-            .semantics { role = Role.Button }
             .padding(horizontal = Sizes.s04, vertical = Sizes.s03),
         verticalAlignment = verticalAlignment,
         horizontalArrangement = horizontalArrangement,

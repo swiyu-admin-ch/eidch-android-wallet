@@ -14,24 +14,25 @@ adaptive = "1.2.0"
 android-gradle-plugin = "9.2.1"
 androidx-camera = "1.6.1"
 appcompat = "1.7.1"
-av-wrapper = "0.6.2"
+av-wrapper = "0.7.0"
 biometric = "1.1.0"
 coil = "2.7.0"
 compose-bom = "2026.05.01"
 constraintlayout-compose = "1.1.1"
 core-ktx = "1.19.0"
 core-splashscreen = "1.2.0"
+credentials = "1.6.0"
 desugar-jdk-libs = "2.1.5"
 detekt = "1.23.8"
 devtools-ksp = "2.3.4"
-didresolver = "2.8.3"
+didresolver = "2.10.1"
 dynatrace = "8.339.1.1004"
 espresso-core = "3.7.0"
 espresso-intents = "3.7.0"
 firebase-bom = "34.14.1"
 google-services = "4.4.4"
-hilt = "2.59.2"
-hilt-compiler = "1.3.0"
+hilt = "2.60.1"
+hilt-compiler = "1.4.0"
 hilt-navigation-compose = "1.3.0"
 java-json-canonicalization = "1.1"
 java-websocket = "1.6.0"
@@ -59,11 +60,15 @@ security-crypto = "1.0.0"
 slf4j-android = "1.7.36"
 slf4j-nop = "2.0.18"
 sqlcipher-android = "4.16.0"
-swiyu-shared = "0.1.23"
+swiyu-shared-dcql = "0.4.1"
+swiyu-shared-proximity = "0.4.0"
+swiyu-shared-consistency = "0.4.0"
+swiyu-shared-password-meter = "0.4.1"
 timber = "5.0.1"
 tink-android = "1.23.0"
 ui-automator = "2.3.0"
 zxing-cpp = "3.0.2"
+kinegram-emrtd = "4.0.1"
 
 [libraries]
 # Core Navigation 3 libraries
@@ -95,11 +100,14 @@ androidx-security-crypto = { module = "androidx.security:security-crypto", versi
 androidx-ui-automator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "ui-automator" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 av-wrapper = { module = "ch.admin.swiyu.mobile:avwrapper", version.ref = "av-wrapper" }
-dcql = { module = "ch.admin.swiyu.mobile:dcql-android", version.ref = "swiyu-shared" }
-proximity = { module = "ch.admin.swiyu.mobile:proximity-android", version.ref = "swiyu-shared" }
-consistency = { module = "ch.admin.swiyu.mobile:consistency-android", version.ref = "swiyu-shared" }
+dcql = { module = "ch.admin.swiyu.mobile:dcql-android", version.ref = "swiyu-shared-dcql" }
+proximity = { module = "ch.admin.swiyu.mobile:proximity-android", version.ref = "swiyu-shared-proximity" }
+consistency = { module = "ch.admin.swiyu.mobile:consistency-android", version.ref = "swiyu-shared-consistency" }
+password-meter = { module = "ch.admin.swiyu.mobile:password-strength-estimator-android", version.ref = "swiyu-shared-password-meter" }
 coil = { module = "io.coil-kt:coil-base", version.ref = "coil" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }                                        # used in build-logic/*/android-common.gradle.kts
 detekt-gradle-plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
@@ -136,6 +144,7 @@ slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j-nop" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink-android" }
 zxing-cpp = { module = "io.github.zxing-cpp:android", version.ref = "zxing-cpp" }
+kinegram-emrtd = { module = "com.kinegram.emrtd:emrtd-sdk-java", version.ref = "kinegram-emrtd" }
 
 # Compose BOM
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }

@@ -2,6 +2,9 @@ package ch.admin.foitt.wallet.feature.home.presentation
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.credentialDetail.domain.usecase.HasExhaustedBatchCopies
 import ch.admin.foitt.wallet.feature.home.domain.usecase.DeleteEIdRequestCase
@@ -10,6 +13,9 @@ import ch.admin.foitt.wallet.feature.home.domain.usecase.GetEIdRequestsFlow
 import ch.admin.foitt.wallet.feature.home.presentation.model.HomeContainerState
 import ch.admin.foitt.wallet.feature.home.presentation.model.HomeScreenState
 import ch.admin.foitt.wallet.feature.otp.domain.repository.OtpStateCompletionRepository
+import ch.admin.foitt.wallet.platform.announcement.domain.model.Announcement
+import ch.admin.foitt.wallet.platform.announcement.domain.usecase.DismissAnnouncement
+import ch.admin.foitt.wallet.platform.announcement.domain.usecase.GetVisibleAnnouncementsFlow
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.model.DeferredCredentialDisplayData
 import ch.admin.foitt.wallet.platform.credential.domain.repository.CredentialRefreshRepository
@@ -19,7 +25,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.adapter.GetCredent
 import ch.admin.foitt.wallet.platform.credential.presentation.model.CredentialCardState
 import ch.admin.foitt.wallet.platform.credential.presentation.model.CredentialComparator
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.UpdateAllCredentialStatuses
-import ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.UpdateCachedImages
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredProgressionState
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.SIdRequestDisplayData
@@ -44,6 +49,8 @@ import ch.admin.foitt.wallet.platform.utils.openLink
 import ch.admin.foitt.wallet.platform.utils.trackCompletion
 import ch.admin.foitt.wallet.platform.verification.domain.model.VerificationMode
 import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
+import com.github.michaelbull.result.getOrElse
+import com.github.michaelbull.result.onErr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -52,10 +59,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -66,15 +74,16 @@ class HomeViewModel @Inject constructor(
     getCredentialsWithDetailsFlow: GetCredentialsWithDetailsFlow,
     getDeferredCredentialsWithDetailsFlow: GetDeferredCredentialsWithDetailsFlow,
     getEIdRequestsFlow: GetEIdRequestsFlow,
+    getVisibleAnnouncementsFlow: GetVisibleAnnouncementsFlow,
     private val getCredentialCardState: GetCredentialCardState,
     private val hasExhaustedBatchCopies: HasExhaustedBatchCopies,
     private val updateAllCredentialStatuses: UpdateAllCredentialStatuses,
-    private val updateCachedImages: UpdateCachedImages,
     private val updateAllSIdStatuses: UpdateAllSIdStatuses,
     private val refreshDeferredCredentials: RefreshDeferredCredentials,
     private val refreshVerifiableCredentials: RefreshVerifiableCredentials,
     private val credentialRefreshRepository: CredentialRefreshRepository,
     private val deleteEIdRequestCase: DeleteEIdRequestCase,
+    private val dismissAnnouncement: DismissAnnouncement,
     private val environmentSetupRepository: EnvironmentSetupRepository,
     private val navManager: NavigationManager,
     private val credentialEventRepository: CredentialEventRepository,
@@ -96,16 +105,16 @@ class HomeViewModel @Inject constructor(
 
     private var statusRefreshJob: Job? = null
 
-    private var cachedImagesRefreshJob: Job? = null
-
-    private var lastCachedImagesRefresh: Long = 0L // epoch seconds
-
     @OptIn(UnsafeResultValueAccess::class)
     val screenContentState = refreshableStateFlow(initialData = HomeScreenState.Initial) {
         combine(
             getEIdRequestsFlow(),
-            getCredentialsWithDetailsFlow(),
-            getDeferredCredentialsWithDetailsFlow(),
+            getCredentialsWithDetailsFlow().onEach { result ->
+                result.onErr { error -> error.log(ViewmodelPrefixes.HOME) }
+            },
+            getDeferredCredentialsWithDetailsFlow().onEach { result ->
+                result.onErr { error -> error.log(ViewmodelPrefixes.HOME) }
+            }
         ) { eIdRequestsFlow, credentialsWithDetails, deferredCredential ->
             when {
                 eIdRequestsFlow.isOk && credentialsWithDetails.isOk && deferredCredential.isOk -> mapToUiState(
@@ -121,6 +130,13 @@ class HomeViewModel @Inject constructor(
             }
         }.filterNotNull()
     }
+
+    val announcements = getVisibleAnnouncementsFlow().map { result ->
+        result.getOrElse { error ->
+            error.log(ViewmodelPrefixes.HOME)
+            emptyList()
+        }
+    }.toStateFlow(emptyList())
 
     private val _homeContainerState = MutableStateFlow(
         HomeContainerState(
@@ -253,7 +269,6 @@ class HomeViewModel @Inject constructor(
             tryLaunchEidPolling()
         }
         tryRefreshCredentialStatuses()
-        tryRefreshCachedImages()
     }
 
     fun onPause() {
@@ -266,10 +281,10 @@ class HomeViewModel @Inject constructor(
         if (isRefreshing.value) return
         credentialRefreshRepository.markRefreshed()
         viewModelScope.launch {
-            refreshDeferredCredentials()
-            refreshVerifiableCredentials()
+            refreshDeferredCredentials().logAllErrors()
+            refreshVerifiableCredentials().logAllErrors()
             updateAllSIdStatuses()
-            updateAllCredentialStatuses()
+            updateAllCredentialStatuses().logAllErrors()
         }.trackCompletion(_isRefreshing)
     }
 
@@ -278,9 +293,9 @@ class HomeViewModel @Inject constructor(
         if (!credentialRefreshRepository.isRefreshDue()) return
         credentialRefreshRepository.markRefreshed()
         statusRefreshJob = viewModelScope.launch {
-            refreshDeferredCredentials()
-            refreshVerifiableCredentials()
-            updateAllCredentialStatuses()
+            refreshDeferredCredentials().logAllErrors()
+            refreshVerifiableCredentials().logAllErrors()
+            updateAllCredentialStatuses().logAllErrors()
         }.apply {
             invokeOnCompletion {
                 if (statusRefreshJob == this) statusRefreshJob = null
@@ -288,33 +303,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Backfills the cached display images.
-     * The cooldown keeps credentials whose metadata has no fetchable
-     * logo from re-parsing their raw metadata on every resume.
-     */
-    private fun tryRefreshCachedImages() {
-        if (cachedImagesRefreshJob != null) return
-        val now = Instant.now().epochSecond
-        if (now - lastCachedImagesRefresh < CACHED_IMAGES_REFRESH_COOLDOWN_SECONDS) return
-        lastCachedImagesRefresh = now
-        cachedImagesRefreshJob = viewModelScope.launch {
-            updateCachedImages()
-        }.apply {
-            invokeOnCompletion {
-                if (cachedImagesRefreshJob == this) cachedImagesRefreshJob = null
-            }
-        }
-    }
-
     private fun onRefreshSIdStatuses() {
         if (!isRefreshing.value) {
             viewModelScope.launch {
-                refreshDeferredCredentials()
+                refreshDeferredCredentials().logAllErrors()
                 updateAllSIdStatuses()
             }.trackCompletion(_isRefreshing)
         }
     }
+
+    private fun List<AppError>.logAllErrors() = forEach { error -> error.log(ViewmodelPrefixes.HOME) }
 
     private fun tryLaunchEidPolling() {
         if (pollingJob == null) {
@@ -369,6 +367,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun onAnnouncementMoreInfo(announcement: Announcement) {
+        navigateTo(Destination.AnnouncementScreen(announcementId = announcement.id))
+    }
+
+    fun onCloseAnnouncement(announcement: Announcement) {
+        viewModelScope.launch {
+            dismissAnnouncement(announcement.id).onErr { error -> error.log(ViewmodelPrefixes.HOME) }
+        }
+    }
+
     private fun onLearnMore() = appContext.openLink(R.string.tk_getEid_notification_declined_faqLink)
 
     fun onMenu(showMenu: Boolean) {
@@ -408,6 +416,5 @@ class HomeViewModel @Inject constructor(
 
     companion object {
         private const val TOAST_DISPLAY_TIME_MILLIS = 4000L
-        private const val CACHED_IMAGES_REFRESH_COOLDOWN_SECONDS = 5 * 60L
     }
 }

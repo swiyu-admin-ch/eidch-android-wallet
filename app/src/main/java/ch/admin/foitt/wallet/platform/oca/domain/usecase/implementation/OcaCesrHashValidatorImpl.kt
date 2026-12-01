@@ -19,7 +19,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.erdtman.jcs.JsonCanonicalizer
-import timber.log.Timber
 import java.security.MessageDigest
 import javax.inject.Inject
 
@@ -39,14 +38,14 @@ class OcaCesrHashValidatorImpl @Inject constructor(
 
         val originalDigest = runSuspendCatching {
             originalOCAJson[DIGEST_KEY]?.jsonPrimitive?.content
-        }.mapError {
-            OcaError.InvalidCESRHash("$LOG_PREFIX is missing digest key")
+        }.mapError { throwable ->
+            OcaError.createMissingDigestKeyError(throwable)
         }.toErrorIfNull {
-            OcaError.InvalidCESRHash("$LOG_PREFIX is missing digest key")
+            OcaError.createMissingDigestKeyError(null)
         }.bind()
 
         val digestAlgorithm = OcaCesrHashAlgorithm.fromDigest(originalDigest)
-            ?: Err(OcaError.InvalidCESRHash("$LOG_PREFIX unknown digest algorithm")).bind()
+            ?: Err(OcaError.createUnknownDigestAlgorithmError()).bind()
 
         val dummyDigestOCAJsonMap = originalOCAJson.toMutableMap().apply {
             put(DIGEST_KEY, JsonPrimitive(digestAlgorithm.dummyDigest))
@@ -56,16 +55,14 @@ class OcaCesrHashValidatorImpl @Inject constructor(
         // JSON Canonicalization Scheme following [RFC8785](https://datatracker.ietf.org/doc/html/rfc8785)
         val canonicalJsonBytes = runSuspendCatching {
             JsonCanonicalizer(dummyDigestOCAJsonString).encodedUTF8
-        }.mapError { error ->
-            Timber.e(t = error, message = "$LOG_PREFIX json canonicalization for CESR failed")
-            OcaError.Unexpected(error)
+        }.mapError { throwable ->
+            OcaError.createCanonicalizationError(throwable)
         }.bind()
 
         val rawDigest = runSuspendCatching {
             MessageDigest.getInstance(digestAlgorithm.name).digest(canonicalJsonBytes)
-        }.mapError { error ->
-            Timber.e(t = error, message = "$LOG_PREFIX digest computation failed")
-            OcaError.Unexpected(error)
+        }.mapError { throwable ->
+            OcaError.createDigestComputationError(throwable)
         }.bind()
 
         val rawDigestWithPadding = ByteArray(digestAlgorithm.paddingSize) + rawDigest
@@ -75,13 +72,12 @@ class OcaCesrHashValidatorImpl @Inject constructor(
         if (originalDigest == computedDigest) {
             Ok(Unit)
         } else {
-            Err(OcaError.InvalidCESRHash("$LOG_PREFIX computed digest mismatch"))
+            Err(OcaError.createDigestMismatchError())
         }.bind()
     }
 
     private companion object {
         const val DIGEST_KEY = "digest"
         const val CHAR_TO_DROP = 1
-        const val LOG_PREFIX = "OCA object "
     }
 }

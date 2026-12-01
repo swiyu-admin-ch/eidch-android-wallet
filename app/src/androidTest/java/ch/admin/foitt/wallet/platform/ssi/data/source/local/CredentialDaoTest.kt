@@ -16,19 +16,14 @@ import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimClusterEn
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialClaimDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialDisplayDao
-import ch.admin.foitt.wallet.platform.database.data.dao.CredentialIssuerDisplayDao
 import ch.admin.foitt.wallet.platform.database.data.dao.ImageEntityDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialDao
 import ch.admin.foitt.wallet.platform.database.data.dao.VerifiableCredentialWithDisplaysAndClustersDao
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplay
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.cluster1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.clusterDisplay1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credential1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialClaim1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialClaimDisplay1
-import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialDisplay1
-import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.credentialIssuerDisplay1
 import ch.admin.foitt.wallet.platform.ssi.data.source.local.mock.CredentialTestData.verifiableCredential1
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.flow.firstOrNull
@@ -44,8 +39,6 @@ class CredentialDaoTest {
     private lateinit var database: AppDatabase
     private lateinit var credentialDao: CredentialDao
     private lateinit var verifiableCredentialDao: VerifiableCredentialDao
-    private lateinit var credentialDisplayDao: CredentialDisplayDao
-    private lateinit var credentialIssuerDisplayDao: CredentialIssuerDisplayDao
     private lateinit var credentialClaimClusterEntityDao: CredentialClaimClusterEntityDao
     private lateinit var credentialClaimClusterDisplayEntityDao: CredentialClaimClusterDisplayEntityDao
     private lateinit var credentialClaimDao: CredentialClaimDao
@@ -66,8 +59,6 @@ class CredentialDaoTest {
 
         credentialDao = database.credentialDao()
         verifiableCredentialDao = database.verifiableCredentialDao()
-        credentialDisplayDao = database.credentialDisplayDao()
-        credentialIssuerDisplayDao = database.credentialIssuerDisplayDao()
         credentialClaimClusterEntityDao = database.credentialClaimClusterEntityDao()
         credentialClaimClusterDisplayEntityDao = database.credentialClaimClusterDisplayEntityDao()
         credentialClaimDao = database.credentialClaimDao()
@@ -104,8 +95,6 @@ class CredentialDaoTest {
     fun deleteCredentialTest() = runTest {
         credentialDao.insert(credential1)
         verifiableCredentialDao.insert(verifiableCredential1)
-        credentialDisplayDao.insertAll(listOf(credentialDisplay1.entity))
-        credentialIssuerDisplayDao.insertAll(listOf(credentialIssuerDisplay1.entity))
         credentialClaimClusterEntityDao.insert(cluster1)
         credentialClaimClusterDisplayEntityDao.insert(clusterDisplay1)
         credentialClaimDao.insert(credentialClaim1)
@@ -122,10 +111,6 @@ class CredentialDaoTest {
             credentialWithDisplaysAndClustersDao.getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(
                 credential1.id
             ).firstOrNull()
-        )
-        assertEquals(
-            emptyList<CredentialIssuerDisplay>(),
-            credentialIssuerDisplayDao.getCredentialIssuerDisplaysById(credential1.id)
         )
         assertThrows<Throwable> {
             credentialActivityEntityDao.getById(credentialActivity2.id)

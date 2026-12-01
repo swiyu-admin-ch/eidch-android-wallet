@@ -104,23 +104,23 @@ class ValidateProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("jwt error")
         coEvery {
             mockValidateTrustStatementJwt(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt missing the type returns an error`() = runTest {
+    fun `A jwt missing the type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns null
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `A jwt with invalid type returns an error`() = runTest {
+    fun `A jwt with invalid type returns a validation error`() = runTest {
         every { mockTrustStatement.type } returns "other type"
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -128,9 +128,9 @@ class ValidateProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockValidateTrustStatementStatus(mockTrustStatement)
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -138,18 +138,18 @@ class ValidateProtectedIssuanceTrustListStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockIsTrustedDid(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt without vct_values returns an error`() = runTest {
+    fun `A jwt without vct_values returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns buildJsonObject {}
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -158,7 +158,7 @@ class ValidateProtectedIssuanceTrustListStatementImplTest {
             put(CLAIM_NAME_VCT_VALUES, JsonPrimitive("invalid"))
         }
 
-        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockTrustStatement).assertErrorType(TrustRegistryError.General::class)
     }
 
     private fun setupDefaultMocks() {

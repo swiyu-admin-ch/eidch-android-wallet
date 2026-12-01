@@ -1,14 +1,14 @@
 package ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation
 
 import android.content.Context
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplayEntity
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialEntity
-import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialWithDisplays
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedAndThemedDisplay
 import ch.admin.foitt.wallet.platform.ssi.domain.model.GetCredentialsWithDetailsFlowError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
-import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialWithDisplaysRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
+import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -38,9 +38,15 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
     private lateinit var mockGetLocalizedAndThemedDisplay: GetLocalizedAndThemedDisplay
 
     @MockK
-    private lateinit var mockDeferredCredentialWithDisplaysRepository: DeferredCredentialWithDisplaysRepository
+    private lateinit var mockDeferredCredentialRepository: DeferredCredentialRepository
 
-    private val mockCredentialList = listOf(deferredCredentialWithDisplays)
+    @MockK
+    private lateinit var mockGetCredentialDisplay: GetCredentialDisplay
+
+    @MockK
+    private lateinit var mockGetImageDataFromUri: GetImageDataFromUri
+
+    private val mockCredentialList = listOf(deferredCredential)
     private val mockCredentialFlow = MutableStateFlow(Ok(mockCredentialList))
 
     private lateinit var useCase: GetDeferredCredentialsWithDetailsFlowImpl
@@ -51,8 +57,10 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
 
         useCase = GetDeferredCredentialsWithDetailsFlowImpl(
             context = mockAppContext,
-            deferredCredentialWithDisplaysRepository = mockDeferredCredentialWithDisplaysRepository,
+            deferredCredentialRepository = mockDeferredCredentialRepository,
             getLocalizedAndThemedDisplay = mockGetLocalizedAndThemedDisplay,
+            getCredentialDisplay = mockGetCredentialDisplay,
+            getImageDataFromUri = mockGetImageDataFromUri,
         )
 
         setupDefaultMocks()
@@ -71,7 +79,8 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
         assertEquals(1, credentialList.size)
 
         coVerifyOrder {
-            mockDeferredCredentialWithDisplaysRepository.getAllFlow()
+            mockDeferredCredentialRepository.getAllFlow()
+            mockGetCredentialDisplay(any())
             mockGetLocalizedAndThemedDisplay(any(), any())
         }
     }
@@ -80,8 +89,8 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
     @Test
     fun `A successful call properly handle a multiple items list`() = runTest {
         val list = listOf(
-            deferredCredentialWithDisplays,
-            deferredCredentialWithDisplays2,
+            deferredCredential,
+            deferredCredential2,
         )
         mockCredentialFlow.value = Ok(list)
         val useCaseFlow = useCase()
@@ -91,7 +100,7 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
         assertEquals(CREDENTIAL_ID, credentialList1[0].credentialId)
         assertEquals(CREDENTIAL_ID2, credentialList1[1].credentialId)
 
-        mockCredentialFlow.update { Ok(it.value + deferredCredentialWithDisplays) }
+        mockCredentialFlow.update { Ok(it.value + deferredCredential) }
         val credentialList2 = useCaseFlow.first().assertOk()
         assertEquals(CREDENTIAL_ID, credentialList2[2].credentialId)
     }
@@ -100,12 +109,12 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
     fun `Errors returned by the DeferredCredentialWithDisplay repository are propagated`() = runTest {
         val exception = Exception("DB error")
         coEvery {
-            mockDeferredCredentialWithDisplaysRepository.getAllFlow()
-        } returns flowOf(Err(SsiError.Unexpected(exception)))
+            mockDeferredCredentialRepository.getAllFlow()
+        } returns flowOf(Err(SsiError.createGeneralError(exception)))
 
         val result = useCase().first()
-        val error = result.assertErrorType(SsiError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(SsiError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -117,8 +126,10 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
 
     private fun setupDefaultMocks() {
         coEvery { mockAppContext.resources.configuration.isNightModeActive } returns false
-        coEvery { mockDeferredCredentialWithDisplaysRepository.getAllFlow() } returns mockCredentialFlow
+        coEvery { mockDeferredCredentialRepository.getAllFlow() } returns mockCredentialFlow
+        coEvery { mockGetCredentialDisplay(any()) } returns flowOf(Ok(listOf(credentialDisplay)))
         coEvery { mockGetLocalizedAndThemedDisplay(any(), any()) } returns credentialDisplay
+        coEvery { mockGetImageDataFromUri(any()) } returns null
     }
 
     companion object {
@@ -127,27 +138,11 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
         const val ENDPOINT = "endpoint"
         const val ENDPOINT2 = "endpoint2"
         const val NAME = "name"
-        const val LOGO_HASH = "logoHash"
-        const val BACKGROUND_COLOR = "backgroundColor"
         const val LOCALE = "locale"
 
-        val credentialDisplay = createCredentialDisplay()
-        val credentialDisplay2 = credentialDisplay.copy(
-            entity = credentialDisplay.entity.copy(
-                credentialId = CREDENTIAL_ID2,
-            )
-        )
-
-        private fun createCredentialDisplay() = CredentialDisplay(
-            CredentialDisplayEntity(
-                id = 1,
-                credentialId = CREDENTIAL_ID,
-                locale = LOCALE,
-                name = NAME,
-                logoHash = LOGO_HASH,
-                backgroundColor = BACKGROUND_COLOR,
-            ),
-            logo = null
+        val credentialDisplay = AnyCredentialDisplay(
+            locale = LOCALE,
+            name = NAME,
         )
 
         private val deferredCredential = DeferredCredentialEntity(
@@ -159,16 +154,6 @@ class GetDeferredCredentialsWithDetailsFlowImplTest {
         private val deferredCredential2 = deferredCredential.copy(
             credentialId = CREDENTIAL_ID2,
             endpoint = ENDPOINT2,
-        )
-
-        private val deferredCredentialWithDisplays = DeferredCredentialWithDisplays(
-            deferredCredential = deferredCredential,
-            credentialDisplays = listOf(credentialDisplay),
-        )
-
-        private val deferredCredentialWithDisplays2 = DeferredCredentialWithDisplays(
-            deferredCredential = deferredCredential2,
-            credentialDisplays = listOf(credentialDisplay2),
         )
     }
 }

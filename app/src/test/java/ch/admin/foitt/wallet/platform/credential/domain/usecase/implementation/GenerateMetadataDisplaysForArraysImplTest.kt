@@ -64,15 +64,15 @@ class GenerateMetadataDisplaysForArraysImplTest {
 
         val result = useCase(simpleArrayJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 1)
-        result.clusters[0].childClusters[0].assert(
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 1)
+        result[0].childClusters[0].assert(
             path = arrayPath.toPointerString(),
             displayName = ARRAY_NAME,
             claimsSize = 2,
         )
-        assertEquals(claimDisplays1, result.clusters[0].childClusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[0].claims[claim2])
+        assertEquals(claimDisplays1, result[0].childClusters[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[0].claims[claim2])
     }
 
     @Test
@@ -82,15 +82,15 @@ class GenerateMetadataDisplaysForArraysImplTest {
 
         val result = useCase(simpleArrayJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 1)
-        result.clusters[0].childClusters[0].assert(
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 1)
+        result[0].childClusters[0].assert(
             order = -1,
             path = arrayPath.toPointerString(),
             claimsSize = 2,
         )
-        assertEquals(claimDisplays1, result.clusters[0].childClusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[0].claims[claim2])
+        assertEquals(claimDisplays1, result[0].childClusters[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[0].claims[claim2])
     }
 
     @Test
@@ -107,9 +107,9 @@ class GenerateMetadataDisplaysForArraysImplTest {
 
         val result = useCase(objectArrayJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 1)
-        assertArrayCluster(result.clusters[0].childClusters[0], arrayElement1Path, arrayElement2Path)
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 1)
+        assertArrayCluster(result[0].childClusters[0], arrayElement1Path, arrayElement2Path)
     }
 
     @Test
@@ -123,10 +123,10 @@ class GenerateMetadataDisplaysForArraysImplTest {
 
         val result = useCase(arrayArrayJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 1)
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 1)
         assertArrayCluster(
-            result.clusters[0].childClusters[0],
+            result[0].childClusters[0],
             arrayElement1Path + ClaimsPathPointerComponent.Null,
             arrayElement2Path + ClaimsPathPointerComponent.Null
         )
@@ -143,9 +143,9 @@ class GenerateMetadataDisplaysForArraysImplTest {
 
         val result = useCase(simpleArrayJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 1)
-        result.clusters[0].childClusters[0].assert(
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 1)
+        result[0].childClusters[0].assert(
             path = arrayPath.toPointerString(),
             displayName = ARRAY_NAME,
             claimsSize = 2,

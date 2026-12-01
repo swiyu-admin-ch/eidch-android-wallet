@@ -107,9 +107,9 @@ private fun DeferredCredentialStatusLabel(
 
 @DrawableRes
 internal fun DeferredProgressionState.getIcon(): Int = when (this) {
-    DeferredProgressionState.IN_PROGRESS -> R.drawable.wallet_ic_alarm
-    DeferredProgressionState.INVALID,
-    DeferredProgressionState.FAILED -> R.drawable.wallet_ic_cross
+    DeferredProgressionState.IN_PROGRESS -> R.drawable.wallet_ic_sand_time
+    DeferredProgressionState.INVALID -> R.drawable.wallet_ic_cross
+    DeferredProgressionState.FAILED -> R.drawable.wallet_ic_warning
 }
 
 @Composable

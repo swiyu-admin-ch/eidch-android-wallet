@@ -88,7 +88,7 @@ class AbortSIdProcessImplTest {
     fun `Without an attestation to sign with, no abort is sent`() = runTest {
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(Exception("my exception")))
+        } returns Err(AttestationError.createGeneralError(Exception("my exception")))
 
         useCase(testCaseId).assertErr()
 
@@ -117,7 +117,7 @@ class AbortSIdProcessImplTest {
                 audience = any(),
                 requestBody = any(),
             )
-        } returns Err(AttestationError.Unexpected(Exception("my exception")))
+        } returns Err(AttestationError.createGeneralError(Exception("my exception")))
 
         useCase(testCaseId).assertErr()
 

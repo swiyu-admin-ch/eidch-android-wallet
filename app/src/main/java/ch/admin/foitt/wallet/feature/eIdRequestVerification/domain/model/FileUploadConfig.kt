@@ -12,7 +12,7 @@ data class FileUploadConfig(
         val filesToUpload: List<FileUploadConfig> by lazy {
             listOf(
                 FileUploadConfig(FIRST_PAGE, ContentType.Image.PNG, FIRST_PAGE, true),
-                FileUploadConfig(SECOND_PAGE, ContentType.Image.PNG, SECOND_PAGE, true),
+                FileUploadConfig(SECOND_PAGE, ContentType.Image.PNG, SECOND_PAGE, false),
                 FileUploadConfig(VIDEO, ContentType.Video.MP4, VIDEO, true),
                 // gyroscope data
                 FileUploadConfig(METADATA, ContentType.Application.OctetStream, METADATA, false),

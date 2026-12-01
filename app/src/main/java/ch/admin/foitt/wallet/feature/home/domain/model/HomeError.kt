@@ -24,8 +24,8 @@ internal fun EIdRequestCaseRepositoryError.toDeleteEIdRequestCaseError(): Delete
 }
 
 internal fun DeletePushIdError.toDeleteEIdRequestCaseError(): DeleteEIdRequestCaseError = when (this) {
-    PushNotificationError.InvalidClientAttestation,
-    PushNotificationError.NetworkError -> HomeError.Unexpected(null)
+    is PushNotificationError.InvalidClientAttestation,
+    is PushNotificationError.NetworkError -> HomeError.Unexpected(null)
 
-    is PushNotificationError.Unexpected -> HomeError.Unexpected(cause)
+    is PushNotificationError.General -> HomeError.Unexpected(errorOccurrence.throwable)
 }

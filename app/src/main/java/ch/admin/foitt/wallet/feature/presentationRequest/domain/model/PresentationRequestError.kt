@@ -2,6 +2,11 @@
 
 package ch.admin.foitt.wallet.feature.presentationRequest.domain.model
 
+import ch.admin.foitt.errorhandling.domain.model.AppError
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.GetAuthorizationResponseConfigError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitAnyCredentialPresentationError
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialError
@@ -11,74 +16,90 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.Proxim
 import ch.admin.foitt.wallet.platform.ssi.domain.model.BundleItemRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialWithDisplaysRepositoryError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialWithKeyBindingRepositoryError
+import ch.admin.foitt.wallet.platform.ssi.domain.model.GetCredentialDisplayError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.GetCredentialsWithDetailsFlowError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.model.VerifiableCredentialRepositoryError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationRequestError as OpenIdPresentationRequestError
 
-interface PresentationRequestError {
-    data object RawSdJwtParsingError : SubmitPresentationError
-    data class ValidationError(val error: String?, val description: String?) : SubmitPresentationError
-    data object InvalidCredentialError : SubmitPresentationError
-    data object VerificationError : SubmitPresentationError
-    data object InvalidUrl : SubmitPresentationError
-    data object NetworkError : SubmitPresentationError
-    data object SocketTimeoutError : SubmitPresentationError
-    data class Unexpected(val throwable: Throwable?) :
+interface PresentationRequestError : AppError {
+    data class InvalidCredentialError(override val errorOccurrence: ErrorOccurrence) : SubmitPresentationError
+    data class InvalidUrl(override val errorOccurrence: ErrorOccurrence) : SubmitPresentationError
+    data class NetworkError(override val errorOccurrence: ErrorOccurrence) : SubmitPresentationError
+    data class General(override val errorOccurrence: ErrorOccurrence) :
         SubmitPresentationError,
         GetPresentationRequestFlowError,
         GetPresentationRequestCredentialListFlowError
+
+    companion object {
+        fun createGeneralError(throwable: Throwable?) = General(
+            errorOccurrence = ErrorOccurrence(
+                errorCode = ErrorCodes.OIDPresentationRequest.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                throwable = throwable,
+            )
+        )
+
+        fun createGeneralError(message: String?) = General(
+            errorOccurrence = ErrorOccurrence(
+                errorCode = ErrorCodes.OIDPresentationRequest.generalError(),
+                logLevel = LogLevel.DYNATRACE,
+                details = message,
+            )
+        )
+    }
 }
 
-sealed interface SubmitPresentationError
-sealed interface GetPresentationRequestFlowError
-sealed interface GetPresentationRequestCredentialListFlowError
+sealed interface SubmitPresentationError : PresentationRequestError
+sealed interface GetPresentationRequestFlowError : PresentationRequestError
+sealed interface GetPresentationRequestCredentialListFlowError : PresentationRequestError
 
 fun SubmitAnyCredentialPresentationError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    OpenIdPresentationRequestError.NetworkError -> PresentationRequestError.NetworkError
-    OpenIdPresentationRequestError.SocketTimeoutError -> PresentationRequestError.SocketTimeoutError
-    is OpenIdPresentationRequestError.ValidationError -> PresentationRequestError.ValidationError(error, description)
-    OpenIdPresentationRequestError.VerificationError -> PresentationRequestError.VerificationError
-    OpenIdPresentationRequestError.InvalidCredentialError -> PresentationRequestError.InvalidCredentialError
-    is OpenIdPresentationRequestError.Unexpected -> PresentationRequestError.Unexpected(throwable)
+    is OpenIdPresentationRequestError.NetworkError -> mapTo(PresentationRequestError::NetworkError)
+    is OpenIdPresentationRequestError.InvalidCredentialError -> mapTo(PresentationRequestError::InvalidCredentialError)
+    is OpenIdPresentationRequestError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun ProximitySubmissionError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    is ProximitySubmissionError.Failed -> PresentationRequestError.Unexpected(this)
-    ProximitySubmissionError.UnexpectedTermination -> PresentationRequestError.Unexpected(this)
+    is ProximitySubmissionError.Failed,
+    is ProximitySubmissionError.UnexpectedTermination -> mapTo(PresentationRequestError::General)
 }
 
 fun CredentialWithDisplaysRepositoryError.toGetPresentationRequestFlowError():
     GetPresentationRequestFlowError = when (this) {
-    is SsiError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is SsiError.General -> mapTo(PresentationRequestError::General)
+}
+
+fun GetCredentialDisplayError.toGetPresentationRequestFlowError(): GetPresentationRequestFlowError = when (this) {
+    is SsiError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun GetCredentialsWithDetailsFlowError.toGetPresentationRequestCredentialListFlowError():
     GetPresentationRequestCredentialListFlowError = when (this) {
-    is SsiError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is SsiError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun MapToCredentialDisplayDataError.toGetPresentationRequestFlowError(): GetPresentationRequestFlowError = when (this) {
-    is CredentialError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is CredentialError.General -> mapTo(PresentationRequestError::General)
 }
 
-internal fun GetAuthorizationResponseConfigError.toSubmitPresentationError(): SubmitPresentationError =
-    when (this) {
-        is OpenIdPresentationRequestError.Unexpected -> PresentationRequestError.Unexpected(throwable)
-    }
+internal fun GetAuthorizationResponseConfigError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
+    is OpenIdPresentationRequestError.General,
+    is OpenIdPresentationRequestError.ValidationError -> mapTo(PresentationRequestError::General)
+}
 
 fun AnyCredentialError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    is CredentialError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is CredentialError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun BundleItemRepositoryError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    is SsiError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is SsiError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun CredentialWithKeyBindingRepositoryError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    is SsiError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is SsiError.General -> mapTo(PresentationRequestError::General)
 }
 
 fun VerifiableCredentialRepositoryError.toSubmitPresentationError(): SubmitPresentationError = when (this) {
-    is SsiError.Unexpected -> PresentationRequestError.Unexpected(cause)
+    is SsiError.General -> mapTo(PresentationRequestError::General)
 }

@@ -15,15 +15,14 @@ import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.toVerifyRequestObjectSignat
 import ch.admin.foitt.openid4vc.domain.usecase.VerifyRequestObjectSignature
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignature
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.utils.JsonParsingError
 import ch.admin.foitt.openid4vc.utils.SafeJson
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
 import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
 internal class VerifyRequestObjectSignatureImpl @Inject constructor(
@@ -39,7 +38,7 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
     ): Result<RequestObjectVerificationOutcome, VerifyRequestObjectSignatureError> = coroutineBinding {
         val clientIdentifier = ClientIdentifier.fromRequestObject(requestObject)
             .mapError { throwable ->
-                VcSdJwtError.Unexpected(throwable)
+                VcSdJwtError.createGeneralError(throwable = throwable)
             }.bind()
         val jwt = requestObject.jwt
 
@@ -56,7 +55,6 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
                 verifyWithAttestation(
                     jwt = jwt,
                     clientIdentifier = clientIdentifier,
-                    redirectUri = requestObject.redirectUri,
                     trustedAttestationDids = trustedAttestationDids,
                 ).bind()
             }
@@ -68,16 +66,13 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
         clientIdentifier: ClientIdentifier,
     ): Result<Unit, VerifyRequestObjectSignatureError> = coroutineBinding {
         val did = clientIdentifier.clientId
-        if (!did.matches(DID_REGEX)) return@coroutineBinding Err(VcSdJwtError.InvalidRequestObject).bind<Unit>()
+        if (!did.matches(DID_REGEX)) return@coroutineBinding Err(VcSdJwtError.createInvalidRequestObjectError()).bind<Unit>()
 
-        val jwtKid = runSuspendCatching {
-            checkNotNull(jwt.keyId)
-        }.mapError { throwable -> VcSdJwtError.Unexpected(throwable) }
-            .bind()
+        val jwtKid = jwt.keyId ?: Err(VcSdJwtError.createMissingRequestObjectKeyIdError()).bind()
         val jwtDid = didResolverHelper.getDidStringFromAbsoluteKeyId(jwtKid)
-            .mapError { throwable -> VcSdJwtError.Unexpected(throwable) }
+            .mapError { throwable -> VcSdJwtError.createGeneralError(throwable = throwable) }
             .bind()
-        if (jwtDid != did) return@coroutineBinding Err(VcSdJwtError.InvalidRequestObject).bind<Unit>()
+        if (jwtDid != did) return@coroutineBinding Err(VcSdJwtError.createInvalidRequestObjectError()).bind<Unit>()
 
         verifyJwtSignatureFromDid(kid = jwtKid, jwt = jwt)
             .mapError(VerifyJwtSignatureFromDidError::toVerifyRequestObjectSignatureError)
@@ -87,34 +82,26 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
     private suspend fun verifyWithAttestation(
         jwt: Jwt,
         clientIdentifier: ClientIdentifier,
-        redirectUri: String?,
         trustedAttestationDids: List<String>,
     ): Result<RequestObjectVerificationOutcome, VerifyRequestObjectSignatureError> = coroutineBinding {
         val attestationJwtRawString = jwt.signedJwt.header.getCustomParam("jwt") as? String
-            ?: Err(VcSdJwtError.InvalidJwt).bind()
+            ?: Err(VcSdJwtError.createMissingAttestationJwtError()).bind()
 
         val attestationJwt = runSuspendCatching {
-            val attestationJwt = Jwt(attestationJwtRawString)
+            Jwt(attestationJwtRawString)
+        }.mapError { throwable -> VcSdJwtError.createGeneralError(throwable) }.bind()
 
-            val sub = checkNotNull(attestationJwt.subject) { "Subject must not be null" }
-            check(sub == clientIdentifier.clientId) { "sub claim does not match clientId" }
-            check(attestationJwt.jwtValidity == Validity.Valid) { "jwt is not valid" }
-            check(attestationJwt.type == ATTESTATION_HEADER_TYP) { "jwt has incorrect type" }
-
-            val attestationRedirectUris = attestationJwt.payloadJson["redirect_uris"]?.jsonArray?.toList()
-            attestationRedirectUris?.let { uris ->
-                uris.any { it.jsonPrimitive.content == redirectUri }
-            }
-
-            attestationJwt
-        }.mapError { throwable ->
-            VcSdJwtError.Unexpected(throwable)
-        }.bind()
+        when {
+            attestationJwt.subject == null -> Err(VcSdJwtError.createMissingAttestationSubjectError()).bind()
+            attestationJwt.subject != clientIdentifier.clientId -> Err(VcSdJwtError.createAttestationSubjectMismatchError()).bind()
+            attestationJwt.jwtValidity != Validity.Valid -> Err(VcSdJwtError.createInvalidAttestationValidityError()).bind()
+            attestationJwt.type != ATTESTATION_HEADER_TYP -> Err(VcSdJwtError.createInvalidAttestationTypeError()).bind()
+        }
 
         val kid = attestationJwt.keyId
         val attestationSignatureDid = kid?.let { keyId ->
             val did = didResolverHelper.getDidStringFromAbsoluteKeyId(keyId)
-                .mapError { throwable -> VcSdJwtError.Unexpected(throwable) }
+                .mapError { throwable -> VcSdJwtError.createGeneralError(throwable = throwable) }
                 .bind()
 
             verifyJwtSignatureFromDid(
@@ -133,11 +120,11 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
             .mapError(VerifyJwtSignatureError::toVerifyRequestObjectSignatureError)
             .bind()
 
-        if (attestationSignatureDid in trustedAttestationDids) {
-            RequestObjectVerificationOutcome.ATTESTATION_TRUSTED
-        } else {
-            RequestObjectVerificationOutcome.ATTESTATION_UNTRUSTED
+        if (attestationSignatureDid !in trustedAttestationDids) {
+            Err(VcSdJwtError.createUnverifiedVerifierError()).bind()
         }
+
+        RequestObjectVerificationOutcome.ATTESTATION_TRUSTED
     }
 
     private suspend fun resolvePublicKeyFromAttestation(
@@ -145,11 +132,10 @@ internal class VerifyRequestObjectSignatureImpl @Inject constructor(
     ): Result<Jwk, VerifyRequestObjectSignatureError> = coroutineBinding {
         val jwkJson = runSuspendCatching {
             checkNotNull(attestationJwt.payloadJson["cnf"]?.jsonObject["jwk"]?.jsonObject) { "No confirmation key found" }
-        }.mapError { VcSdJwtError.InvalidJwt }.bind()
+        }.mapError { throwable -> VcSdJwtError.createMissingConfirmationKeyError(throwable) }.bind()
 
-        safeJson.safeDecodeFromJsonElement<Jwk>(jwkJson).mapError {
-            VcSdJwtError.InvalidJwt
-        }.bind()
+        safeJson.safeDecodeFromJsonElement<Jwk>(jwkJson)
+            .mapError(JsonParsingError::toVerifyRequestObjectSignatureError).bind()
     }
 
     private companion object {

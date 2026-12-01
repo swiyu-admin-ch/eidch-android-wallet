@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -45,9 +45,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.admin.foitt.wallet.R
+import ch.admin.foitt.wallet.feature.home.presentation.composables.AnnouncementCard
 import ch.admin.foitt.wallet.feature.home.presentation.composables.EIdRequestCard
 import ch.admin.foitt.wallet.feature.home.presentation.model.HomeContainerState
 import ch.admin.foitt.wallet.feature.home.presentation.model.HomeScreenState
+import ch.admin.foitt.wallet.platform.announcement.domain.model.Announcement
 import ch.admin.foitt.wallet.platform.composables.Buttons
 import ch.admin.foitt.wallet.platform.composables.ToastAnimated
 import ch.admin.foitt.wallet.platform.composables.presentation.WindowWidthClass
@@ -89,9 +91,12 @@ fun HomeScreen(
         containerState = viewModel.homeContainerState.collectAsStateWithLifecycle().value,
         isRefreshing = viewModel.isRefreshing.collectAsStateWithLifecycle().value,
         eventMessage = viewModel.eventMessage.collectAsStateWithLifecycle().value,
+        announcements = viewModel.announcements.collectAsStateWithLifecycle().value,
         onMenu = viewModel::onMenu,
         onEidNotificationAction = viewModel::onEidNotificationAction,
         onCloseEId = viewModel::onCloseEId,
+        onAnnouncementMoreInfo = viewModel::onAnnouncementMoreInfo,
+        onCloseAnnouncement = viewModel::onCloseAnnouncement,
         onCloseToast = viewModel::onCloseToast,
         onRefresh = viewModel::onRefresh,
     )
@@ -105,6 +110,9 @@ private fun HomeScreenContent(
     onMenu: (Boolean) -> Unit,
     onEidNotificationAction: (caseId: String, status: SIdRequestDisplayStatus) -> Unit,
     onCloseEId: (caseId: String) -> Unit,
+    announcements: List<Announcement>,
+    onAnnouncementMoreInfo: (announcement: Announcement) -> Unit,
+    onCloseAnnouncement: (announcement: Announcement) -> Unit,
     onCloseToast: () -> Unit,
     onRefresh: () -> Unit,
     @StringRes eventMessage: Int?,
@@ -132,6 +140,9 @@ private fun HomeScreenContent(
         is HomeScreenState.CredentialList -> Credentials(
             credentialsState = screenState.credentials,
             isRefreshing = isRefreshing,
+            announcements = announcements,
+            onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+            onCloseAnnouncement = onCloseAnnouncement,
             ongoingEIdRequests = screenState.eIdRequests,
             onEidNotificationAction = onEidNotificationAction,
             onCloseEId = onCloseEId,
@@ -143,6 +154,9 @@ private fun HomeScreenContent(
         is HomeScreenState.NoCredential -> WalletEmptyWithEIdRequestsContent(
             paddingValues = paddingValues,
             isRefreshing = isRefreshing,
+            announcements = announcements,
+            onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+            onCloseAnnouncement = onCloseAnnouncement,
             ongoingEIdRequests = screenState.eIdRequests,
             onEidNotificationAction = onEidNotificationAction,
             onCloseEId = onCloseEId,
@@ -155,6 +169,9 @@ private fun HomeScreenContent(
 
         is HomeScreenState.WalletEmpty -> WalletEmptyContent(
             paddingValues = paddingValues,
+            announcements = announcements,
+            onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+            onCloseAnnouncement = onCloseAnnouncement,
             showEIdRequestButton = containerState.showEIdRequestButton,
             showBetaIdRequestButton = containerState.showBetaIdRequestButton,
             onRequestEId = containerState.onGetEId,
@@ -180,6 +197,9 @@ private fun HomeScreenContent(
 fun WalletEmptyWithEIdRequestsContent(
     paddingValues: PaddingValues,
     isRefreshing: Boolean,
+    announcements: List<Announcement>,
+    onAnnouncementMoreInfo: (announcement: Announcement) -> Unit,
+    onCloseAnnouncement: (announcement: Announcement) -> Unit,
     ongoingEIdRequests: List<SIdRequestDisplayData>,
     onEidNotificationAction: (caseId: String, status: SIdRequestDisplayStatus) -> Unit,
     onCloseEId: (caseId: String) -> Unit,
@@ -199,7 +219,7 @@ fun WalletEmptyWithEIdRequestsContent(
         useBottomInsets = false,
         state = rememberLazyListState(),
         contentPadding = paddingValues,
-        horizontalAlgnment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
             .pullRefresh(
@@ -209,6 +229,17 @@ fun WalletEmptyWithEIdRequestsContent(
     ) {
         item {
             Spacer(modifier = Modifier.height(Sizes.s04))
+        }
+
+        if (announcements.isNotEmpty()) {
+            item {
+                Announcements(
+                    announcements = announcements,
+                    onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+                    onCloseAnnouncement = onCloseAnnouncement,
+                    modifier = Modifier.padding(bottom = Sizes.s06),
+                )
+            }
         }
 
         items(ongoingEIdRequests) { eIdRequest: SIdRequestDisplayData ->
@@ -250,30 +281,52 @@ fun WalletEmptyWithEIdRequestsContent(
 }
 
 @Composable
-fun BoxScope.WalletEmptyContent(
+fun WalletEmptyContent(
     paddingValues: PaddingValues,
+    announcements: List<Announcement>,
+    onAnnouncementMoreInfo: (announcement: Announcement) -> Unit,
+    onCloseAnnouncement: (announcement: Announcement) -> Unit,
     showEIdRequestButton: Boolean,
     showBetaIdRequestButton: Boolean,
     onRequestEId: () -> Unit,
     onRequestBetaId: () -> Unit,
+) = BoxWithConstraints(
+    modifier = Modifier
+        .fillMaxSize()
+        .padding(top = paddingValues.calculateTopPadding()),
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .align(Alignment.Center)
-            .wrapContentHeight()
             .verticalScroll(rememberScrollState())
-            .padding(paddingValues)
-            .padding(start = Sizes.s06, end = Sizes.s06, top = Sizes.s04, bottom = Sizes.s06)
-            .widthIn(max = Sizes.maxTextWidth)
-            .setIsTraversalGroup(index = TraversalIndex.HIGH1),
+            .heightIn(min = maxHeight)
+            .fillMaxWidth(),
     ) {
-        WalletEmptyContent(
-            showEIdRequestButton = showEIdRequestButton,
-            showBetaIdRequestButton = showBetaIdRequestButton,
-            onRequestEId = onRequestEId,
-            onRequestBetaId = onRequestBetaId,
-        )
+        if (announcements.isNotEmpty()) {
+            Announcements(
+                announcements = announcements,
+                onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+                onCloseAnnouncement = onCloseAnnouncement,
+                modifier = Modifier.padding(top = Sizes.s06),
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(bottom = paddingValues.calculateBottomPadding())
+                .padding(start = Sizes.s06, end = Sizes.s06, top = Sizes.s04, bottom = Sizes.s06)
+                .widthIn(max = Sizes.maxTextWidth)
+                .setIsTraversalGroup(index = TraversalIndex.HIGH1),
+        ) {
+            WalletEmptyContent(
+                showEIdRequestButton = showEIdRequestButton,
+                showBetaIdRequestButton = showBetaIdRequestButton,
+                onRequestEId = onRequestEId,
+                onRequestBetaId = onRequestBetaId,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 
@@ -292,11 +345,13 @@ fun WalletEmptyContent(
         modifier = Modifier
             .nonFocusableAccessibilityAnchor()
     )
-    Spacer(modifier = Modifier.height(Sizes.s01))
-    WalletTexts.Body(
-        text = stringResource(id = R.string.tk_getBetaId_firstUse_body),
-        textAlign = TextAlign.Center,
-    )
+    if (showBetaIdRequestButton) {
+        Spacer(modifier = Modifier.height(Sizes.s01))
+        WalletTexts.Body(
+            text = stringResource(id = R.string.tk_getBetaId_firstUse_body),
+            textAlign = TextAlign.Center,
+        )
+    }
     if (showBetaIdRequestButton || showEIdRequestButton) {
         Spacer(modifier = Modifier.height(Sizes.s06))
         Column(
@@ -329,6 +384,9 @@ private fun Credentials(
     credentialsState: List<CredentialCardState>,
     isRefreshing: Boolean,
     paddingValues: PaddingValues,
+    announcements: List<Announcement>,
+    onAnnouncementMoreInfo: (announcement: Announcement) -> Unit,
+    onCloseAnnouncement: (announcement: Announcement) -> Unit,
     ongoingEIdRequests: List<SIdRequestDisplayData>,
     onEidNotificationAction: (caseId: String, status: SIdRequestDisplayStatus) -> Unit,
     onCloseEId: (id: String) -> Unit,
@@ -353,6 +411,17 @@ private fun Credentials(
             bottom = paddingValues.calculateBottomPadding() + Sizes.s06
         )
     ) {
+        if (announcements.isNotEmpty()) {
+            item {
+                Announcements(
+                    announcements = announcements,
+                    onAnnouncementMoreInfo = onAnnouncementMoreInfo,
+                    onCloseAnnouncement = onCloseAnnouncement,
+                    modifier = Modifier.padding(bottom = Sizes.s04),
+                )
+            }
+        }
+
         if (ongoingEIdRequests.isNotEmpty()) {
             items(ongoingEIdRequests) { eIdRequest: SIdRequestDisplayData ->
                 Box(modifier = Modifier.padding(horizontal = Sizes.s04)) {
@@ -379,6 +448,26 @@ private fun Credentials(
         PullRefreshIndicator(
             refreshing = isRefreshing,
             state = pullRefreshState,
+        )
+    }
+}
+
+@Composable
+private fun Announcements(
+    announcements: List<Announcement>,
+    onAnnouncementMoreInfo: (announcement: Announcement) -> Unit,
+    onCloseAnnouncement: (announcement: Announcement) -> Unit,
+    modifier: Modifier = Modifier,
+) = Column(
+    modifier = modifier.padding(horizontal = Sizes.s03),
+    verticalArrangement = Arrangement.spacedBy(Sizes.s02),
+) {
+    announcements.forEach { announcement ->
+        AnnouncementCard(
+            title = stringResource(id = announcement.title),
+            body = stringResource(id = announcement.body),
+            onMoreInfo = { onAnnouncementMoreInfo(announcement) },
+            onClose = { onCloseAnnouncement(announcement) },
         )
     }
 }
@@ -478,9 +567,12 @@ private fun HomeScreenCompactPreview(
             windowWidthClass = WindowWidthClass.COMPACT,
             isRefreshing = true,
             eventMessage = R.string.tk_home_notification_credential_declined,
+            announcements = emptyList(),
             onMenu = {},
             onEidNotificationAction = { _, _ -> },
             onCloseEId = {},
+            onAnnouncementMoreInfo = {},
+            onCloseAnnouncement = {},
             onRefresh = {},
             onCloseToast = {},
         )
@@ -499,9 +591,12 @@ private fun HomeScreenLargePreview(
             windowWidthClass = WindowWidthClass.EXPANDED,
             isRefreshing = false,
             eventMessage = R.string.tk_home_notification_credential_declined,
+            announcements = emptyList(),
             onMenu = {},
             onEidNotificationAction = { _, _ -> },
             onCloseEId = {},
+            onAnnouncementMoreInfo = {},
+            onCloseAnnouncement = {},
             onRefresh = {},
             onCloseToast = {},
         )

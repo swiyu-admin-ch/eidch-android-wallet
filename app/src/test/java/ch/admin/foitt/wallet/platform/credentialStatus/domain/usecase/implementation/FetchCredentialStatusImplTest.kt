@@ -54,12 +54,14 @@ class FetchCredentialStatusImplTest {
     @Test
     fun `Fetching credential status maps error from fetching jwt status from token status list`() = runTest {
         val exception = IllegalStateException()
-        coEvery { mockFetchStatusFromTokenStatusList(any(), any()) } returns Err(CredentialStatusError.Unexpected(exception))
+        coEvery {
+            mockFetchStatusFromTokenStatusList(any(), any())
+        } returns Err(CredentialStatusError.createGeneralError(exception))
 
         val result = useCase(ISSUER, mockTokenStatusListProperties)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun success() {

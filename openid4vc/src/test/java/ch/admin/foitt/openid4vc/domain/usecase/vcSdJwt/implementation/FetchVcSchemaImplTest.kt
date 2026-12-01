@@ -19,8 +19,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.URL
-import kotlin.jvm.Throws
 
 class FetchVcSchemaImplTest {
 
@@ -63,7 +63,9 @@ class FetchVcSchemaImplTest {
     @Test
     @Throws(IllegalStateException::class)
     fun `Fetching vc schema maps errors from vc schema repo`() = runTest {
-        coEvery { mockVcSchemaRepository.fetchVcSchema(any()) } returns Err(VcSchemaError.NetworkError)
+        coEvery { mockVcSchemaRepository.fetchVcSchema(any()) } returns Err(
+            VcSchemaError.createNetworkErrorError(throwable = IOException())
+        )
 
         useCase(URL(SCHEMA_URL), SCHEMA_URL_INTEGRITY).assertErrorType(VcSchemaError.NetworkError::class)
     }
@@ -79,7 +81,7 @@ class FetchVcSchemaImplTest {
 
     @Test
     fun `Fetching vc schema maps error from SRI validation`() = runTest {
-        coEvery { mockSRIValidator(any(), any()) } returns Err(SRIError.ValidationFailed)
+        coEvery { mockSRIValidator(any(), any()) } returns Err(SRIError.createValidationError())
 
         useCase(URL(SCHEMA_URL), SCHEMA_URL_INTEGRITY).assertErrorType(VcSchemaError.InvalidVcSchema::class)
     }

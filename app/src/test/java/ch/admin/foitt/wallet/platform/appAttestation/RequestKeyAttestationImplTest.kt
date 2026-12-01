@@ -1,9 +1,9 @@
 package ch.admin.foitt.wallet.platform.appAttestation
 
 import android.annotation.SuppressLint
-import ch.admin.foitt.openid4vc.domain.model.JwkError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.JWSKeyPair
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
@@ -37,6 +37,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.security.KeyPair
 
 class RequestKeyAttestationImplTest {
@@ -124,9 +125,9 @@ class RequestKeyAttestationImplTest {
     @Test
     fun `Failure while getting the attestation service url is mapped`() = runTest {
         val exception = IllegalStateException("did error")
-        coEvery { mockGetAttestationUrlFromDid(actorDid) } returns Err(AttestationError.Unexpected(exception))
+        coEvery { mockGetAttestationUrlFromDid(actorDid) } returns Err(AttestationError.createGeneralError(exception))
 
-        useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
+        useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
 
         coVerify(exactly = 0) {
             mockAppAttestationRepository.fetchChallenge(attestationServiceUrl)
@@ -136,7 +137,9 @@ class RequestKeyAttestationImplTest {
 
     @Test
     fun `A network failure while getting the challenge is propagated`() = runTest {
-        coEvery { mockAppAttestationRepository.fetchChallenge(any()) } returns Err(AttestationError.NetworkError)
+        coEvery {
+            mockAppAttestationRepository.fetchChallenge(any())
+        } returns Err(AttestationError.createNetworkErrorError(IOException()))
 
         useCase(actorDid = actorDid).assertErrorType(AttestationError.NetworkError::class)
 
@@ -153,20 +156,22 @@ class RequestKeyAttestationImplTest {
     fun `A JWSKeyPair creation failure is propagated`() = runTest {
         val exception = Exception("myException")
         coEvery {
-            mockCreateJWSKeyPairInHardware.invoke(any(), any(), any(), any(), any())
-        } returns Err(KeyPairError.Unexpected(exception))
+            mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any())
+        } returns Err(KeyPairError.createGeneralError(exception))
 
-        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A Jwk string creation failure is propagated`() = runTest {
         val exception = Exception("myException")
-        coEvery { mockCreateJwk.invoke(any(), any()) } returns Err(JwkError.Unexpected(exception))
+        coEvery {
+            mockCreateJwk(any(), any())
+        } returns Err(JwkError.createGeneralError(throwable = exception))
 
-        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -174,8 +179,8 @@ class RequestKeyAttestationImplTest {
         val exception = Exception("myException")
         coEvery { any<JWSKeyPair>().getBase64CertificateChain() } returns Err(exception)
 
-        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -183,20 +188,20 @@ class RequestKeyAttestationImplTest {
         val exception = Exception("myException")
         coEvery {
             mockAppAttestationRepository.fetchKeyAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
-        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `An attestation validation failure is propagated`() = runTest {
         val exception = Exception("myException")
         coEvery {
-            mockValidateKeyAttestation.invoke(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+            mockValidateKeyAttestation(any(), any())
+        } returns Err(AttestationError.createGeneralError(exception))
 
-        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+        val error = useCase(actorDid = actorDid).assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 }

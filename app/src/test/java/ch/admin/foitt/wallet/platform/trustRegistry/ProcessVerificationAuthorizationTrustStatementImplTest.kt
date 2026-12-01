@@ -135,9 +135,8 @@ class ProcessVerificationAuthorizationTrustStatementImplTest {
     }
 
     @Test
-    fun `Processing a VerificationAuthorizationTrustStatement does not evaluate the statement when verified proximity`() = runTest {
+    fun `Processing a VerificationAuthorizationTrustStatement does not evaluate the statement when proximity`() = runTest {
         every { mockPresentationRequestWithRaw.verificationProcessType } returns VerificationProcessType.PROXIMITY
-        every { mockPresentationRequestWithRaw.verifierAttestationTrusted } returns true
 
         useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER)).assertOk()
 
@@ -147,58 +146,19 @@ class ProcessVerificationAuthorizationTrustStatementImplTest {
     }
 
     @Test
-    fun `Processing a VerificationAuthorizationTrustStatement is correctly processed when unverified proximity`() = runTest {
-        every { mockPresentationRequestWithRaw.verificationProcessType } returns VerificationProcessType.PROXIMITY
-        every { mockPresentationRequestWithRaw.verifierAttestationTrusted } returns false
-
-        useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER)).assertOk()
-
-        coVerify(exactly = 1) {
-            mockValidateVerificationAuthorizationTrustStatement(any(), any())
-        }
-    }
-
-    @Test
-    fun `Processing a VerificationAuthorizationTrustStatement is correctly processed when proximity has null trust`() = runTest {
-        every { mockPresentationRequestWithRaw.verificationProcessType } returns VerificationProcessType.PROXIMITY
-        every { mockPresentationRequestWithRaw.verifierAttestationTrusted } returns null
-
-        useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER)).assertOk()
-
-        coVerify(exactly = 1) {
-            mockValidateVerificationAuthorizationTrustStatement(any(), any())
-        }
-    }
-
-    @Test
-    fun `Processing a VerificationAuthorizationTrustStatement without idTS just returns`() = runTest {
-        val verifierInfoEntryPvaTS = mockk<VerifierInfo>()
-        every { verifierInfoEntryPvaTS.data } returns mockPvaTSJwt
-        every { mockPvaTSJwt.type } returns VerificationAuthorizationTrustStatement.TYPE
-        every { mockAuthorizationRequest.verifierInfo } returns listOf(verifierInfoEntryPvaTS)
-
-        useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER)).assertOk()
-
-        coVerify(exactly = 0) {
-            mockProtectedVerificationClaims.claims
-            mockValidateVerificationAuthorizationTrustStatement(any(), any())
-        }
-    }
-
-    @Test
-    fun `Processing a VerificationAuthorizationTrustStatement where claim is protected but VerificationAuthorizationTrustStatement is missing returns an error`() = runTest {
+    fun `Processing a VerificationAuthorizationTrustStatement where claim is protected but VerificationAuthorizationTrustStatement is missing returns a validation error`() = runTest {
         every { mockPvaTSJwt.type } returns "otherType"
 
         useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER))
-            .assertErrorType(TrustRegistryError.Unexpected::class)
+            .assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `Processing a VerificationAuthorizationTrustStatement where claim is protected but VerificationAuthorizationTrustStatement has other protected fields returns an error`() = runTest {
+    fun `Processing a VerificationAuthorizationTrustStatement where claim is protected but VerificationAuthorizationTrustStatement has other protected fields returns a validation error`() = runTest {
         every { mockPvaTS.authorizedFields } returns setOf("other", "andAnother")
 
         useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER))
-            .assertErrorType(TrustRegistryError.Unexpected::class)
+            .assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -206,10 +166,10 @@ class ProcessVerificationAuthorizationTrustStatementImplTest {
         val exception = IllegalStateException()
         coEvery {
             mockValidateVerificationAuthorizationTrustStatement(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(mockPresentationRequestWithRaw, listOf(CLAIMS_PATH_POINTER))
-            .assertErrorType(TrustRegistryError.Unexpected::class)
+            .assertErrorType(TrustRegistryError.General::class)
     }
 
     private fun setupMocks() {
@@ -218,7 +178,6 @@ class ProcessVerificationAuthorizationTrustStatementImplTest {
         every { mockAuthorizationRequest.responseUri } returns RESPONSE_URI
         every { mockPresentationRequestWithRaw.authorizationRequest } returns mockAuthorizationRequest
         every { mockPresentationRequestWithRaw.verificationProcessType } returns VerificationProcessType.NETWORK
-        every { mockPresentationRequestWithRaw.verifierAttestationTrusted } returns null
 
         coEvery {
             mockValidateVerificationAuthorizationTrustStatement(mockPvaTSJwt, CLIENT_ID)

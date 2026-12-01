@@ -4,11 +4,13 @@ import ch.admin.foitt.wallet.platform.messageEvents.data.repository.ActivityEven
 import ch.admin.foitt.wallet.platform.messageEvents.data.repository.CredentialEventRepositoryImpl
 import ch.admin.foitt.wallet.platform.messageEvents.data.repository.NonComplianceEventRepositoryImpl
 import ch.admin.foitt.wallet.platform.messageEvents.data.repository.PassphraseChangeEventRepositoryImpl
+import ch.admin.foitt.wallet.platform.messageEvents.data.repository.PassphraseFailedEventRepositoryImpl
 import ch.admin.foitt.wallet.platform.messageEvents.data.repository.WalletPairingEventRepositoryImpl
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.ActivityEventRepository
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.NonComplianceEventRepository
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.PassphraseChangeEventRepository
+import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.PassphraseFailedEventRepository
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.WalletPairingEventRepository
 import dagger.Binds
 import dagger.Module
@@ -52,4 +54,10 @@ interface MessageEventsBindingModule {
     fun bindWalletPairingEventRepo(
         repo: WalletPairingEventRepositoryImpl
     ): WalletPairingEventRepository
+
+    @Binds
+    @ActivityRetainedScoped
+    fun bindPassphraseFailedEventRepo(
+        repo: PassphraseFailedEventRepositoryImpl
+    ): PassphraseFailedEventRepository
 }

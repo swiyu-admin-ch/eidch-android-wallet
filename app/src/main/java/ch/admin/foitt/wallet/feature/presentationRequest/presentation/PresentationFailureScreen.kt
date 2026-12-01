@@ -14,7 +14,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.CredentialActionFe
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.theme.WalletTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,6 +30,7 @@ fun PresentationFailureScreen(viewModel: PresentationFailureViewModel) {
     }
     PresentationFailureContent(
         verifierUiState = viewModel.verifierUiState.collectAsStateWithLifecycle().value,
+        errorCode = viewModel.errorCode,
         onRetry = viewModel::onRetry,
         onClose = viewModel::onClose,
         onActorNameTap = viewModel::onActorNameTap,
@@ -41,6 +41,7 @@ fun PresentationFailureScreen(viewModel: PresentationFailureViewModel) {
 @Composable
 private fun PresentationFailureContent(
     verifierUiState: ActorUiState,
+    errorCode: String,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     onActorNameTap: () -> Unit,
@@ -50,6 +51,7 @@ private fun PresentationFailureContent(
         issuer = verifierUiState,
         contentTextFirstParagraphText = stringResource(R.string.tk_present_result_error_primary),
         contentTextSecondParagraphText = stringResource(R.string.tk_present_result_error_secondary),
+        contentTextThirdParagraphText = errorCode,
         iconAlwaysVisible = true,
         contentIcon = R.drawable.wallet_ic_error_general,
         primaryButtonText = stringResource(R.string.tk_present_result_error_button_retry),
@@ -70,11 +72,11 @@ private fun PresentationFailurePreview() {
                 name = "My Verfifier Name",
                 painter = painterResource(id = R.drawable.ic_swiss_cross_small),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.VERIFIER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",
             ),
+            errorCode = "XY123-1234",
             onRetry = {},
             onClose = {},
             onActorNameTap = {},

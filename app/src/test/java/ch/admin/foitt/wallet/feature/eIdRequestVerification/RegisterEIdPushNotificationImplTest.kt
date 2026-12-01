@@ -101,7 +101,7 @@ class RegisterEIdPushNotificationImplTest {
     fun `Failing fetch of Push Device Token fails registration`() = runTest {
         coEvery {
             mockPushDeviceTokenRepository.fetchToken()
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(CASE_ID).assertErr()
 
@@ -116,7 +116,7 @@ class RegisterEIdPushNotificationImplTest {
     fun `Failing Push Client Attestation generation fails registration`() = runTest {
         coEvery {
             mockGeneratePushClientAttestation(any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(CASE_ID).assertErr()
 
@@ -130,7 +130,7 @@ class RegisterEIdPushNotificationImplTest {
     fun `Failing Push Device Token registration skips case update`() = runTest {
         coEvery {
             mockPushNotificationRepository.registerPushDeviceToken(any(), any(), any())
-        } returns Err(PushNotificationError.Unexpected(Exception()))
+        } returns Err(PushNotificationError.createGeneralError(Exception()))
 
         useCase(CASE_ID).assertErr()
 

@@ -44,7 +44,7 @@ private fun OnboardingActivityScreenContent(
                 buttons = listOf(
                     {
                         Buttons.FilledPrimary(
-                            text = stringResource(id = R.string.tk_global_continue),
+                            text = stringResource(id = R.string.global_continue_body),
                             onClick = onNext,
                         )
                     }

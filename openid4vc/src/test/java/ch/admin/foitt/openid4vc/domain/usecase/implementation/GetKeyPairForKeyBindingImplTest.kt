@@ -1,8 +1,8 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.GetKeyPairForKeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
+import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingError
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBindingType
 import ch.admin.foitt.openid4vc.domain.usecase.GetHardwareKeyPair
 import ch.admin.foitt.openid4vc.domain.usecase.GetSoftwareKeyPair
@@ -89,7 +89,7 @@ class GetKeyPairForKeyBindingImplTest {
             privateKey = null,
         )
 
-        useCase(keyBinding).assertErrorType(GetKeyPairForKeyBindingError.SoftwareKeyNotFound::class)
+        useCase(keyBinding).assertErrorType(KeyBindingError.SoftwareKeyNotFound::class)
 
         coVerify(exactly = 0) { mockGetSoftwareKeyPair(any(), any()) }
         coVerify(exactly = 0) { mockGetHardwareKeyPair(any(), any()) }

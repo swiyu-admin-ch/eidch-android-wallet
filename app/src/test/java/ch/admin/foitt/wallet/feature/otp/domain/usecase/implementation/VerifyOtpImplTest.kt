@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 class VerifyOtpImplTest {
 
@@ -109,7 +110,7 @@ class VerifyOtpImplTest {
         val exception = Exception("testException")
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = verifyOtp(testOtpRequest).assertErrorType(OtpError.Unexpected::class)
         assertEquals(exception, error.throwable)
@@ -119,7 +120,7 @@ class VerifyOtpImplTest {
     fun `A challenge fetching failure is propagated`() = runTest {
         coEvery {
             mockAppAttestationRepository.fetchChallenge(mockUrl)
-        } returns Err(AttestationError.NetworkError)
+        } returns Err(AttestationError.createNetworkErrorError(IOException()))
 
         verifyOtp(testOtpRequest).assertErrorType(OtpError.NetworkError::class)
     }
@@ -129,7 +130,7 @@ class VerifyOtpImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = verifyOtp(testOtpRequest).assertErrorType(OtpError.Unexpected::class)
         assertEquals(exception, error.throwable)

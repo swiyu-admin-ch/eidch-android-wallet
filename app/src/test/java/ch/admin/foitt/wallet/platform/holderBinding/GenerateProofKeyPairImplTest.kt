@@ -201,9 +201,9 @@ class GenerateProofKeyPairImplTest {
         val exception = IllegalStateException("error when creating key pair")
         coEvery {
             mockRequestKeyAttestation(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
-        spyGenerateProofKeyPairs(1, proofTypeConfigHardwareBinding, ACTOR_DID).assertErrorType(HolderBindingError.Unexpected::class)
+        spyGenerateProofKeyPairs(1, proofTypeConfigHardwareBinding, ACTOR_DID).assertErrorType(HolderBindingError.General::class)
     }
 
     @Test
@@ -211,9 +211,9 @@ class GenerateProofKeyPairImplTest {
         val exception = IllegalStateException("error when creating key pair")
         coEvery {
             mockCreateJWSKeyPairInSoftware(any())
-        } returns Err(KeyPairError.Unexpected(exception))
+        } returns Err(KeyPairError.createGeneralError(exception))
 
-        spyGenerateProofKeyPairs(1, proofTypeConfigSoftwareBinding, ACTOR_DID).assertErrorType(HolderBindingError.Unexpected::class)
+        spyGenerateProofKeyPairs(1, proofTypeConfigSoftwareBinding, ACTOR_DID).assertErrorType(HolderBindingError.General::class)
     }
 
     private companion object {

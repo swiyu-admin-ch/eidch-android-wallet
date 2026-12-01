@@ -3,8 +3,7 @@ package ch.admin.foitt.openid4vc.domain.usecase.jwt.implementation
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
-import ch.admin.foitt.openid4vc.domain.model.vcSdJwt.VcSdJwtError
-import ch.admin.foitt.openid4vc.domain.usecase.ResolvePublicKey
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ResolvePublicKey
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignature
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
 import ch.admin.foitt.openid4vc.util.assertErrorType
@@ -66,22 +65,20 @@ class VerifyJwtSignatureFromDidImplTest {
 
     @Test
     fun `VerifyJwtSignature maps unexpected errors from resolving the public key`() = runTest {
-        val exception = IllegalStateException("public key error")
         coEvery {
             mockResolvePublicKey(KID)
-        } returns Err(VcSdJwtError.Unexpected(exception))
+        } returns Err(JwtError.createGeneralError())
 
-        useCase(KID, mockJwt).assertErrorType(JwtError.Unexpected::class)
+        useCase(KID, mockJwt).assertErrorType(JwtError.General::class)
     }
 
     @Test
     fun `VerifyJwtSignature maps validation errors from ResolveDid`() = runTest {
-        val exception = IllegalStateException("jwt signature error")
         coEvery {
             mockVerifyJwtSignature(mockJwt, mockJwk)
-        } returns Err(JwtError.Unexpected(exception))
+        } returns Err(JwtError.createGeneralError())
 
-        useCase(KID, mockJwt).assertErrorType(JwtError.Unexpected::class)
+        useCase(KID, mockJwt).assertErrorType(JwtError.General::class)
     }
 
     private companion object {

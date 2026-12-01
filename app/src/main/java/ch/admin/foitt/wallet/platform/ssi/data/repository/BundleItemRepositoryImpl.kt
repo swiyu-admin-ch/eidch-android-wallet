@@ -14,7 +14,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class BundleItemRepositoryImpl @Inject constructor(
@@ -27,8 +26,10 @@ class BundleItemRepositoryImpl @Inject constructor(
                 bundleItemDao().deleteByIds(bundleItemIds)
             }
         }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Failed to deleted bundle items")
-            SsiError.Unexpected(throwable)
+            SsiError.createGeneralError(
+                throwable = throwable,
+                details = "Failed to delete bundle items",
+            )
         }
 
     override suspend fun getAllByCredentialId(credentialId: Long): Result<List<BundleItemEntity>, BundleItemRepositoryError> =
@@ -37,8 +38,10 @@ class BundleItemRepositoryImpl @Inject constructor(
                 bundleItemDao().getAllByCredentialId(credentialId)
             }
         }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Failed to get all verifiable credentials")
-            SsiError.Unexpected(throwable)
+            SsiError.createGeneralError(
+                throwable = throwable,
+                details = "Failed to get all verifiable credentials",
+            )
         }
 
     override suspend fun getNeverPresentedCount(credentialId: Long): Result<Int, BundleItemRepositoryError> =
@@ -47,8 +50,10 @@ class BundleItemRepositoryImpl @Inject constructor(
                 bundleItemDao().getNeverPresentedCountByCredentialId(credentialId)
             }
         }.mapError { throwable ->
-            Timber.e(t = throwable, message = "Failed to get never presented bundle item count")
-            SsiError.Unexpected(throwable)
+            SsiError.createGeneralError(
+                throwable = throwable,
+                details = "Failed to get never presented bundle item count",
+            )
         }
 
     override suspend fun updateStatusByCredentialId(
@@ -61,10 +66,7 @@ class BundleItemRepositoryImpl @Inject constructor(
                 status = status,
             )
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun onPresented(
         credentialId: Long,
@@ -74,10 +76,7 @@ class BundleItemRepositoryImpl @Inject constructor(
             bundleItemDao().onPresented(bundleItemId)
             bundleItemDao().getNextBundleItemIdToPresent(credentialId)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     private suspend fun bundleItemDao(): BundleItemEntityDao = suspendUntilNonNull {
         bundleItemDaoFlow.value

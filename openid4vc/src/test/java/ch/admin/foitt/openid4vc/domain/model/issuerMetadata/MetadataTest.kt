@@ -48,44 +48,16 @@ class MetadataTest {
     }
 
     @Test
-    fun `EdDSA proof signing algorithm is filtered out`() = runTest {
-        mockkStatic(URLUtil::class)
-        every { URLUtil.isHttpsUrl(any()) } returns true
-        val result = json.safeDecodeStringTo<IssuerCredentialInfo>(
-            createMetadata(signingAlgorithms = listOf(SigningAlgorithm.ES256.stdName, SignatureAlgorithm.EdDSA.stdName))
-        ).assertOk()
-
-        val parsedSigningAlgorithms =
-            result.credentialConfigurations.first().proofTypesSupported[ProofType.JWT]?.proofSigningAlgValuesSupported
-
-        assertEquals(listOf(SigningAlgorithm.ES256), parsedSigningAlgorithms)
-    }
-
-    @Test
-    fun `Ed25519 proof signing algorithm alias is filtered out`() = runTest {
-        mockkStatic(URLUtil::class)
-        every { URLUtil.isHttpsUrl(any()) } returns true
-        val result = json.safeDecodeStringTo<IssuerCredentialInfo>(
-            createMetadata(signingAlgorithms = listOf("Ed25519"))
-        ).assertOk()
-
-        val parsedSigningAlgorithms =
-            result.credentialConfigurations.first().proofTypesSupported[ProofType.JWT]?.proofSigningAlgValuesSupported
-
-        assertEquals(emptyList<SigningAlgorithm>(), parsedSigningAlgorithms)
-    }
-
-    @Test
     fun `metadata with only the EdDSA credential signing algorithm is accepted`() = runTest {
         mockkStatic(URLUtil::class)
         every { URLUtil.isHttpsUrl(any()) } returns true
         val result = json.safeDecodeStringTo<IssuerCredentialInfo>(
-            createMetadata(credentialSigningAlgorithms = listOf(SignatureAlgorithm.EdDSA.stdName))
+            createMetadata(credentialSigningAlgorithms = listOf(SignatureAlgorithm.Ed25519.stdName))
         ).assertOk()
 
         val parsedSignatureAlgorithms = result.credentialConfigurations.first().credentialSigningAlgValuesSupported
 
-        assertEquals(listOf(SignatureAlgorithm.EdDSA), parsedSignatureAlgorithms)
+        assertEquals(listOf(SignatureAlgorithm.Ed25519), parsedSignatureAlgorithms)
     }
 
     @Test
@@ -98,7 +70,7 @@ class MetadataTest {
 
         val parsedSignatureAlgorithms = result.credentialConfigurations.first().credentialSigningAlgValuesSupported
 
-        assertEquals(listOf(SignatureAlgorithm.EdDSA), parsedSignatureAlgorithms)
+        assertEquals(listOf(SignatureAlgorithm.Ed25519), parsedSignatureAlgorithms)
     }
 
     @Test
@@ -115,9 +87,7 @@ class MetadataTest {
         mockkStatic(URLUtil::class)
         every { URLUtil.isHttpsUrl(any()) } returns false
 
-        val result = json.safeDecodeStringTo<IssuerCredentialInfo>(createMetadata())
-
-        result.assertErrorType(JsonError.Unexpected::class)
+        json.safeDecodeStringTo<IssuerCredentialInfo>(createMetadata()).assertErrorType(JsonError.General::class)
     }
 
     fun createMetadata(
@@ -134,9 +104,9 @@ class MetadataTest {
             {
                "credential_issuer":"https://issuer-agent.domain.ch",
                "nonce_endpoint":"https://issuer-agent.domain.ch/nonce",
+               "credential_issuer_identity_trust_statement": "eyJ0eXAiOiJzd2l5dS1pZGVudGl0eS10cnVzdC1zdGF0ZW1lbnQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJkaWQ6ZXhhbXBsZTp0cnVzdC1pc3N1ZXIja2V5LTEiLCJwcm9maWxlX3ZlcnNpb24iOiJzd2lzcy1wcm9maWxlLXRydXN0OjEuMC4wIn0.eyJzdWIiOiJkaWQ6ZXhhbXBsZTphY3RvciIsImp0aSI6IjA3ZjI4OWQ1LThiMWYtNDYwNC1iZjcyLTUzYmRjYjcxZWUwNSIsImlhdCI6MTY5MDM2MDk2OCwiZXhwIjoxNzUzNDMyOTY4LCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjowLCJ1cmkiOiJodHRwczovL2V4YW1wbGUuY29tL3N0YXR1c2xpc3RzLzEifX0sImVudGl0eV9uYW1lIjoiZW50aXR5TmFtZSIsImVudGl0eV9uYW1lI2RlLUNIIjoiZW50aXR5TmFtZSBkZS1DSCIsImVudGl0eV9uYW1lI2VuLVVTIjoiZW50aXR5TmFtZSBlbi1VUyIsImlzX3N0YXRlX2FjdG9yIjpmYWxzZSwicmVnaXN0cnlfaWRzIjpbeyJ0eXBlIjoidHlwZSIsInZhbHVlIjoidmFsdWUifV19.RtmKqjvL6ZZwT5HiAnkzPQftcQR-IVS0pId0VVSYFMJRxb7jEGP3Fn55e8YSMBg0IwAiKWFNHE-aQMSSNfZJTg",
                "credential_request_encryption":{
                   "enc_values_supported":[
-                     "A128GCM",
                      "A256GCM"
                   ],
                   "zip_values_supported":[
@@ -158,7 +128,6 @@ class MetadataTest {
                },
                "credential_response_encryption":{
                   "enc_values_supported":[
-                     "A128GCM",
                      "A256GCM"
                   ],
                   "zip_values_supported":[

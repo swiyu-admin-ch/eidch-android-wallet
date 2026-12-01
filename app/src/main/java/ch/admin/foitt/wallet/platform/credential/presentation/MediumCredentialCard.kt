@@ -50,18 +50,12 @@ fun MediumCredentialCard(
     BoxWithConstraints {
         // calculate height based on the ratio but max 500dp
         val preferredHeight = min(maxWidth.div(0.68f), 500.dp)
-        val contentColor = credentialCardState.contentColor
-        if (credentialCardState.isCredentialFromBetaIssuer) {
-            DemoWatermark(
-                modifier = Modifier.height(min(maxHeight, preferredHeight)).widthIn(max = 340.dp),
-                color = contentColor,
-            )
-        }
         if (credentialCardState.useDefaultBackground) {
             CredentialBackgroundFallbackPattern(
                 modifier = Modifier.height(min(maxHeight, preferredHeight)).widthIn(max = 340.dp),
             )
         }
+        val contentColor = credentialCardState.contentColor
         MediumCredentialCardLayout(
             modifier = Modifier
                 .then(

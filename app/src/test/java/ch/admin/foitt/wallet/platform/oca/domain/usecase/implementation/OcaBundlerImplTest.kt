@@ -1,6 +1,7 @@
 package ch.admin.foitt.wallet.platform.oca.domain.usecase.implementation
 
 import ch.admin.foitt.wallet.platform.oca.domain.model.CaptureBase
+import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaError
 import ch.admin.foitt.wallet.platform.oca.domain.model.OverlaySpecType
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.Overlay
@@ -23,6 +24,7 @@ import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.MockK
+import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -95,7 +97,7 @@ class OcaBundlerImplTest {
     fun `Failing CESR validation returns an error`(): Unit = runTest {
         coEvery {
             mockOcaCesrHashValidator(json.safeDecodeStringTo<JsonObject>(elfaCaptureBase).value.toString())
-        } returns Err(OcaError.InvalidCESRHash("message"))
+        } returns Err(OcaError.createDigestMismatchError())
 
         ocaBundler(elfaExample).assertErrorType(OcaError.InvalidCESRHash::class)
     }
@@ -111,26 +113,38 @@ class OcaBundlerImplTest {
 
         val overlays = result.overlays
         assertEquals(1, overlays.size)
-        assertEquals(OverlaySpecType.LABEL_1_0, overlays[0].type)
+        assertEquals(OverlaySpecType.LABEL_1_1, overlays[0].type)
+    }
+
+    @Test
+    fun `Oca label overlay 1_0 is unsupported and filtered out`() = runTest {
+        val bundleSlot = slot<OcaBundle>()
+        coEvery { mockOcaOverlayValidator(capture(bundleSlot)) } returns Ok(emptyList())
+
+        ocaBundler(ocaBundleWithLabel1x0Overlay).assertOk()
+
+        val forwardedOverlays = bundleSlot.captured.overlays
+        assertEquals(1, forwardedOverlays.size)
+        assertEquals(OverlaySpecType.LABEL_1_1, forwardedOverlays[0].type)
     }
 
     @Test
     fun `Oca bundler maps errors from oca capture base validator`() = runTest {
-        coEvery { mockOcaCaptureBaseValidator(any()) } returns Err(OcaError.InvalidRootCaptureBase)
+        coEvery { mockOcaCaptureBaseValidator(any()) } returns Err(OcaError.createInvalidRootCaptureBaseError())
 
         ocaBundler(elfaExample).assertErrorType(OcaError.InvalidCaptureBases::class)
     }
 
     @Test
     fun `Oca bundler maps errors from oca overlay validator`() = runTest {
-        coEvery { mockOcaOverlayValidator(any()) } returns Err(OcaError.MissingMandatoryOverlay)
+        coEvery { mockOcaOverlayValidator(any()) } returns Err(OcaError.createInvalidOverlayCaptureBaseDigestError())
 
         ocaBundler(elfaExample).assertErrorType(OcaError.InvalidOverlays::class)
     }
 
     @Test
     fun `Oca bundler maps errors from getting root capture base`() = runTest {
-        coEvery { mockGetRootCaptureBase(any()) } returns Err(OcaError.InvalidRootCaptureBase)
+        coEvery { mockGetRootCaptureBase(any()) } returns Err(OcaError.createInvalidRootCaptureBaseError())
 
         ocaBundler(elfaExample).assertErrorType(OcaError.InvalidCaptureBases::class)
     }
@@ -163,11 +177,34 @@ class OcaBundlerImplTest {
     private val defaultOverlay = """
         {
           "capture_base": "digest",
+          "type": "spec/overlays/label/1.1",
+          "language": "en",
+          "attribute_labels" : {
+            "attributeKey" : "label"
+          }
+        }
+    """.trimIndent()
+
+    private val labelOverlay1x0 = """
+        {
+          "capture_base": "digest",
           "type": "spec/overlays/label/1.0",
           "language": "en",
           "attribute_labels" : {
             "attributeKey" : "label"
           }
+        }
+    """.trimIndent()
+
+    private val ocaBundleWithLabel1x0Overlay = """
+        {
+          "capture_bases": [
+            $defaultCaptureBase
+          ],
+          "overlays": [
+            $labelOverlay1x0,
+            $defaultOverlay
+          ]
         }
     """.trimIndent()
 

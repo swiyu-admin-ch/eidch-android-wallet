@@ -1,5 +1,8 @@
 package ch.admin.foitt.wallet.platform.proximity
 
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.RequestObject
 import ch.admin.foitt.swiyu.shared.proximity.ProximityState
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.CredentialPresentationError
@@ -26,6 +29,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -38,6 +42,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.kapunsdk.proximity.ProximityError
 
 @Suppress("UnusedFlow")
 class ProximityEngagementImplTest {
@@ -140,16 +145,16 @@ class ProximityEngagementImplTest {
         coVerify(exactly = 1) { mockProcessPresentationRequest(mockPresentationRequestWithRaw) }
         assertEquals(MockPresentationRequest.VALID_JWT, requestObjectSlot.captured.jwt.rawJwt)
         assertNull(requestObjectSlot.captured.clientId)
-        assertNull(requestObjectSlot.captured.redirectUri)
+        assertNull(requestObjectSlot.captured.origin)
     }
 
     @Test
     fun `Submission disconnected error is mapped`() = runTest {
-        every { mockProximityRepository.startEngagement() } returns flowOf(Err(ProximitySubmissionError.Failed()))
+        every {
+            mockProximityRepository.startEngagement()
+        } returns flowOf(Err(ProximitySubmissionError.createFailedError(mockk<ProximityError>(relaxed = true))))
 
-        val result = useCase().first()
-
-        result.assertErrorType(ProximityEngagementError.Unexpected::class)
+        useCase().first().assertErrorType(ProximityEngagementError.General::class)
     }
 
     @Test
@@ -161,7 +166,11 @@ class ProximityEngagementImplTest {
                 verificationProcessType = any(),
                 requestObject = any(),
             )
-        } returns Err(CredentialPresentationError.NetworkError)
+        } returns Err(
+            CredentialPresentationError.NetworkError(
+                ErrorOccurrence(errorCode = ErrorCodes.CredentialPresentation.generalError(), logLevel = LogLevel.DYNATRACE)
+            )
+        )
 
         val result = useCase().first()
 
@@ -175,13 +184,13 @@ class ProximityEngagementImplTest {
         val update = ProximityEngagementUpdate.Request(request = MockPresentationRequest.VALID_JWT)
         every { mockProximityRepository.startEngagement() } returns flowOf(Ok(update))
         coEvery { mockProcessPresentationRequest(mockPresentationRequestWithRaw) } returns Err(
-            CredentialPresentationError.Unexpected(throwable)
+            CredentialPresentationError.createGeneralError(throwable = throwable)
         )
 
         val result = useCase().first()
-        val error = result.assertErrorType(ProximityEngagementError.Unexpected::class)
+        val error = result.assertErrorType(ProximityEngagementError.General::class)
 
-        assertEquals(throwable, error.throwable)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     companion object {

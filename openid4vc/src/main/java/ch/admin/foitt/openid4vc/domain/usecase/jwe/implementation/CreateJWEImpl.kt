@@ -62,6 +62,6 @@ internal class CreateJWEImpl @Inject constructor() : CreateJWE {
         jwe.serialize()
     }.mapError { throwable ->
         Timber.e(t = throwable, message = "error during jwe creation")
-        JWEError.Unexpected(throwable)
+        JWEError.createGeneralError(throwable)
     }
 }

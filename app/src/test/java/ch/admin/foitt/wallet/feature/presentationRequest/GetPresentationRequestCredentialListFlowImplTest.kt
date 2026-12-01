@@ -12,7 +12,6 @@ import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
-import com.github.michaelbull.result.getError
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.every
@@ -77,16 +76,15 @@ class GetPresentationRequestCredentialListFlowImplTest {
         val exception = IllegalStateException("db error")
         coEvery {
             mockGetCredentialsWithDetailsFlow()
-        } returns flowOf(Err(SsiError.Unexpected(exception)))
+        } returns flowOf(Err(SsiError.createGeneralError(exception)))
 
         val result = getPresentationRequestCredentialListFlow(
             compatibleCredentials = setOf(mockCompatibleCredential),
         ).firstOrNull()
 
         assertNotNull(result)
-        result?.assertErrorType(PresentationRequestError.Unexpected::class)
-        val error = result?.getError() as PresentationRequestError.Unexpected
-        assertEquals(exception, error.throwable)
+        val error = result?.assertErrorType(PresentationRequestError.General::class)
+        assertEquals(exception, error?.errorOccurrence?.throwable)
     }
 
     private fun setupDefaultMocks() {

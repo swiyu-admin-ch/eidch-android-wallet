@@ -113,7 +113,7 @@ class StartOnlineSessionImplTest {
         val exception = Exception("testException")
         coEvery {
             mockRequestClientAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = useCase(testCaseId).assertErrorType(EIdRequestError.Unexpected::class)
         assertEquals(exception, error.cause)
@@ -133,7 +133,7 @@ class StartOnlineSessionImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockGenerateProofOfPossession(any(), any(), any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = useCase(testCaseId).assertErrorType(EIdRequestError.Unexpected::class)
         assertEquals(exception, error.cause)

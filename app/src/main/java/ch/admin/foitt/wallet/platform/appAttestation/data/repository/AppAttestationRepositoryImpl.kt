@@ -111,11 +111,9 @@ class AppAttestationRepositoryImpl @Inject constructor(
 
         return when {
             keyAttestations.size != amount -> Err(
-                AttestationError.ValidationError("Batch key attestation returned ${keyAttestations.size} of $amount keys")
+                AttestationError.createBatchSizeMismatchError(receivedAmount = keyAttestations.size, requestedAmount = amount)
             )
-            attestationsById.keys != requestedIds.toSet() -> Err(
-                AttestationError.ValidationError("Batch key attestation ids do not match the requested ids")
-            )
+            attestationsById.keys != requestedIds.toSet() -> Err(AttestationError.createBatchIdMismatchError())
             else -> Ok(requestedIds.map(attestationsById::getValue))
         }
     }

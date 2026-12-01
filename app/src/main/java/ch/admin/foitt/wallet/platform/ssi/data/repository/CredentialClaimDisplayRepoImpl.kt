@@ -13,7 +13,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class CredentialClaimDisplayRepoImpl @Inject constructor(
@@ -26,10 +25,7 @@ class CredentialClaimDisplayRepoImpl @Inject constructor(
         withContext(ioDispatcher) {
             dao().insertAll(credentialClaimDisplays)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun getByClaimId(
         claimId: Long,
@@ -38,10 +34,7 @@ class CredentialClaimDisplayRepoImpl @Inject constructor(
             withContext(ioDispatcher) {
                 dao().getByClaimId(claimId)
             }
-        }.mapError { throwable ->
-            Timber.e(throwable)
-            SsiError.Unexpected(throwable)
-        }
+        }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     private suspend fun dao(): CredentialClaimDisplayDao = suspendUntilNonNull { daoFlow.value }
     private val daoFlow = daoProvider.credentialClaimDisplayDaoFlow

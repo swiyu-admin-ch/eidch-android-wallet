@@ -21,18 +21,14 @@ class ActivityWithDetailsRepositoryImpl @Inject constructor(
         activityId: Long
     ): Flow<Result<ActivityWithDetails?, ActivityWithDetailsRepositoryError>> = daoFlow.flatMapLatest { dao ->
         dao?.getNullableByIdFlow(activityId)
-            ?.catchAndMap { throwable ->
-                throwable.toActivityWithDetailsRepositoryError("Error getting ActivityWithDetails? by activityId")
-            } ?: emptyFlow()
+            ?.catchAndMap(Throwable::toActivityWithDetailsRepositoryError) ?: emptyFlow()
     }
 
     override fun getByIdFlow(
         activityId: Long
     ): Flow<Result<ActivityWithDetails, ActivityWithDetailsRepositoryError>> = daoFlow.flatMapLatest { dao ->
         dao?.getByIdFlow(activityId)
-            ?.catchAndMap { throwable ->
-                throwable.toActivityWithDetailsRepositoryError("Error getting ActivityWithDetails by activityId")
-            } ?: emptyFlow()
+            ?.catchAndMap(Throwable::toActivityWithDetailsRepositoryError) ?: emptyFlow()
     }
 
     private val daoFlow = daoProvider.activityWithDetailsDao

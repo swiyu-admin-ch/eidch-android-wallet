@@ -42,6 +42,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.security.KeyPair
 
 class RequestBatchKeyAttestationImplTest {
@@ -218,7 +219,7 @@ class RequestBatchKeyAttestationImplTest {
     fun `An unresolvable attestation service url fails the batch and contacts no attestation service`() = runTest {
         every {
             mockGetAttestationUrlFromDid(actorDid)
-        } returns Err(AttestationError.Unexpected(IllegalStateException("did error")))
+        } returns Err(AttestationError.createGeneralError(IllegalStateException("did error")))
 
         useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm).assertErr()
 
@@ -231,7 +232,9 @@ class RequestBatchKeyAttestationImplTest {
 
     @Test
     fun `A challenge failure is propagated and creates no key pair`() = runTest {
-        coEvery { mockAppAttestationRepository.fetchChallenge(any()) } returns Err(AttestationError.NetworkError)
+        coEvery {
+            mockAppAttestationRepository.fetchChallenge(any())
+        } returns Err(AttestationError.createNetworkErrorError(IOException()))
 
         useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm)
             .assertErrorType(AttestationError.NetworkError::class)
@@ -247,11 +250,11 @@ class RequestBatchKeyAttestationImplTest {
         val exception = Exception("myException")
         coEvery {
             mockAppAttestationRepository.fetchBatchKeyAttestation(any(), any())
-        } returns Err(AttestationError.Unexpected(exception))
+        } returns Err(AttestationError.createGeneralError(exception))
 
         val error = useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm)
-            .assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+            .assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
 
         assertAllKeyPairsDeleted()
     }
@@ -259,11 +262,11 @@ class RequestBatchKeyAttestationImplTest {
     @Test
     fun `An attestation validation failure deletes every key pair of the batch`() = runTest {
         val exception = Exception("myException")
-        coEvery { mockValidateKeyAttestation(any(), any()) } returns Err(AttestationError.Unexpected(exception))
+        coEvery { mockValidateKeyAttestation(any(), any()) } returns Err(AttestationError.createGeneralError(exception))
 
         val error = useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm)
-            .assertErrorType(AttestationError.Unexpected::class)
-        assertEquals(exception, error.throwable)
+            .assertErrorType(AttestationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
 
         assertAllKeyPairsDeleted()
     }
@@ -272,11 +275,11 @@ class RequestBatchKeyAttestationImplTest {
     fun `A key pair creation failure deletes the key pairs created before it and sends no batch request`() = runTest {
         coEvery { mockCreateJWSKeyPairInHardware(any(), any(), any(), any(), any()) } returnsMany listOf(
             Ok(jwsKeyPairs[0]),
-            Err(KeyPairError.Unexpected(Exception("myException"))),
+            Err(KeyPairError.createGeneralError(Exception("myException"))),
         )
 
         useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm)
-            .assertErrorType(AttestationError.Unexpected::class)
+            .assertErrorType(AttestationError.General::class)
 
         coVerify(exactly = 1) { mockDeleteKeyStoreEntry(jwsKeyPairs[0].keyId) }
         coVerify(exactly = 0) { mockAppAttestationRepository.fetchBatchKeyAttestation(any(), any()) }
@@ -284,9 +287,9 @@ class RequestBatchKeyAttestationImplTest {
 
     @Test
     fun `A batch the repository could not correlate fails the whole batch and validates nothing`() = runTest {
-        coEvery { mockAppAttestationRepository.fetchBatchKeyAttestation(any(), any()) } returns Err(
-            AttestationError.ValidationError("Batch key attestation ids do not match the requested ids")
-        )
+        coEvery {
+            mockAppAttestationRepository.fetchBatchKeyAttestation(any(), any())
+        } returns Err(AttestationError.createBatchIdMismatchError())
 
         useCase(amount = AMOUNT, actorDid = actorDid, signingAlgorithm = signingAlgorithm)
             .assertErrorType(AttestationError.ValidationError::class)

@@ -18,7 +18,6 @@ import ch.admin.foitt.openid4vc.domain.usecase.CreateAnyVerifiablePresentation
 import ch.admin.foitt.openid4vc.domain.usecase.GetAuthorizationResponseConfig
 import ch.admin.foitt.openid4vc.domain.usecase.jwe.CreateJWE
 import ch.admin.foitt.openid4vc.util.SafeJsonTestInstance
-import ch.admin.foitt.openid4vc.util.assertErr
 import ch.admin.foitt.openid4vc.util.assertErrorType
 import ch.admin.foitt.openid4vc.util.assertOk
 import com.github.michaelbull.result.Err
@@ -104,7 +103,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -115,7 +114,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -126,7 +125,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -138,7 +137,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -149,7 +148,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -177,13 +176,13 @@ class GetAuthorizationResponseConfigImplTest {
     fun `For response mode 'direct_post(dot)jwt' maps errors from JWE creation`() = runTest {
         coEvery {
             mockCreateJWE(any(), any(), any(), any(), any())
-        } returns Err(JWEError.Unexpected(IllegalStateException("jwe error")))
+        } returns Err(JWEError.createGeneralError(throwable = IllegalStateException("jwe error")))
 
         useCase(
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.General::class)
     }
 
     // NOTE: This is a legacy test which is here during migration. In the proximity case
@@ -241,7 +240,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
@@ -249,15 +248,15 @@ class GetAuthorizationResponseConfigImplTest {
         val expectedThrowable = IllegalStateException("vp creation error")
         coEvery {
             mockCreateAnyVerifiablePresentation(any(), any(), any())
-        } returns Err(PresentationRequestError.Unexpected(expectedThrowable))
+        } returns Err(PresentationRequestError.createGeneralError(expectedThrowable))
 
         val error = useCase(
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErr()
+        ).assertErrorType(PresentationRequestError.General::class)
 
-        assertSame(expectedThrowable, (error as PresentationRequestError.Unexpected).throwable)
+        assertSame(expectedThrowable, error.errorOccurrence.throwable)
         coVerify(exactly = 0) { mockCreateJWE(any(), any(), any(), any(), any()) }
     }
 
@@ -269,7 +268,7 @@ class GetAuthorizationResponseConfigImplTest {
             anyCredential = mockAnyCredential,
             authorizationRequest = mockAuthorizationRequest,
             presentationContext = PresentationFlowContext(dcqlQueryId = DCQL_QUERY_ID),
-        ).assertErrorType(PresentationRequestError.Unexpected::class)
+        ).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     private val jwk = Jwk(
@@ -295,7 +294,7 @@ class GetAuthorizationResponseConfigImplTest {
         } returns Ok(VP_TOKEN)
 
         every { mockClientMetadata.jwks } returns jwks
-        every { mockClientMetadata.encryptedResponseEncValuesSupported } returns listOf(ENCRYPTION_VALUE_2, ENCRYPTION_VALUE_1)
+        every { mockClientMetadata.encryptedResponseEncValuesSupported } returns listOf(ENCRYPTION_VALUE)
 
         val payloadJsonDcql = buildJsonObject {
             put("vp_token", safeJson.safeEncodeObjectToString(mapOf(DCQL_QUERY_ID to listOf(VP_TOKEN))).value)
@@ -305,7 +304,7 @@ class GetAuthorizationResponseConfigImplTest {
         coEvery {
             mockCreateJWE(
                 algorithm = ALG_VALUE,
-                encryptionMethod = ENCRYPTION_VALUE_2,
+                encryptionMethod = ENCRYPTION_VALUE,
                 compressionAlgorithm = any(),
                 payload = safeJson.safeEncodeObjectToString(payloadJsonDcql).value,
                 encryptionKey = jwk,
@@ -324,8 +323,7 @@ class GetAuthorizationResponseConfigImplTest {
         const val KEY_TYPE = "EC"
         const val KEY_USE = "enc"
         const val ALG_VALUE = "ECDH-ES"
-        val ENCRYPTION_VALUE_1 = EncryptionAlgorithm.A128GCM.name
-        val ENCRYPTION_VALUE_2 = EncryptionAlgorithm.A256GCM.name
+        val ENCRYPTION_VALUE = EncryptionAlgorithm.A256GCM.name
         const val VP_TOKEN = "vp token"
         const val DCQL_QUERY_ID = "dcql query id"
         const val STATE = "state"

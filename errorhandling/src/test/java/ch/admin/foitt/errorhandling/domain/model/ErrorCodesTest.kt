@@ -1,5 +1,9 @@
 package ch.admin.foitt.errorhandling.domain.model
 
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.ext.list.modifierprovider.withPublicOrDefaultModifier
+import com.lemonappdev.konsist.api.ext.list.withName
+import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import kotlin.reflect.KVisibility
@@ -34,5 +38,25 @@ class ErrorCodesTest {
         )
     }
 
+    @Test
+    fun `each error code function has a KDoc description of at least $MIN_LENGTH characters`() {
+        Konsist
+            .scopeFromModule("errorhandling")
+            .objects()
+            .withName("ErrorCodes")
+            .flatMap { it.functions(includeNested = true, includeLocal = false) }
+            .withPublicOrDefaultModifier()
+            .assertTrue(
+                additionalMessage = "ErrorCodes functions need a KDoc with a description of at least $MIN_LENGTH characters",
+            ) { function ->
+                val description = function.kDoc?.description?.trim().orEmpty()
+                description.length >= MIN_LENGTH
+            }
+    }
+
     private fun ErrorCode.prefixAndCategory(): String = value.substringBeforeLast('-')
+
+    private companion object {
+        const val MIN_LENGTH = 10
+    }
 }

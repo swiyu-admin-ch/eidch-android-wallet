@@ -65,12 +65,12 @@ class GetActivityActorDisplaysFlowImplTest {
     fun `Getting activity actor displays maps errors from repository`() = runTest {
         coEvery {
             mockActivityActorDisplayWithImageRepository.getActorDisplaysWithImageByActivityIdFlow(ACTIVITY_ID)
-        } returns flowOf(Err(ActivityListError.Unexpected(IllegalStateException())))
+        } returns flowOf(Err(ActivityListError.createGeneralError(IllegalStateException())))
 
         val result = useCase(CREDENTIAL_ID).firstOrNull()
 
         assertNotNull(result)
-        result.assertErrorType(ActivityListError.Unexpected::class)
+        result.assertErrorType(ActivityListError.General::class)
     }
 
     private fun setupDefaultMocks() {

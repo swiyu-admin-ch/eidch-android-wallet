@@ -24,7 +24,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 
 class ProcessPresentationRequestImplTest {
     @MockK
@@ -120,12 +120,12 @@ class ProcessPresentationRequestImplTest {
     @Test
     fun `Processing presentation request maps errors from getting all credentials`() = runTest {
         val exception = IllegalStateException()
-        coEvery { mockVerifiableCredentialRepo.getAllIds() } returns Err(SsiError.Unexpected(exception))
+        coEvery { mockVerifiableCredentialRepo.getAllIds() } returns Err(SsiError.createGeneralError(exception))
 
         val result = useCase(mockPresentationRequestWithRaw)
 
-        val error = result.assertErrorType(CredentialPresentationError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialPresentationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -133,12 +133,12 @@ class ProcessPresentationRequestImplTest {
         val exception = IllegalStateException()
         coEvery {
             mockGetCompatibleCredentials(mockDcqlQuery)
-        } returns Err(CredentialPresentationError.Unexpected(exception))
+        } returns Err(CredentialPresentationError.createGeneralError(throwable = exception))
 
         val result = useCase(mockPresentationRequestWithRaw)
 
-        val error = result.assertErrorType(CredentialPresentationError.Unexpected::class)
-        assertEquals(exception, error.cause)
+        val error = result.assertErrorType(CredentialPresentationError.General::class)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun setupDefaultMocks() {

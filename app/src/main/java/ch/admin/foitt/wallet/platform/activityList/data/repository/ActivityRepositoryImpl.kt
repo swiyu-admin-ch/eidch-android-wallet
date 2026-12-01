@@ -20,7 +20,7 @@ import ch.admin.foitt.wallet.platform.database.domain.model.NonComplianceReasonD
 import ch.admin.foitt.wallet.platform.database.domain.usecase.RunInTransaction
 import ch.admin.foitt.wallet.platform.di.IoDispatcher
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
-import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.suspendUntilNonNull
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.runSuspendCatching
@@ -34,7 +34,6 @@ class ActivityRepositoryImpl @Inject constructor(
     daoProvider: DaoProvider,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val runInTransaction: RunInTransaction,
-    private val getImageDataFromUri: GetImageDataFromUri,
     private val getLocalizedDisplay: GetLocalizedDisplay,
 ) : ActivityRepository {
     override suspend fun saveActivity(
@@ -50,7 +49,7 @@ class ActivityRepositoryImpl @Inject constructor(
                 credentialId = credentialId,
                 type = activityType,
                 actorTrust = actorDisplayData.trustStatus,
-                vcSchemaTrust = actorDisplayData.vcSchemaTrustStatus,
+                vcSchemaTrust = VcSchemaTrustStatus.TRUSTED,
                 actorCompliance = actorDisplayData.actorComplianceState,
                 nonComplianceData = nonComplianceData,
             )
@@ -81,10 +80,9 @@ class ActivityRepositoryImpl @Inject constructor(
                     }
                 }
 
-                val images = actorDisplayData.image?.associateBy { it.locale } ?: emptyMap()
                 val imageDatas = actorDisplayData.imageData?.associateBy { it.locale } ?: emptyMap()
                 val names = actorDisplayData.name?.associateBy { it.locale } ?: emptyMap()
-                val locales = images.keys + imageDatas.keys + names.keys
+                val locales = imageDatas.keys + names.keys
 
                 val messageDigest = MessageDigest.getInstance("SHA-256")
 
@@ -111,9 +109,7 @@ class ActivityRepositoryImpl @Inject constructor(
             }
 
             activityId
-        }.mapError { throwable ->
-            throwable.toActivityRepositoryError("error when saving activity list entry")
-        }
+        }.mapError(Throwable::toActivityRepositoryError)
     }
 
     private suspend fun saveActivityActorDisplayFromLocales(
@@ -131,12 +127,6 @@ class ActivityRepositoryImpl @Inject constructor(
                 displays = actorDisplayData.imageData.orEmpty(),
                 preferredLocaleString = locale,
             )?.value
-                ?: getLocalizedDisplay(
-                    displays = actorDisplayData.image.orEmpty(),
-                    preferredLocaleString = locale,
-                )?.value?.let { imageUri ->
-                    getImageDataFromUri(imageUri)
-                }
 
             val imageHash = imageData?.let {
                 val hash = messageDigest.digest(it).toHexString()

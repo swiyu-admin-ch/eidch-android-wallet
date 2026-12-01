@@ -1,6 +1,8 @@
 package ch.admin.foitt.wallet.platform.credentialStatus.domain.usecase.implementation
 
 import ch.admin.foitt.didResolver.domain.DidResolverHelper
+import ch.admin.foitt.errorhandling.domain.model.mapTo
+import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.CredentialStatusError
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.TokenStatusList
 import ch.admin.foitt.wallet.platform.credentialStatus.domain.model.TokenStatusListProperties
@@ -92,7 +94,7 @@ class FetchStatusFromTokenStatusListImplTest {
         } returns Err(exception)
 
         useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties)
-            .assertErrorType(CredentialStatusError.Unexpected::class)
+            .assertErrorType(CredentialStatusError.General::class)
     }
 
     @Test
@@ -120,45 +122,45 @@ class FetchStatusFromTokenStatusListImplTest {
         val exception = IllegalStateException("message")
         coEvery {
             mockCredentialStatusRepository.fetchTokenStatusListJwt(any())
-        } returns Err(CredentialStatusError.Unexpected(exception))
+        } returns Err(CredentialStatusError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     @Test
     fun `Fetching token status maps error from validating status list`(): Unit = runTest {
         val exception = IllegalStateException("message")
-        coEvery { mockValidateTokenStatusList(any(), any(), any()) } returns Err(CredentialStatusError.Unexpected(exception))
+        coEvery {
+            mockValidateTokenStatusList(any(), any(), any())
+        } returns Err(CredentialStatusError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     @Test
     fun `Fetching token status with DidDocumentDeactivated error will return Unexpected error`(): Unit = runTest {
-        val exception = CredentialStatusError.Unexpected(null)
-        coEvery { mockValidateTokenStatusList(any(), any(), any()) } returns Err(CredentialStatusError.DidDocumentDeactivated)
+        coEvery {
+            mockValidateTokenStatusList(any(), any(), any())
+        } returns Err(JwtError.createDidDocumentDeactivatedError().mapTo(CredentialStatusError::DidDocumentDeactivated))
 
-        val result = useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties)
-
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception, error)
+        useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties).assertErrorType(CredentialStatusError.General::class)
     }
 
     @Test
     fun `Fetching token status maps error from parsing status list`(): Unit = runTest {
         val exception = IllegalStateException("parsing error")
-        coEvery { mockParseTokenStatusList(any(), any()) } returns Err(CredentialStatusError.Unexpected(exception))
+        coEvery { mockParseTokenStatusList(any(), any()) } returns Err(CredentialStatusError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ISSUER, mockTokenStatusListProperties)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     private fun setupDefaultMocks() {

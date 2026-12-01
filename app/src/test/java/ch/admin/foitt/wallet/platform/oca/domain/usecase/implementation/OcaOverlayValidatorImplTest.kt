@@ -9,7 +9,7 @@ import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaError
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.BrandingOverlay1x1
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.DataSourceOverlay2x0
-import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x0
+import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x1
 import ch.admin.foitt.wallet.platform.oca.domain.usecase.OcaOverlayValidator
 import ch.admin.foitt.wallet.platform.oca.mock.OverlayMocks.ocaBundleWithEntryButWithoutEntryCodeOverlay
 import ch.admin.foitt.wallet.platform.oca.mock.OverlayMocks.ocaBundleWithEntryKeyNotInEntryCodes
@@ -169,7 +169,7 @@ class OcaOverlayValidatorImplTest {
             ),
         ),
         overlays = listOf(
-            LabelOverlay1x0(
+            LabelOverlay1x1(
                 captureBaseDigest = "validDigest",
                 language = languageCode,
                 attributeLabels = mapOf(

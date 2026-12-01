@@ -30,74 +30,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.unit.Dp
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.badges.domain.model.BadgeType
 import ch.admin.foitt.wallet.platform.composables.presentation.spaceBarKeyClickable
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.replaceContentDescription
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
-
-@Composable
-fun TrustBadge(
-    trustStatus: TrustStatus,
-    onClick: (BadgeType.ActorInfoBadge) -> Unit,
-) = when (trustStatus) {
-    TrustStatus.TRUSTED -> TrustBadgeTrusted(onClick = onClick)
-    TrustStatus.NOT_TRUSTED -> TrustBadgeNotTrusted(onClick = onClick)
-    TrustStatus.TRUSTED_PROXIMITY_VERIFIER -> TrustBadgeTrusted(
-        badgeType = BadgeType.ActorInfoBadge.VerifiedCheckApp,
-        onClick = onClick,
-    )
-    TrustStatus.NOT_TRUSTED_PROXIMITY_VERIFIER -> TrustBadgeNotTrusted(
-        badgeType = BadgeType.ActorInfoBadge.NotVerifiedCheckApp,
-        onClick = onClick,
-    )
-    TrustStatus.EXTERNAL -> TrustBadgeNotInSystem(onClick = onClick)
-    TrustStatus.UNKNOWN -> {}
-}
-
-@Composable
-fun NonComplianceBadge(
-    actorComplianceState: ActorComplianceState,
-    onClick: (BadgeType.ActorInfoBadge) -> Unit,
-) = when (actorComplianceState) {
-    ActorComplianceState.REPORTED -> NonCompliantActorBadge(
-        onClick = onClick,
-    )
-
-    ActorComplianceState.NOT_REPORTED,
-    ActorComplianceState.UNKNOWN -> {
-    }
-}
-
-@Composable
-fun LegitimateActorBadge(
-    actorType: ActorType,
-    vcSchemaTrustStatus: VcSchemaTrustStatus,
-    onClick: (BadgeType.ActorInfoBadge) -> Unit,
-) = when (actorType) {
-    ActorType.ISSUER if vcSchemaTrustStatus == VcSchemaTrustStatus.TRUSTED -> {
-        LegitimateIssuerBadge(onClick = onClick)
-    }
-
-    ActorType.ISSUER if vcSchemaTrustStatus == VcSchemaTrustStatus.NOT_TRUSTED -> {
-        NonLegitimateIssuerBadge(onClick = onClick)
-    }
-
-    ActorType.VERIFIER if vcSchemaTrustStatus == VcSchemaTrustStatus.TRUSTED -> {
-        LegitimateVerifierBadge(onClick = onClick)
-    }
-
-    ActorType.VERIFIER if vcSchemaTrustStatus == VcSchemaTrustStatus.NOT_TRUSTED -> {
-        NonLegitimateVerifierBadge(onClick = onClick)
-    }
-
-    else -> {}
-}
 
 @Composable
 fun TrustBadgeTrusted(

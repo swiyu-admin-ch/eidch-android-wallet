@@ -125,15 +125,36 @@ internal object MockFetchCredential {
     val verifiableCredentialParamsHardwareBinding = mockk<VerifiableCredentialParams> {
         every { proofTypeConfig } returns proofTypeConfigHardwareBinding
         every { isBatch } returns false
+        stubCopyWithoutTxCode()
     }
 
     val verifiableCredentialParamsSoftwareBinding = mockk<VerifiableCredentialParams> {
         every { proofTypeConfig } returns proofTypeConfigSoftwareBinding
         every { isBatch } returns false
+        stubCopyWithoutTxCode()
     }
 
     val verifiableCredentialParamsNoBinding = mockk<VerifiableCredentialParams> {
         every { proofTypeConfig } returns null
         every { isBatch } returns false
+        stubCopyWithoutTxCode()
+    }
+
+    private fun VerifiableCredentialParams.stubCopyWithoutTxCode() {
+        every {
+            copy(
+                proofTypeConfig = any(),
+                tokenEndpoint = any(),
+                dpopSigningAlgValuesSupported = any(),
+                grants = any(),
+                issuerEndpoint = any(),
+                credentialEndpoint = any(),
+                deferredCredentialEndpoint = any(),
+                credentialConfiguration = any(),
+                nonceEndpoint = any(),
+                isBatch = any(),
+                txCode = null
+            )
+        } returns this
     }
 }

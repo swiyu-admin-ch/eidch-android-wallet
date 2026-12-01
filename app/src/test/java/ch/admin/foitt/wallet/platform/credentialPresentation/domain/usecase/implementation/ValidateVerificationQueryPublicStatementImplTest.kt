@@ -92,30 +92,30 @@ class ValidateVerificationQueryPublicStatementImplTest {
 
     @Test
     fun `JWT validation error is mapped`() = runTest {
-        coEvery { mockValidateTrustStatementJwt(mockVqPsJwt) } returns Err(TrustRegistryError.Unexpected(null))
+        coEvery { mockValidateTrustStatementJwt(mockVqPsJwt) } returns Err(TrustRegistryError.createGeneralError(null))
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `Invalid vqPS type returns error`() = runTest {
+    fun `Invalid vqPS type returns a validation error`() = runTest {
         every { mockVqPsJwt.type } returns "wrong-type"
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `Mismatching actorDid returns error`() = runTest {
+    fun `Mismatching actorDid returns a validation error`() = runTest {
         every { mockVqPsJwt.subject } returns "other-did"
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
-    fun `Missing keyId returns error`() = runTest {
+    fun `Missing keyId returns a validation error`() = runTest {
         every { mockVqPsJwt.keyId } returns null
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -123,20 +123,20 @@ class ValidateVerificationQueryPublicStatementImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockIsTrustedDid(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `Invalid vqPsRequest type returns error`() = runTest {
+    fun `Invalid vqPsRequest type returns a validation error`() = runTest {
         val vqPsRequest = VqPsRequest(type = "wrong-type", scope = "test-scope", query = mockk())
         val payload = mapOf(
             VerificationQueryPublicStatement.CLAIM_NAME_REQUEST to safeJson.json.encodeToJsonElement(VqPsRequest.serializer(), vqPsRequest)
         )
         every { mockVqPsJwt.payloadJson } returns JsonObject(payload)
 
-        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(mockVqPsJwt, ACTOR_DID).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     private fun setupDefaultMocks() {

@@ -89,7 +89,7 @@ class UpdateCredentialStatusImplTest {
         useCase(CREDENTIAL_ID).assertOk()
 
         coVerify(exactly = 1) {
-            mockFetchCredentialStatus.invoke(any(), any())
+            mockFetchCredentialStatus(any(), any())
             mockBundleItemRepo.updateStatusByCredentialId(any(), any())
         }
     }
@@ -101,7 +101,7 @@ class UpdateCredentialStatusImplTest {
         useCase(CREDENTIAL_ID).assertOk()
 
         coVerify(exactly = 1) {
-            mockFetchCredentialStatus.invoke(any(), any())
+            mockFetchCredentialStatus(any(), any())
             mockBundleItemRepo.updateStatusByCredentialId(any(), any())
         }
     }
@@ -124,12 +124,12 @@ class UpdateCredentialStatusImplTest {
         val exception = Exception("exception")
         coEvery {
             mockGetAllAnyCredentialsByCredentialId(any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val result = useCase(CREDENTIAL_ID)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     @Test
@@ -157,12 +157,12 @@ class UpdateCredentialStatusImplTest {
     @Test
     fun `Updating credential status maps errors from fetching status update`() = runTest(testDispatcher) {
         val exception = Exception("exception")
-        coEvery { mockFetchCredentialStatus(any(), any()) } returns Err(CredentialStatusError.Unexpected(exception))
+        coEvery { mockFetchCredentialStatus(any(), any()) } returns Err(CredentialStatusError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ID)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     @Test
@@ -170,12 +170,12 @@ class UpdateCredentialStatusImplTest {
         val exception = Exception("exception")
         coEvery {
             mockBundleItemRepo.updateStatusByCredentialId(CREDENTIAL_ID, any())
-        } returns Err(SsiError.Unexpected(exception))
+        } returns Err(SsiError.createGeneralError(exception))
 
         val result = useCase(CREDENTIAL_ID)
 
-        val error = result.assertErrorType(CredentialStatusError.Unexpected::class)
-        assertEquals(exception.message, error.cause?.message)
+        val error = result.assertErrorType(CredentialStatusError.General::class)
+        assertEquals(exception.message, error.errorOccurrence.throwable?.message)
     }
 
     private fun setupDefaultMocks() {

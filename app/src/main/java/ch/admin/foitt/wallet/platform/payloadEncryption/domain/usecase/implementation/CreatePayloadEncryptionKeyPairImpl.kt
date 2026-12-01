@@ -28,11 +28,7 @@ class CreatePayloadEncryptionKeyPairImpl @Inject constructor(
 
         val enc = EncryptionAlgorithm.entries.firstOrNull { algorithm ->
             algorithm.name in credentialResponseEncryption.encValuesSupported
-        } ?: return@coroutineBinding Err(
-            PayloadEncryptionError.Unexpected(
-                IllegalStateException("No supported enc value in ${credentialResponseEncryption.encValuesSupported}")
-            )
-        ).bind<PayloadEncryptionKeyPair>()
+        } ?: Err(PayloadEncryptionError.createUnsupportedEncryptionError(credentialResponseEncryption.encValuesSupported)).bind()
 
         PayloadEncryptionKeyPair(
             keyPair = keyPair,

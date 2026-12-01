@@ -15,13 +15,13 @@ import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredential
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithDisplaysAndClusters
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithDisplaysAndClustersRepository
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.mock.MockCredentialDetail.claims
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
-import com.github.michaelbull.result.getError
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.every
@@ -48,6 +48,9 @@ class GetPresentationRequestFlowImplTest {
     lateinit var mockMapToCredentialClaimCluster: MapToCredentialClaimCluster
 
     @MockK
+    lateinit var mockGetCredentialDisplay: GetCredentialDisplay
+
+    @MockK
     lateinit var mockCredentialWithDisplaysAndClusters: VerifiableCredentialWithDisplaysAndClusters
 
     val mockRequestedPath = listOf(ClaimsPathPointerComponent.String("claimKey"))
@@ -71,6 +74,7 @@ class GetPresentationRequestFlowImplTest {
             mockCredentialWithDisplaysAndClustersRepository,
             mockMapToCredentialDisplayData,
             mockMapToCredentialClaimCluster,
+            mockGetCredentialDisplay,
         )
 
         setupDefaultMocks()
@@ -96,8 +100,8 @@ class GetPresentationRequestFlowImplTest {
     fun `Getting the presentation request flow maps errors from the repository`() = runTest {
         val exception = IllegalStateException("db error")
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID1)
-        } returns flowOf(Err(SsiError.Unexpected(exception)))
+            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID1)
+        } returns flowOf(Err(SsiError.createGeneralError(exception)))
 
         val result = getPresentationRequestFlow(
             id = CREDENTIAL_ID1,
@@ -105,9 +109,8 @@ class GetPresentationRequestFlowImplTest {
         ).firstOrNull()
 
         assertNotNull(result)
-        result?.assertErrorType(PresentationRequestError.Unexpected::class)
-        val error = result?.getError() as PresentationRequestError.Unexpected
-        assertEquals(exception, error.throwable)
+        val error = result?.assertErrorType(PresentationRequestError.General::class)
+        assertEquals(exception, error?.errorOccurrence?.throwable)
     }
 
     @Test
@@ -115,7 +118,7 @@ class GetPresentationRequestFlowImplTest {
         val exception = IllegalStateException("map to credential claim display data error")
         coEvery {
             mockMapToCredentialDisplayData(any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val result = getPresentationRequestFlow(
             id = CREDENTIAL_ID1,
@@ -123,18 +126,21 @@ class GetPresentationRequestFlowImplTest {
         ).firstOrNull()
 
         assertNotNull(result)
-        result?.assertErrorType(PresentationRequestError.Unexpected::class)
+        result?.assertErrorType(PresentationRequestError.General::class)
     }
 
     private fun setupDefaultMocks() {
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithDisplaysAndClustersFlowById(CREDENTIAL_ID1)
+            mockCredentialWithDisplaysAndClustersRepository.getVerifiableCredentialWithClustersFlowById(CREDENTIAL_ID1)
         } returns flowOf(Ok(mockCredentialWithDisplaysAndClusters))
+
+        coEvery {
+            mockGetCredentialDisplay(any())
+        } returns flowOf(Ok(MockCredentialDetail.credentialDisplays))
 
         every {
             mockCredentialWithDisplaysAndClusters.verifiableCredential
         } returns mockVerifiableCredential
-        every { mockCredentialWithDisplaysAndClusters.credentialDisplays } returns MockCredentialDetail.credentialDisplays
         every { mockCredentialWithDisplaysAndClusters.clusters } returns listOf(
             ClusterWithDisplaysAndClaims(
                 clusterWithDisplays = mockClusterWithDisplays,
@@ -146,7 +152,7 @@ class GetPresentationRequestFlowImplTest {
         every { mockClusterWithDisplays.cluster } returns mockCredentialClaimClusterEntity
         every { mockCredentialClaimClusterEntity.path } returns "[]"
         coEvery {
-            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithDisplaysAndClustersFlowById(
+            mockCredentialWithDisplaysAndClustersRepository.getNullableVerifiableCredentialWithClustersFlowById(
                 CREDENTIAL_ID1
             )
         } returns flowOf(Ok(mockCredentialWithDisplaysAndClusters))

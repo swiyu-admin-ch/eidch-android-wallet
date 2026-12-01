@@ -14,6 +14,7 @@ dependencies {
 
     // Unit tests
     testImplementation(libs.kotlin.reflect)
+    testImplementation(libs.konsist)
 
     val junitBom = platform(libs.junit.jupiter.bom)
     testImplementation(junitBom)

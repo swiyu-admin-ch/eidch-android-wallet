@@ -1,12 +1,12 @@
 package ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.repository
 
-import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUiDocumentType
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdDocumentSelection
 import kotlinx.coroutines.flow.StateFlow
 
 interface EidApplicationProcessRepository {
     val hasLegalGuardian: StateFlow<Boolean>
     fun setHasLegalGuardian(hasLegalGuardian: Boolean)
 
-    val documentType: StateFlow<EIdUiDocumentType>
-    fun setDocumentType(eIdUiDocumentType: EIdUiDocumentType)
+    val documentSelection: StateFlow<EIdDocumentSelection>
+    fun setDocumentSelection(eIdDocumentSelection: EIdDocumentSelection)
 }

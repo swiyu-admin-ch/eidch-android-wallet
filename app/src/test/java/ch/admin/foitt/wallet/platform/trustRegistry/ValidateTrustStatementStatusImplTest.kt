@@ -72,12 +72,12 @@ class ValidateTrustStatementStatusImplTest {
     }
 
     @Test
-    fun `A jwt missing the status returns an error`() = runTest {
+    fun `A jwt missing the status returns a validation error`() = runTest {
         every { mockTrustStatement.payloadJson } returns buildJsonObject {}
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -88,16 +88,16 @@ class ValidateTrustStatementStatusImplTest {
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
-    fun `A jwt missing the kid returns an error`() = runTest {
+    fun `A jwt missing the kid returns a validation error`() = runTest {
         every { mockTrustStatement.keyId } returns null
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.ValidationError::class)
     }
 
     @Test
@@ -109,7 +109,7 @@ class ValidateTrustStatementStatusImplTest {
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test
@@ -117,11 +117,11 @@ class ValidateTrustStatementStatusImplTest {
         val exception = IllegalStateException("did error")
         coEvery {
             mockFetchCredentialStatus(any(), any())
-        } returns Err(CredentialStatusError.Unexpected(exception))
+        } returns Err(CredentialStatusError.createGeneralError(exception))
 
         useCase(
             trustStatement = mockTrustStatement,
-        ).assertErrorType(TrustRegistryError.Unexpected::class)
+        ).assertErrorType(TrustRegistryError.General::class)
     }
 
     private fun setupDefaultMocks() {

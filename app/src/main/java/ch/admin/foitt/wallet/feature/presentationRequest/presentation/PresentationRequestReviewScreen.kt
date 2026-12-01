@@ -11,6 +11,7 @@ import ch.admin.foitt.wallet.platform.composables.Buttons
 import ch.admin.foitt.wallet.platform.composables.presentation.ScreenMainImage
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.ScrollableColumnWithPicture
 import ch.admin.foitt.wallet.platform.composables.presentation.layout.WalletLayouts
+import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletTexts
 import ch.admin.foitt.wallet.theme.WalletTheme
@@ -59,6 +60,17 @@ private fun PresentationRequestReviewScreenContent(
         Spacer(modifier = Modifier.height(Sizes.s06))
         WalletTexts.BodyLarge(
             text = stringResource(R.string.tk_present_review_unregisteredRequestWarning_secondary)
+        )
+    }
+}
+
+@WalletAllScreenPreview
+@Composable
+private fun PresentationRequestScreenPreview() {
+    WalletTheme {
+        PresentationRequestReviewScreenContent(
+            onProceed = {},
+            onCancel = {},
         )
     }
 }

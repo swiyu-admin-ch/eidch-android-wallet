@@ -31,12 +31,10 @@ internal class VerifyJwtSignatureImpl @Inject constructor() : VerifyJwtSignature
         val valid = runSuspendCatching {
             val verifier = createVerifier(publicKey)
             verifier.verify(header, signingInput, signature)
-        }.mapError { throwable ->
-            throwable.toVerifyJwtSignatureError("jws signature validation failed")
-        }.bind()
+        }.mapError(Throwable::toVerifyJwtSignatureError).bind()
 
         if (!valid) {
-            return@binding Err(JwtError.InvalidJwt).bind<Unit>()
+            Err(JwtError.createInvalidSignatureError()).bind()
         }
     }
 

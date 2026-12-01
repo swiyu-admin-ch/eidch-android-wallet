@@ -14,7 +14,6 @@ import com.github.michaelbull.result.coroutines.runSuspendCatching
 import com.github.michaelbull.result.mapError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class CredentialRepoImpl @Inject constructor(
@@ -26,19 +25,13 @@ class CredentialRepoImpl @Inject constructor(
         withContext(ioDispatcher) {
             credentialDao().getAll()
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun getById(id: Long): Result<Credential, CredentialRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
             credentialDao().getById(id)
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     override suspend fun deleteById(id: Long): Result<Unit, CredentialRepositoryError> = runSuspendCatching {
         withContext(ioDispatcher) {
@@ -46,10 +39,7 @@ class CredentialRepoImpl @Inject constructor(
             // also clean up images without children
             imageDao().deleteImagesWithoutChildren()
         }
-    }.mapError { throwable ->
-        Timber.e(throwable)
-        SsiError.Unexpected(throwable)
-    }
+    }.mapError { throwable -> SsiError.createGeneralError(throwable) }
 
     private suspend fun credentialDao(): CredentialDao = suspendUntilNonNull { credentialDaoFlow.value }
     private suspend fun imageDao(): ImageEntityDao = suspendUntilNonNull { imageDaoFlow.value }

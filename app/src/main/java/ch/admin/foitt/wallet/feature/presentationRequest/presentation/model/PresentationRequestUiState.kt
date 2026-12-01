@@ -25,7 +25,6 @@ data class PresentationRequestUiState(
                     backgroundColor = Color.Unspecified,
                     contentColor = Color.Unspecified,
                     borderColor = Color.Unspecified,
-                    isCredentialFromBetaIssuer = false,
                 ),
                 requestedClaims = emptyList(),
                 claimBadgesUiStates = emptyList(),

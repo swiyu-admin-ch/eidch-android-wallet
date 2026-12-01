@@ -7,7 +7,6 @@ import ch.admin.foitt.wallet.platform.credential.domain.usecase.EvaluateBatchSiz
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import com.github.michaelbull.result.Result
-import timber.log.Timber
 import javax.inject.Inject
 
 class EvaluateBatchSizeImpl @Inject constructor() : EvaluateBatchSize {
@@ -15,13 +14,16 @@ class EvaluateBatchSizeImpl @Inject constructor() : EvaluateBatchSize {
         issuerCredentialInfo: IssuerCredentialInfo,
     ): Result<BatchSize, CredentialError.InvalidIssuerCredentialInfo> {
         val batchSize = issuerCredentialInfo.batchCredentialIssuance?.batchSize
-            ?: return Err(CredentialError.InvalidIssuerCredentialInfo)
+            ?: return Err(CredentialError.createInvalidBatchSizeError())
 
         return if (batchSize >= MIN_BATCH_SIZE) {
             Ok(batchSize.coerceAtMost(MAX_BATCH_SIZE))
         } else {
-            Timber.e("Batch size below minimum: $batchSize, min: $MIN_BATCH_SIZE")
-            Err(CredentialError.InvalidIssuerCredentialInfo)
+            Err(
+                CredentialError.createInvalidBatchSizeError(
+                    details = "Batch size below minimum: $batchSize, min: $MIN_BATCH_SIZE"
+                )
+            )
         }
     }
 

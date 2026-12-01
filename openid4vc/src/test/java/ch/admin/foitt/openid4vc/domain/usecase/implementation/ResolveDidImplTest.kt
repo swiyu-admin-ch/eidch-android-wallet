@@ -39,7 +39,7 @@ class ResolveDidImplTest {
     }
 
     @Test
-    fun `failure to use did-resolver returns ResolveDidError_Unexpected`() = runTest {
-        useCase("didString").assertErrorType(ResolveDidError.Unexpected::class)
+    fun `failure to use did-resolver returns ResolveDidError_General`() = runTest {
+        useCase("didString").assertErrorType(ResolveDidError.General::class)
     }
 }

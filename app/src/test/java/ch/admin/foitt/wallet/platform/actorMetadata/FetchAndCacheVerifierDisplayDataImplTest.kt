@@ -22,12 +22,10 @@ import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.Verifi
 import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.navigation.domain.model.ComponentScope
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV1TrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityV1TrustStatement
+import ch.admin.foitt.wallet.platform.utils.domain.usecase.GetImageDataFromUri
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
@@ -53,9 +51,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
     private lateinit var mockGetActorEnvironment: GetActorEnvironment
 
     @MockK
-    private lateinit var mockProcessIdentityV1TrustStatement: ProcessIdentityV1TrustStatement
-
-    @MockK
     private lateinit var mockInitializeActorForScope: InitializeActorForScope
 
     @MockK
@@ -65,10 +60,13 @@ class FetchAndCacheVerifierDisplayDataImplTest {
     private lateinit var mockClientIdentifier: ClientIdentifier
 
     @MockK
-    private lateinit var mockIdentityTrustStatement: IdentityV1TrustStatement
+    private lateinit var mockIdentityTrustStatement: IdentityV2TrustStatement
 
     @MockK
     private lateinit var mockFetchTrustForVerification: FetchTrustForVerification
+
+    @MockK
+    private lateinit var mockGetImageDataFromUri: GetImageDataFromUri
 
     private lateinit var useCase: FetchAndCacheVerifierDisplayData
 
@@ -79,6 +77,7 @@ class FetchAndCacheVerifierDisplayDataImplTest {
             getActorEnvironment = mockGetActorEnvironment,
             initializeActorForScope = mockInitializeActorForScope,
             fetchTrustForVerification = mockFetchTrustForVerification,
+            getImageDataFromUri = mockGetImageDataFromUri,
         )
 
         setupDefaultMocks()
@@ -94,7 +93,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         coEvery { mockFetchTrustForVerification(any()) } returns Ok(
             TrustCheckResult(
                 identityTrustStatement = mockIdentityTrustStatement,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 nonComplianceData = nonComplianceData,
             )
         )
@@ -102,14 +100,12 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val expectedActorDisplayData = ActorDisplayData(
             name = mockTrustedNamesDisplay,
-            image = mockMetadataLogoDisplays,
+            imageData = mockMetadataLogoDisplays,
             trustStatus = TrustStatus.TRUSTED,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
             preferredLanguage = null,
             actorType = ActorType.VERIFIER,
             actorComplianceState = actorComplianceState,
@@ -119,7 +115,10 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         coVerifyOrder {
             mockGetActorEnvironment(clientId)
             mockFetchTrustForVerification(mockAuthorizationRequest)
-            mockInitializeActorForScope(expectedActorDisplayData, componentScope = ComponentScope.Verifier)
+            mockInitializeActorForScope(
+                actorDisplayData = expectedActorDisplayData,
+                componentScope = ComponentScope.Verifier
+            )
         }
     }
 
@@ -128,28 +127,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
-        ).assertOk()
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerifyOrder {
-            mockInitializeActorForScope.invoke(
-                actorDisplayData = capture(capturedDisplayData),
-                componentScope = ComponentScope.Verifier
-            )
-        }
-
-        assertEquals(TrustStatus.TRUSTED, capturedDisplayData.captured.trustStatus)
-    }
-
-    @Test
-    fun `A valid trust statement from our beta ecosystem will display as trusted`(): Unit = runTest {
-        coEvery { mockGetActorEnvironment(any()) } returns ActorEnvironment.BETA
-
-        useCase(
-            authorizationRequest = mockAuthorizationRequest,
-            verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -168,38 +145,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         coEvery { mockFetchTrustForVerification(any()) } returns Ok(
             TrustCheckResult(
                 identityTrustStatement = null,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
-                nonComplianceData = nonComplianceData,
-            )
-        )
-        coEvery { mockProcessIdentityV1TrustStatement(clientId) } returns trustRegistryError
-
-        useCase(
-            authorizationRequest = mockAuthorizationRequest,
-            verificationProcessType = VerificationProcessType.NETWORK,
-            null
-        ).assertOk()
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerifyOrder {
-            mockInitializeActorForScope.invoke(
-                actorDisplayData = capture(capturedDisplayData),
-                componentScope = ComponentScope.Verifier
-            )
-        }
-
-        assertEquals(TrustStatus.NOT_TRUSTED, capturedDisplayData.captured.trustStatus)
-    }
-
-    @Test
-    fun `An invalid trust statement from our beta ecosystem will display as not trusted`(): Unit = runTest {
-        coEvery { mockGetActorEnvironment(any()) } returns ActorEnvironment.BETA
-        coEvery { mockProcessIdentityV1TrustStatement(clientId) } returns trustRegistryError
-
-        coEvery { mockFetchTrustForVerification(any()) } returns Ok(
-            TrustCheckResult(
-                identityTrustStatement = null,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
                 nonComplianceData = nonComplianceData,
             )
         )
@@ -207,7 +152,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -228,7 +172,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -245,12 +188,10 @@ class FetchAndCacheVerifierDisplayDataImplTest {
     @Test
     fun `An invalid trust statement not from our ecosystem will display as external`(): Unit = runTest {
         coEvery { mockGetActorEnvironment(any()) } returns ActorEnvironment.EXTERNAL
-        coEvery { mockProcessIdentityV1TrustStatement(clientId) } returns trustRegistryError
 
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -265,65 +206,10 @@ class FetchAndCacheVerifierDisplayDataImplTest {
     }
 
     @Test
-    fun `A non-trusted vcSchema will display as not trusted`(): Unit = runTest {
-        coEvery { mockFetchTrustForVerification(any()) } returns Ok(
-            TrustCheckResult(
-                identityTrustStatement = mockIdentityTrustStatement,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
-                nonComplianceData = nonComplianceData,
-            )
-        )
-
-        useCase(
-            authorizationRequest = mockAuthorizationRequest,
-            verificationProcessType = VerificationProcessType.NETWORK,
-            null
-        ).assertOk()
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerify {
-            mockInitializeActorForScope.invoke(
-                actorDisplayData = capture(capturedDisplayData),
-                componentScope = ComponentScope.Verifier
-            )
-        }
-
-        assertEquals(VcSchemaTrustStatus.NOT_TRUSTED, capturedDisplayData.captured.vcSchemaTrustStatus)
-    }
-
-    @Test
-    fun `A unprotected vcSchema will display as unprotected`(): Unit = runTest {
-        coEvery { mockFetchTrustForVerification(any()) } returns Ok(
-            TrustCheckResult(
-                identityTrustStatement = mockIdentityTrustStatement,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
-                nonComplianceData = nonComplianceData,
-            )
-        )
-
-        useCase(
-            authorizationRequest = mockAuthorizationRequest,
-            verificationProcessType = VerificationProcessType.NETWORK,
-            null
-        ).assertOk()
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerify {
-            mockInitializeActorForScope.invoke(
-                actorDisplayData = capture(capturedDisplayData),
-                componentScope = ComponentScope.Verifier
-            )
-        }
-
-        assertEquals(VcSchemaTrustStatus.UNPROTECTED, capturedDisplayData.captured.vcSchemaTrustStatus)
-    }
-
-    @Test
     fun `Valid trust statement data is shown first`(): Unit = runTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -333,17 +219,14 @@ class FetchAndCacheVerifierDisplayDataImplTest {
 
         assertEquals(mockTrustedNamesDisplay, capturedDisplayData.captured.name)
         // logo of the trust statement is ignored for now -> metadata logo is used instead
-        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.image)
+        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.imageData)
     }
 
     @Test
     fun `In case of invalid trust statement, falls back to the presentation request metadata`(): Unit = runTest {
-        coEvery { mockProcessIdentityV1TrustStatement.invoke(did = any()) } returns trustRegistryError
-
         coEvery { mockFetchTrustForVerification(any()) } returns Ok(
             TrustCheckResult(
                 identityTrustStatement = null,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.NOT_TRUSTED,
                 nonComplianceData = nonComplianceData,
             )
         )
@@ -351,7 +234,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -360,22 +242,16 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         }
 
         assertEquals(mockMetadataNameDisplays, capturedDisplayData.captured.name)
-        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.image)
+        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.imageData)
     }
 
     @Test
     fun `Fetching and caching verifier display data fetches identity and verification trust independently`() = runTest {
         setupDefaultMocks()
 
-        val exception = IllegalStateException("fetching trust failed")
-        coEvery {
-            mockProcessIdentityV1TrustStatement(clientId)
-        } returns Err(TrustRegistryError.Unexpected(exception))
-
         coEvery { mockFetchTrustForVerification(any()) } returns Ok(
             TrustCheckResult(
                 identityTrustStatement = null,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 nonComplianceData = nonComplianceData,
             )
         )
@@ -383,7 +259,6 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
@@ -392,51 +267,30 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         }
 
         assertEquals(TrustStatus.NOT_TRUSTED, capturedDisplayData.captured.trustStatus)
-        assertEquals(VcSchemaTrustStatus.TRUSTED, capturedDisplayData.captured.vcSchemaTrustStatus)
     }
 
     @Test
-    fun `Proximity flow with trusted attestation caches the verifier as TRUSTED_PROXIMITY_VERIFIER`(): Unit = runTest {
+    fun `Proximity flow caches the verifier as TRUSTED_PROXIMITY_VERIFIER`(): Unit = runTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.PROXIMITY,
-            verifierAttestationTrusted = true,
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
         coVerify {
-            mockInitializeActorForScope.invoke(
+            mockInitializeActorForScope(
                 actorDisplayData = capture(capturedDisplayData),
                 componentScope = ComponentScope.Verifier,
             )
         }
 
-        coVerify(exactly = 0) { mockGetActorEnvironment(any()) }
-        coVerify(exactly = 0) { mockProcessIdentityV1TrustStatement(any()) }
+        coVerify(exactly = 0) {
+            mockGetActorEnvironment(any())
+        }
         assertEquals(TrustStatus.TRUSTED_PROXIMITY_VERIFIER, capturedDisplayData.captured.trustStatus)
-        assertEquals(VcSchemaTrustStatus.TRUSTED, capturedDisplayData.captured.vcSchemaTrustStatus)
-        assertEquals(ActorComplianceState.UNKNOWN, capturedDisplayData.captured.actorComplianceState)
+        assertEquals(ActorComplianceState.NOT_REPORTED, capturedDisplayData.captured.actorComplianceState)
         assertEquals(mockMetadataNameDisplays, capturedDisplayData.captured.name)
-        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.image)
-    }
-
-    @Test
-    fun `Proximity flow with untrusted attestation caches the verifier as NOT_TRUSTED_PROXIMITY_VERIFIER`(): Unit = runTest {
-        useCase(
-            authorizationRequest = mockAuthorizationRequest,
-            verificationProcessType = VerificationProcessType.PROXIMITY,
-            verifierAttestationTrusted = false,
-        ).assertOk()
-
-        val capturedDisplayData = slot<ActorDisplayData>()
-        coVerify {
-            mockInitializeActorForScope.invoke(
-                actorDisplayData = capture(capturedDisplayData),
-                componentScope = ComponentScope.Verifier,
-            )
-        }
-
-        assertEquals(TrustStatus.NOT_TRUSTED_PROXIMITY_VERIFIER, capturedDisplayData.captured.trustStatus)
+        assertEquals(mockMetadataLogoDisplays, capturedDisplayData.captured.imageData)
     }
 
     @Test
@@ -449,12 +303,11 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.PROXIMITY,
-            verifierAttestationTrusted = true,
         ).assertOk()
 
         val capturedDisplayData = slot<ActorDisplayData>()
         coVerify {
-            mockInitializeActorForScope.invoke(
+            mockInitializeActorForScope(
                 actorDisplayData = capture(capturedDisplayData),
                 componentScope = ComponentScope.Verifier,
             )
@@ -465,8 +318,8 @@ class FetchAndCacheVerifierDisplayDataImplTest {
             capturedDisplayData.captured.name,
         )
         assertEquals(
-            listOf(ActorField(value = "logoUri", locale = DisplayLanguage.DEFAULT)),
-            capturedDisplayData.captured.image,
+            listOf(ActorField(value = "logoUri".toByteArray(), locale = DisplayLanguage.DEFAULT)),
+            capturedDisplayData.captured.imageData,
         )
     }
 
@@ -475,13 +328,12 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockFetchTrustForVerification(any())
-        } returns Err(ActorMetaDataError.Unexpected(exception))
+        } returns Err(ActorMetaDataError.createGeneralError(exception))
 
         useCase(
             authorizationRequest = mockAuthorizationRequest,
             verificationProcessType = VerificationProcessType.NETWORK,
-            null
-        ).assertErrorType(ActorMetaDataError.Unexpected::class)
+        ).assertErrorType(ActorMetaDataError.General::class)
     }
 
     private fun setupDefaultMocks() {
@@ -494,23 +346,25 @@ class FetchAndCacheVerifierDisplayDataImplTest {
         coEvery { mockFetchTrustForVerification(mockAuthorizationRequest) } returns Ok(
             TrustCheckResult(
                 identityTrustStatement = mockIdentityTrustStatement,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
                 nonComplianceData = nonComplianceData,
             )
         )
 
         coEvery { mockGetActorEnvironment(any()) } returns ActorEnvironment.PRODUCTION
 
-        coEvery { mockProcessIdentityV1TrustStatement(clientId) } returns Ok(mockIdentityTrustStatement)
-
         coEvery {
             mockInitializeActorForScope.invoke(any(), componentScope = ComponentScope.Verifier)
         } just runs
+
+        coEvery {
+            mockGetImageDataFromUri.invoke(uriString = any())
+        } answers {
+            firstArg<String>().toByteArray()
+        }
     }
 
     //region mock data
     private val clientId = "clientId1"
-    private val trustRegistryError = Err(TrustRegistryError.Unexpected(IllegalStateException("error")))
 
     private val mockTrustedNames = mapOf(
         "de-de" to "name DeDe",
@@ -538,7 +392,7 @@ class FetchAndCacheVerifierDisplayDataImplTest {
     }
     private val mockMetadataLogoDisplays = mockClientMetadata.logoUriList.map { entry ->
         ActorField(
-            value = entry.logoUri,
+            value = entry.logoUri.toByteArray(),
             locale = entry.locale,
         )
     }

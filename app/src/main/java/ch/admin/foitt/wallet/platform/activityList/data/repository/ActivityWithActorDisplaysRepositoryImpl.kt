@@ -1,7 +1,7 @@
 package ch.admin.foitt.wallet.platform.activityList.data.repository
 
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityWithActorDisplaysRepositoryError
-import ch.admin.foitt.wallet.platform.activityList.domain.model.toActivityWithDisplaysRepositoryError
+import ch.admin.foitt.wallet.platform.activityList.domain.model.toActivityWithActorDisplaysRepositoryError
 import ch.admin.foitt.wallet.platform.activityList.domain.repository.ActivityWithActorDisplaysRepository
 import ch.admin.foitt.wallet.platform.database.data.dao.DaoProvider
 import ch.admin.foitt.wallet.platform.database.domain.model.ActivityWithActorDisplays
@@ -21,9 +21,7 @@ class ActivityWithActorDisplaysRepositoryImpl @Inject constructor(
         credentialId: Long
     ): Flow<Result<List<ActivityWithActorDisplays>, ActivityWithActorDisplaysRepositoryError>> = daoFlow.flatMapLatest { dao ->
         dao?.getActivitiesByCredentialIdFlow(credentialId)
-            ?.catchAndMap { throwable ->
-                throwable.toActivityWithDisplaysRepositoryError("Error getting ActivityWithDetails by credentialId")
-            } ?: emptyFlow()
+            ?.catchAndMap(Throwable::toActivityWithActorDisplaysRepositoryError) ?: emptyFlow()
     }
 
     private val daoFlow = daoProvider.activityWithDisplaysDao

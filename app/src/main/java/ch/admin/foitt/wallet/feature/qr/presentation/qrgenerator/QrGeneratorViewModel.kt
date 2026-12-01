@@ -1,6 +1,8 @@
 package ch.admin.foitt.wallet.feature.qr.presentation.qrgenerator
 
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.ProximityEngagementError
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.toProcessInvitationError
@@ -97,6 +99,7 @@ class QrGeneratorViewModel @Inject constructor(
                 }.onErr { failureResult ->
                     when (failureResult) {
                         is ProximityEngagementError.NoCompatibleCredential -> {
+                            failureResult.log(ViewmodelPrefixes.QR_GENERATOR)
                             val destination =
                                 failureResult.toProcessInvitationError().toErrorDestination(null, null)
                             navManager.replaceCurrentWith(destination)

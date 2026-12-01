@@ -16,8 +16,6 @@ import ch.admin.foitt.wallet.platform.credential.presentation.CredentialActionFe
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
-import ch.admin.foitt.wallet.theme.WalletButtonColors
 import ch.admin.foitt.wallet.theme.WalletTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +66,6 @@ private fun PresentationDeclinedContent(
         onPrimaryButton = onBack,
         ternaryButtonText = if (uiState.canReport) R.string.tk_nonCompliance_report_form_reportSection_title else null,
         onTernaryButton = onReport,
-        ternaryButtonColors = WalletButtonColors.tonal(),
         onActorNameTap = onActorNameTap,
         onReportedActorInfo = onReportedActorInfo
     )
@@ -90,7 +87,6 @@ private fun PresentationDeclinedPreview() {
                     name = "My Verfifier Name",
                     painter = painterResource(id = R.drawable.ic_swiss_cross_small),
                     trustStatus = TrustStatus.TRUSTED,
-                    vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                     actorType = ActorType.VERIFIER,
                     actorComplianceState = ActorComplianceState.REPORTED,
                     nonComplianceReason = "report reason",

@@ -12,13 +12,11 @@ import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.VerifyVcSdJwtSignature
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.model.ActorEnvironment
 import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEnvironment
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
-import ch.admin.foitt.wallet.platform.credential.domain.model.FetchTrustForIssuanceError
 import ch.admin.foitt.wallet.platform.credential.domain.model.GenerateCredentialDisplaysError
 import ch.admin.foitt.wallet.platform.credential.domain.model.SaveCredentialFromDeferredError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toKeyBinding
 import ch.admin.foitt.wallet.platform.credential.domain.model.toSaveCredentialFromDeferredError
 import ch.admin.foitt.wallet.platform.credential.domain.model.toUnverifiedIssuerError
-import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GenerateAnyDisplays
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.SaveCredentialFromDeferred
 import ch.admin.foitt.wallet.platform.database.domain.model.DeferredCredentialWithAuthenticationAndKeyBinding
@@ -45,7 +43,6 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
     private val getSignedMetadataDid: GetSignedMetadataDid,
     private val getActorEnvironment: GetActorEnvironment,
     private val fetchVcMetadataByFormat: FetchVcMetadataByFormat,
-    private val fetchTrustForIssuance: FetchTrustForIssuance,
     private val ocaBundler: OcaBundler,
     private val generateAnyDisplays: GenerateAnyDisplays,
     private val credentialOfferRepository: CredentialOfferRepository,
@@ -62,7 +59,7 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
             CredentialFormat.DC_SD_JWT, CredentialFormat.VC_SD_JWT -> {
                 val keyBinding: KeyBinding? = deferredCredentialEntity.firstKeyBinding
                 val payload: String = credentialResponse.firstCredential
-                    ?: Err(CredentialError.InvalidCredentialOffer).bind()
+                    ?: Err(CredentialError.createMissingPayloadError()).bind()
 
                 verifyVcSdJwtSignature(
                     keyBinding = keyBinding,
@@ -72,7 +69,7 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
             }
 
             CredentialFormat.UNKNOWN -> {
-                Err(CredentialError.UnsupportedCredentialFormat).bind()
+                Err(CredentialError.createUnsupportedCredentialFormatError()).bind()
             }
         }
 
@@ -87,20 +84,11 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
         // Reject issuers whose DID is not on the BaseRegistry
         val issuerEnvironment = getActorEnvironment(anyCredential.issuer)
         if (issuerEnvironment == ActorEnvironment.EXTERNAL) {
-            Err(CredentialError.UnknownRegistry).bind()
+            Err(CredentialError.createUnknownRegistryError()).bind()
         }
 
         val vcMetadata = fetchVcMetadataByFormat(anyCredential)
             .mapError(FetchVcMetadataByFormatError::toSaveCredentialFromDeferredError).bind()
-
-        // this only exists here while we support trust statement flow 1.0 and 2.0
-        val trustCheckResult = fetchTrustForIssuance(
-            identityTrustStatement = identityV2TrustStatement,
-            protectedIssuanceAuthorizationTrustStatement = null,
-            issuerDid = anyCredential.issuer,
-            vcSchemaId = anyCredential.vcSchemaId,
-        ).mapError(FetchTrustForIssuanceError::toSaveCredentialFromDeferredError)
-            .bind()
 
         val rawOcaBundle = vcMetadata.rawOcaBundle?.rawOcaBundle
         val ocaBundle = rawOcaBundle?.let {
@@ -109,12 +97,10 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
 
         val credentialConfig = rawAndParsedIssuerCredentialInfo.issuerCredentialInfo.credentialConfigurations.firstOrNull {
             it.identifier == deferredCredentialEntity.credential.selectedConfigurationId
-        } ?: Err(CredentialError.InvalidCredentialOffer).bind()
+        } ?: Err(CredentialError.createIssuerCredentialConfigurationIdMismatchError()).bind()
 
-        val displays = generateAnyDisplays(
+        val clustersDisplays = generateAnyDisplays(
             anyCredential = anyCredential,
-            issuerInfo = rawAndParsedIssuerCredentialInfo.issuerCredentialInfo,
-            trustStatement = trustCheckResult?.identityTrustStatement,
             credentialConfiguration = credentialConfig,
             ocaBundle = ocaBundle,
         ).mapError(GenerateCredentialDisplaysError::toSaveCredentialFromDeferredError).bind()
@@ -131,9 +117,7 @@ class SaveCredentialFromDeferredImpl @Inject constructor(
             validFrom = anyCredential.validFromInstant?.epochSecond,
             validUntil = anyCredential.validUntilInstant?.epochSecond,
             issuer = anyCredential.issuer,
-            issuerDisplays = displays.issuerDisplays,
-            credentialDisplays = displays.credentialDisplays,
-            clusters = displays.clusters,
+            clusters = clustersDisplays,
             rawCredentialData = rawCredentialData,
         ).mapError(CredentialOfferRepositoryError::toSaveCredentialFromDeferredError).bind()
     }

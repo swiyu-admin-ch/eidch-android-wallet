@@ -14,22 +14,32 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
 import ch.admin.foitt.wallet.platform.utils.openLink
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
 
-@HiltViewModel
-class PresentationVerificationErrorViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = PresentationVerificationErrorViewModel.Factory::class)
+class PresentationVerificationErrorViewModel @AssistedInject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val navManager: NavigationManager,
     private val getActorUiState: GetActorUiState,
     getActorForScope: GetActorForScope,
     setTopBarState: SetTopBarState,
+    @Assisted val errorCode: String,
 ) : ScreenViewModel(setTopBarState) {
     override val topBarState = TopBarState.None
+
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            @Assisted errorCode: String,
+        ): PresentationVerificationErrorViewModel
+    }
 
     private val verifierDisplayData = getActorForScope(ComponentScope.Verifier)
 

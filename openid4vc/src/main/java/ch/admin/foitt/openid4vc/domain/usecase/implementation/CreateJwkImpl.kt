@@ -1,8 +1,8 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.CreateJwkError
-import ch.admin.foitt.openid4vc.domain.model.JwkError
 import ch.admin.foitt.openid4vc.domain.model.SigningAlgorithm
+import ch.admin.foitt.openid4vc.domain.model.jwk.CreateJwkError
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.model.toCurve
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
 import com.github.michaelbull.result.Result
@@ -30,9 +30,9 @@ internal class CreateJwkImpl @Inject constructor() : CreateJwk {
             else -> null
         }
     }.mapError { throwable ->
-        JwkError.Unexpected(throwable)
+        JwkError.createGeneralError(throwable = throwable)
     }.toErrorIfNull {
-        JwkError.UnsupportedCryptographicSuite
+        JwkError.createUnsupportedCryptographicSuiteError()
     }
 
     private fun ECPublicKey.toPublicECKey(

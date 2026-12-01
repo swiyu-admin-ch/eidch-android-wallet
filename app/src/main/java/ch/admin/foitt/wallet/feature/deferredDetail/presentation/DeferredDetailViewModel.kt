@@ -1,17 +1,20 @@
 package ch.admin.foitt.wallet.feature.deferredDetail.presentation
 
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.feature.credentialDetail.domain.model.IssuerDisplay
-import ch.admin.foitt.wallet.feature.credentialDetail.domain.usecase.GetCredentialIssuerDisplaysFlow
 import ch.admin.foitt.wallet.feature.credentialDetail.presentation.composables.VisibleBottomSheet
 import ch.admin.foitt.wallet.feature.deferredDetail.presentation.model.DeferredDetailUiState
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiState
 import ch.admin.foitt.wallet.platform.composables.presentation.adapter.GetDrawableFromImageData
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.DeferredCredentialDisplayData
+import ch.admin.foitt.wallet.platform.credential.domain.usecase.GetIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.presentation.adapter.GetCredentialCardState
 import ch.admin.foitt.wallet.platform.genericScreens.domain.model.GenericErrorScreenState
+import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetLocalizedDisplay
 import ch.admin.foitt.wallet.platform.messageEvents.domain.model.CredentialEvent
 import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
@@ -22,12 +25,10 @@ import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.extension.refreshableStateFlow
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
-import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteDeferred
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetDeferredCredentialWithDetailFlow
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.UiString
 import ch.admin.foitt.wallet.platform.utils.toPainter
 import com.github.michaelbull.result.get
@@ -43,12 +44,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @HiltViewModel(assistedFactory = DeferredDetailViewModel.Factory::class)
 class DeferredDetailViewModel @AssistedInject constructor(
     getDeferredCredentialDetailFlow: GetDeferredCredentialWithDetailFlow,
-    getCredentialIssuerDisplaysFlow: GetCredentialIssuerDisplaysFlow,
+    getCredentialIssuerDisplaysFlow: GetIssuerDisplay,
+    private val getLocalizedDisplay: GetLocalizedDisplay,
     private val getCredentialCardState: GetCredentialCardState,
     private val navManager: NavigationManager,
     private val deleteDeferred: DeleteDeferred,
@@ -86,20 +87,19 @@ class DeferredDetailViewModel @AssistedInject constructor(
     private val _visibleBottomSheet = MutableStateFlow(VisibleBottomSheet.NONE)
     val visibleBottomSheet = _visibleBottomSheet.asStateFlow()
 
-    private var isDeleting = false
-
     val deferredDetailUiState = refreshableStateFlow(DeferredDetailUiState.EMPTY) {
         combine(
             getDeferredCredentialDetailFlow(credentialId),
             getCredentialIssuerDisplaysFlow(credentialId)
         ) { detailsResult, issuerDisplayResult ->
-            if (isDeleting) return@combine null
+            val issuerDisplay = getLocalizedDisplay(issuerDisplayResult.get() ?: emptyList())
+
             when {
                 detailsResult.isOk -> {
                     _isLoading.value = false
                     mapToUiState(
                         deferredDisplayData = detailsResult.get(),
-                        issuerDisplay = issuerDisplayResult.get()
+                        issuerDisplay = issuerDisplay,
                     )
                 }
 
@@ -113,7 +113,7 @@ class DeferredDetailViewModel @AssistedInject constructor(
 
     private suspend fun mapToUiState(
         deferredDisplayData: DeferredCredentialDisplayData?,
-        issuerDisplay: IssuerDisplay?
+        issuerDisplay: AnyIssuerDisplay?
     ) = when (deferredDisplayData) {
         null -> DeferredDetailUiState.EMPTY
         else -> DeferredDetailUiState(
@@ -153,17 +153,13 @@ class DeferredDetailViewModel @AssistedInject constructor(
     }
 
     fun onDeleteDeferred() {
-        isDeleting = true
         _visibleBottomSheet.value = VisibleBottomSheet.NONE
         viewModelScope.launch {
             deleteDeferred(credentialId)
                 .onOk {
                     credentialEventRepository.setEvent(CredentialEvent.DELETED)
                 }.onErr { error ->
-                    isDeleting = false
-                    when (error) {
-                        is SsiError.Unexpected -> Timber.e(error.cause)
-                    }
+                    error.log(ViewmodelPrefixes.DEFERRED_DETAIL)
                 }
             navManager.popBackStackTo(Destination.HomeScreen::class, false)
         }
@@ -177,14 +173,13 @@ class DeferredDetailViewModel @AssistedInject constructor(
         navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.Offer.generic()))
     }
 
-    private suspend fun IssuerDisplay?.toActorUiState() = this?.let {
+    private suspend fun AnyIssuerDisplay?.toActorUiState() = this?.let {
         ActorUiState(
             name = name,
             painter = getDrawableFromImageData(image)?.toPainter(),
             trustStatus = TrustStatus.UNKNOWN,
-            vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
             actorType = ActorType.ISSUER,
-            actorComplianceState = ActorComplianceState.UNKNOWN,
+            actorComplianceState = ActorComplianceState.NOT_REPORTED,
             nonComplianceReason = null,
         )
     } ?: ActorUiState.EMPTY.copy(actorType = ActorType.ISSUER)

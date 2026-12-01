@@ -4,7 +4,7 @@ import ch.admin.foitt.didResolver.domain.DidResolverHelper
 import ch.admin.foitt.openid4vc.domain.model.jwk.Jwk
 import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtError
-import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.AttestationError
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.KeyAttestationJwt
 import ch.admin.foitt.wallet.platform.appAttestation.domain.usecase.ValidateKeyAttestation
@@ -16,6 +16,7 @@ import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
+import com.github.michaelbull.result.annotation.UnsafeResultValueAccess
 import com.github.michaelbull.result.getOrThrow
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -37,13 +38,13 @@ import java.time.Instant
 
 class ValidateKeyAttestationImplTest {
     @MockK
+    private lateinit var mockValidateJwt: ValidateJwt
+
+    @MockK
     private lateinit var mockDidResolverHelper: DidResolverHelper
 
     @MockK
     private lateinit var mockEnvironmentSetupRepository: EnvironmentSetupRepository
-
-    @MockK
-    private lateinit var mockVerifyJwtSignatureFromDid: VerifyJwtSignatureFromDid
 
     private var safeJson = spyk(SafeJsonTestInstance.safeJson)
 
@@ -61,9 +62,9 @@ class ValidateKeyAttestationImplTest {
         MockKAnnotations.init(this)
 
         useCase = ValidateKeyAttestationImpl(
+            validateJwt = mockValidateJwt,
             didResolverHelper = mockDidResolverHelper,
             environmentSetupRepo = mockEnvironmentSetupRepository,
-            verifyJwtSignatureFromDid = mockVerifyJwtSignatureFromDid,
             safeJson = safeJson,
         )
     }
@@ -91,7 +92,18 @@ class ValidateKeyAttestationImplTest {
 
         coVerify(exactly = 0) {
             mockEnvironmentSetupRepository.attestationsServiceTrustedDids
-            mockVerifyJwtSignatureFromDid(any(), any())
+        }
+    }
+
+    @Test
+    fun `jwt validation errors are mapped`() = runTest {
+        setupDefaultMocks()
+        coEvery { mockValidateJwt(any()) } returns Err(JwtError.createExpiredError())
+
+        useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
+
+        coVerify(exactly = 0) {
+            mockEnvironmentSetupRepository.attestationsServiceTrustedDids
         }
     }
 
@@ -101,10 +113,6 @@ class ValidateKeyAttestationImplTest {
         coEvery { anyConstructed<Jwt>().keyId } returns null
 
         useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 0) {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        }
     }
 
     @Test
@@ -114,10 +122,6 @@ class ValidateKeyAttestationImplTest {
         coEvery { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(any()) } returns Err(exception)
 
         useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 0) {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        }
     }
 
     @Test
@@ -126,10 +130,6 @@ class ValidateKeyAttestationImplTest {
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(keyId) } returns Ok("otherDid")
 
         useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 0) {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        }
     }
 
     @Test
@@ -142,10 +142,6 @@ class ValidateKeyAttestationImplTest {
         coVerify(exactly = 1) {
             anyConstructed<Jwt>().type
         }
-
-        coVerify(exactly = 0) {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        }
     }
 
     @Test
@@ -157,24 +153,6 @@ class ValidateKeyAttestationImplTest {
 
         coVerify(atLeast = 1) {
             anyConstructed<Jwt>().algorithm
-        }
-
-        coVerify(exactly = 0) {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        }
-    }
-
-    @Test
-    fun `failed signature verification fails validation`() = runTest {
-        setupDefaultMocks()
-        coEvery {
-            mockVerifyJwtSignatureFromDid(any(), any())
-        } returns Err(JwtError.IssuerValidationFailed)
-
-        useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 1) {
-            mockVerifyJwtSignatureFromDid(any(), any())
         }
     }
 
@@ -194,18 +172,6 @@ class ValidateKeyAttestationImplTest {
     fun `missing exp fails validation`() = runTest {
         setupDefaultMocks()
         coEvery { anyConstructed<Jwt>().expInstant } returns null
-
-        useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 1) {
-            anyConstructed<Jwt>().expInstant
-        }
-    }
-
-    @Test
-    fun `expired exp fails validation`() = runTest {
-        setupDefaultMocks()
-        coEvery { anyConstructed<Jwt>().expInstant } returns Instant.ofEpochSecond(0)
 
         useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
 
@@ -274,18 +240,13 @@ class ValidateKeyAttestationImplTest {
         }
     }
 
+    @OptIn(UnsafeResultValueAccess::class)
     @Test
     fun `attested key different from original fails validation`() = runTest {
         setupDefaultMocks()
-        coEvery { safeJson.safeDecodeElementTo<Jwk>(any()) } returns Ok(
-            Jwk.fromEcKey(KeyAttestationMocks.jwkEcP256_02, null).getOrThrow().copy(x = "x")
-        )
+        val otherJwk = Jwk.fromEcKey(KeyAttestationMocks.jwkEcP256_02, null).value
 
-        useCase(jwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
-
-        coVerify(exactly = 1) {
-            safeJson.safeDecodeElementTo<Jwk>(any())
-        }
+        useCase(otherJwk, attestationJwt).assertErrorType(AttestationError.ValidationError::class)
     }
 
     @Test
@@ -309,8 +270,8 @@ class ValidateKeyAttestationImplTest {
             coEvery { anyConstructed<Jwt>().keyId } returns keyId
             coEvery { anyConstructed<Jwt>().expInstant } returns Instant.MAX
         }
+        coEvery { mockValidateJwt(any()) } returns Ok(Unit)
         every { mockDidResolverHelper.getDidStringFromAbsoluteKeyId(keyId) } returns Ok(issuerDid)
         coEvery { mockEnvironmentSetupRepository.attestationsServiceTrustedDids } returns listOf(issuerDid)
-        coEvery { mockVerifyJwtSignatureFromDid(any(), any()) } returns Ok(Unit)
     }
 }

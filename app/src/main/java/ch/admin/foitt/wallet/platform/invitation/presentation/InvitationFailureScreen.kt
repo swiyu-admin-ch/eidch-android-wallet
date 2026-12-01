@@ -16,6 +16,7 @@ fun InvitationFailureScreen(
 ) {
     InvitationFailureScreenContent(
         screenState = viewModel.invitationErrorScreenState,
+        errorCode = viewModel.errorCode,
         onClose = viewModel::close,
     )
 }
@@ -23,42 +24,49 @@ fun InvitationFailureScreen(
 @Composable
 private fun InvitationFailureScreenContent(
     screenState: InvitationErrorScreenState,
+    errorCode: String,
     onClose: () -> Unit,
 ) = when (screenState) {
-    InvitationErrorScreenState.INVALID_CREDENTIAL -> InvalidCredential(onClose)
-    InvitationErrorScreenState.UNKNOWN_ISSUER -> UnknownIssuer(onClose)
-    InvitationErrorScreenState.INVALID_PRESENTATION -> InvalidPresentation(onClose)
+    InvitationErrorScreenState.INVALID_CREDENTIAL -> InvalidCredential(errorCode = errorCode, onClose = onClose)
+    InvitationErrorScreenState.UNKNOWN_ISSUER -> UnknownIssuer(errorCode = errorCode, onClose = onClose)
+    InvitationErrorScreenState.INVALID_PRESENTATION -> InvalidPresentation(errorCode = errorCode, onClose = onClose)
     InvitationErrorScreenState.EMPTY_WALLET,
-    InvitationErrorScreenState.NO_COMPATIBLE_CREDENTIAL -> NoCompatibleCredential(onClose)
-    InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE -> UnsupportedKeyStorageSecurityLevel(onClose)
-    InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE_CAPABILITIES -> IncompatibleDeviceKeyStorage(onClose)
-    InvitationErrorScreenState.NETWORK_ERROR -> NetworkError(onClose)
-    InvitationErrorScreenState.UNEXPECTED -> UnexpectedError(onClose)
+    InvitationErrorScreenState.NO_COMPATIBLE_CREDENTIAL -> NoCompatibleCredential(onClose = onClose)
+    InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE -> UnsupportedKeyStorageSecurityLevel(errorCode = errorCode, onClose = onClose)
+    InvitationErrorScreenState.UNSUPPORTED_KEY_STORAGE_CAPABILITIES -> IncompatibleDeviceKeyStorage(
+        errorCode = errorCode,
+        onClose = onClose,
+    )
+    InvitationErrorScreenState.NETWORK_ERROR -> NetworkError(errorCode = errorCode, onClose = onClose)
+    InvitationErrorScreenState.UNEXPECTED -> UnexpectedError(errorCode = errorCode, onClose = onClose)
 }
 
 @Composable
-private fun InvalidCredential(onClose: () -> Unit) = ErrorScreenContent(
+private fun InvalidCredential(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_credential,
     title = stringResource(id = R.string.tk_error_invitationcredential_title),
     body = stringResource(id = R.string.tk_error_invitationcredential_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
 
 @Composable
-private fun UnknownIssuer(onClose: () -> Unit) = ErrorScreenContent(
+private fun UnknownIssuer(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_questionmark,
     title = stringResource(id = R.string.tk_error_issuer_notregistered_title),
     body = stringResource(id = R.string.tk_error_issuer_notregistered_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
 
 @Composable
-private fun InvalidPresentation(onClose: () -> Unit) = ErrorScreenContent(
+private fun InvalidPresentation(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_questionmark,
     title = stringResource(R.string.tk_error_invalidrequest_title),
     body = stringResource(R.string.tk_error_invalidrequest_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
@@ -73,37 +81,41 @@ private fun NoCompatibleCredential(onClose: () -> Unit) = ErrorScreenContent(
 )
 
 @Composable
-private fun UnsupportedKeyStorageSecurityLevel(onClose: () -> Unit) = ErrorScreenContent(
+private fun UnsupportedKeyStorageSecurityLevel(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_general,
     title = stringResource(R.string.tk_error_keyStorageUnsupported_title),
     body = stringResource(R.string.tk_error_keyStorageUnsupported_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
 
 @Composable
-private fun IncompatibleDeviceKeyStorage(onClose: () -> Unit) = ErrorScreenContent(
+private fun IncompatibleDeviceKeyStorage(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_general,
     title = stringResource(R.string.tk_error_strongboxUnavailable_title),
     body = stringResource(R.string.tk_error_strongboxUnavailable_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
 
 @Composable
-private fun NetworkError(onClose: () -> Unit) = ErrorScreenContent(
+private fun NetworkError(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_network,
     title = stringResource(id = R.string.tk_error_connectionproblem_title),
     body = stringResource(id = R.string.tk_error_connectionproblem_body),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
 
 @Composable
-private fun UnexpectedError(onClose: () -> Unit) = ErrorScreenContent(
+private fun UnexpectedError(errorCode: String, onClose: () -> Unit) = ErrorScreenContent(
     iconRes = R.drawable.wallet_ic_error_general,
     title = stringResource(id = R.string.tk_global_error_unexpected_title),
     body = stringResource(id = R.string.tk_global_error_unexpected_message),
+    errorCode = errorCode,
     primaryButton = stringResource(id = R.string.tk_global_close),
     onPrimaryClick = onClose,
 )
@@ -130,6 +142,7 @@ private fun InvitationFailureScreenPreview(
     WalletTheme {
         InvitationFailureScreenContent(
             screenState = screenState,
+            errorCode = "INV500-1234",
             onClose = {},
         )
     }

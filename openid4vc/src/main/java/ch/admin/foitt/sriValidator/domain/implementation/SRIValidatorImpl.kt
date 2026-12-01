@@ -13,13 +13,13 @@ class SRIValidatorImpl @Inject constructor() : SRIValidator {
     override fun invoke(data: ByteArray, integrity: String): Result<Unit, SRIError> = binding {
         val (algorithm, digest) = integrity.split("-", limit = 2).let { splits ->
             if (splits.size != 2) {
-                Err(SRIError.MalformedIntegrity).bind<SRIError>()
+                Err(SRIError.createMalformedIntegrityError()).bind<SRIError>()
             }
             listOf(splits[0], splits[1])
         }
 
         if (algorithm.lowercase() !in supportedAlgorithms) {
-            Err(SRIError.UnsupportedAlgorithm(algorithm)).bind<SRIError>()
+            Err(SRIError.createUnsupportedAlgorithmError(algorithm = algorithm)).bind<SRIError>()
         }
 
         val messageDigest = MessageDigest.getInstance(algorithm)
@@ -27,7 +27,7 @@ class SRIValidatorImpl @Inject constructor() : SRIValidator {
         val dataHashBase64 = dataHash.toNonUrlEncodedBase64String()
 
         if (dataHashBase64 != digest) {
-            Err(SRIError.ValidationFailed).bind<SRIError>()
+            Err(SRIError.createValidationError()).bind<SRIError>()
         }
     }
 

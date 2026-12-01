@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.presentationRequest.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.usecase.DeclinePresentation
 import ch.admin.foitt.swiyu.shared.proximity.ProximityState
@@ -65,7 +67,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = PresentationRequestViewModel.Factory::class)
@@ -133,6 +134,7 @@ class PresentationRequestViewModel @AssistedInject constructor(
         )
 
         if (pvaTSResult.isErr) {
+            pvaTSResult.error.log(ViewmodelPrefixes.PRESENTATION_REQUEST)
             val responseUri = presentationRequestWithRaw.authorizationRequest.responseUri
             navManager.replaceCurrentWith(
                 Destination.GenericErrorScreen(
@@ -154,7 +156,8 @@ class PresentationRequestViewModel @AssistedInject constructor(
                     _isLoading.value = false
                     presentationRequestUi.toUiState()
                 },
-                failure = {
+                failure = { error ->
+                    error.log(ViewmodelPrefixes.PRESENTATION_REQUEST)
                     navigateToErrorScreen()
                     null
                 },
@@ -201,15 +204,15 @@ class PresentationRequestViewModel @AssistedInject constructor(
             fetchAndCacheVerifierDisplayData(
                 presentationRequestWithRaw.authorizationRequest,
                 presentationRequestWithRaw.verificationProcessType,
-                presentationRequestWithRaw.verifierAttestationTrusted,
             ).onErr { error ->
+                error.log(ViewmodelPrefixes.PRESENTATION_REQUEST)
                 when (error) {
                     is ActorMetaDataError.UnverifiedVerifier -> {
                         navManager.replaceCurrentWith(
                             Destination.GenericErrorScreen(
                                 GenericErrorScreenState.Presentation.unverifiedVerifier(
                                     responseUri = error.responseUri,
-                                    state = presentationRequestWithRaw.authorizationRequest.state,
+                                    state = error.state,
                                 )
                             )
                         )
@@ -219,7 +222,7 @@ class PresentationRequestViewModel @AssistedInject constructor(
                             Destination.GenericErrorScreen(
                                 GenericErrorScreenState.General.unknownRegistry(
                                     responseUri = error.responseUri,
-                                    state = presentationRequestWithRaw.authorizationRequest.state,
+                                    state = error.state,
                                 )
                             )
                         )
@@ -259,31 +262,20 @@ class PresentationRequestViewModel @AssistedInject constructor(
                 saveAcceptedActivity()
                 navigateToSuccess(authorizationResponseResponse?.redirectUri)
             }.onErr { error ->
+                error.log(ViewmodelPrefixes.PRESENTATION_REQUEST)
                 when (error) {
-                    PresentationRequestError.InvalidUrl,
-                    PresentationRequestError.RawSdJwtParsingError,
-                    PresentationRequestError.SocketTimeoutError,
-                    is PresentationRequestError.Unexpected -> {
+                    is PresentationRequestError.InvalidUrl,
+                    is PresentationRequestError.General -> {
                         saveAcceptedActivity()
-                        navigateToFailure()
+                        navigateToFailure(error.errorOccurrence.errorCode.value)
                     }
 
-                    is PresentationRequestError.ValidationError -> {
-                        saveAcceptedActivity()
-                        navigateToErrorScreen(error)
-                    }
-
-                    PresentationRequestError.VerificationError -> {
-                        saveAcceptedActivity()
-                        navigateToVerificationError()
-                    }
-
-                    PresentationRequestError.InvalidCredentialError -> {
+                    is PresentationRequestError.InvalidCredentialError -> {
                         saveAcceptedActivity()
                         navigateToSuccess(null)
                     }
                     // Don't save the activity in this case
-                    PresentationRequestError.NetworkError -> navigateToFailure()
+                    is PresentationRequestError.NetworkError -> navigateToFailure(error.errorOccurrence.errorCode.value)
                 }
             }
         }.trackCompletion(_isSubmitting)
@@ -310,6 +302,7 @@ class PresentationRequestViewModel @AssistedInject constructor(
             )
 
             getProximityRepositoryForScope().decline()
+
             declinePresentation(
                 url = presentationRequestWithRaw.authorizationRequest.responseUri,
                 reason = AuthorizationResponseErrorBody.ErrorType.ACCESS_DENIED,
@@ -323,7 +316,7 @@ class PresentationRequestViewModel @AssistedInject constructor(
                     )
                 )
             }.onErr { error ->
-                Timber.w("Decline presentation error: $error")
+                error.log(ViewmodelPrefixes.PRESENTATION_REQUEST)
                 navManager.replaceCurrentWith(
                     destination = Destination.PresentationDeclinedScreen(
                         redirectUri = null,
@@ -343,12 +336,6 @@ class PresentationRequestViewModel @AssistedInject constructor(
         )
     }
 
-    private fun navigateToVerificationError() {
-        navManager.replaceCurrentWith(
-            destination = Destination.PresentationVerificationErrorScreen
-        )
-    }
-
     private fun getClusterFields(items: MutableList<CredentialElement>): List<String> {
         val fields = mutableListOf<String>()
         items.forEach { item ->
@@ -360,19 +347,16 @@ class PresentationRequestViewModel @AssistedInject constructor(
         return fields
     }
 
-    private fun navigateToFailure() = navManager.replaceCurrentWith(
+    private fun navigateToFailure(errorCode: String) = navManager.replaceCurrentWith(
         Destination.PresentationFailureScreen(
             compatibleCredential = compatibleCredential,
             presentationRequestWithRaw = presentationRequestWithRaw,
+            errorCode = errorCode,
         )
     )
 
-    private fun navigateToErrorScreen(error: PresentationRequestError.ValidationError? = null) {
-        val state = error?.let {
-            GenericErrorScreenState.Presentation.presentationError(errorText = it.error, errorDescription = it.description)
-        } ?: GenericErrorScreenState.Presentation.generic()
-
-        navManager.replaceCurrentWith(Destination.GenericErrorScreen(state))
+    private fun navigateToErrorScreen() {
+        navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.Presentation.generic()))
     }
 
     private suspend fun PresentationRequestDisplayData.toUiState(): PresentationRequestUiState {

@@ -57,7 +57,7 @@ internal class FetchVerifiableCredentialImpl @Inject constructor(
 
         if (isDpop) {
             if (dpopKeyPair == null) {
-                Err(CredentialOfferError.Unexpected(IllegalStateException("DPoP key pair is null"))).bind()
+                Err(CredentialOfferError.createGeneralError(IllegalStateException("DPoP key pair is null"))).bind()
             }
             fetchCredentialUsingDpop(
                 verifiableCredentialParams = verifiableCredentialParams,
@@ -218,6 +218,7 @@ internal class FetchVerifiableCredentialImpl @Inject constructor(
                     tokenEndpoint = tokenEndpoint,
                     preAuthorizedCode = grant.preAuthorizedCode.preAuthorizedCode,
                     dpopProof = initialProof,
+                    txCode = verifiableCredentialParams.txCode,
                 ).andThenRecover { error ->
                     if (error is CredentialOfferError.UseDPoPNonce) {
                         val retriedProof = createTokenDpopProof(
@@ -229,6 +230,7 @@ internal class FetchVerifiableCredentialImpl @Inject constructor(
                             tokenEndpoint = tokenEndpoint,
                             preAuthorizedCode = grant.preAuthorizedCode.preAuthorizedCode,
                             dpopProof = retriedProof,
+                            txCode = verifiableCredentialParams.txCode,
                         )
                     } else {
                         Err(error)
@@ -265,7 +267,7 @@ internal class FetchVerifiableCredentialImpl @Inject constructor(
             }
 
             else -> {
-                Err(CredentialOfferError.UnsupportedGrantType)
+                Err(CredentialOfferError.createUnsupportedGrantTypeError())
             }
         }.bind()
     }
@@ -318,7 +320,7 @@ internal class FetchVerifiableCredentialImpl @Inject constructor(
                         dpopKeyBinding = dpopKeyBinding,
                     )
                 } else {
-                    Err(CredentialOfferError.MetadataMisconfiguration("Missing deferred credential endpoint")).bind()
+                    Err(CredentialOfferError.createMissingDeferredCredentialEndpointError()).bind()
                 }
             }
         }

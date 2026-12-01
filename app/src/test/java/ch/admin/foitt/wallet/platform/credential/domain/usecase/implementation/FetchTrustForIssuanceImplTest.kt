@@ -6,12 +6,9 @@ import ch.admin.foitt.wallet.platform.actorEnvironment.domain.usecase.GetActorEn
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockNonComplianceData.nonComplianceData
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV1TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.CheckActorCompliance
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityV1TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessProtectedIssuanceAuthorizationTrustStatement
 import ch.admin.foitt.wallet.util.assertErrorType
 import ch.admin.foitt.wallet.util.assertOk
@@ -39,13 +36,7 @@ class FetchTrustForIssuanceImplTest {
     private lateinit var mockGetActorEnvironment: GetActorEnvironment
 
     @MockK
-    private lateinit var mockProcessIdentityV1TrustStatement: ProcessIdentityV1TrustStatement
-
-    @MockK
     private lateinit var mockCheckActorCompliance: CheckActorCompliance
-
-    @MockK
-    private lateinit var mockIdentityV1TrustStatement: IdentityV1TrustStatement
 
     @MockK
     private lateinit var mockIdentityV2TrustStatement: IdentityV2TrustStatement
@@ -62,7 +53,6 @@ class FetchTrustForIssuanceImplTest {
         useCase = FetchTrustForIssuanceImpl(
             processProtectedIssuanceAuthorizationTrustStatement = mockProcessProtectedIssuanceAuthorizationTrustStatement,
             getActorEnvironment = mockGetActorEnvironment,
-            processIdentityV1TrustStatement = mockProcessIdentityV1TrustStatement,
             checkActorCompliance = mockCheckActorCompliance,
         )
 
@@ -84,7 +74,6 @@ class FetchTrustForIssuanceImplTest {
         ).assertOk()
 
         assertEquals(mockIdentityV2TrustStatement, result?.identityTrustStatement)
-        assertEquals(VcSchemaTrustStatus.TRUSTED, result?.vcSchemaTrustStatus)
         assertEquals(nonComplianceData, result?.nonComplianceData)
 
         coVerify(exactly = 1) {
@@ -93,9 +82,6 @@ class FetchTrustForIssuanceImplTest {
                 actorDid = ISSUER_DID,
                 vct = VC_SCHEMA_ID,
             )
-        }
-        coVerify(exactly = 0) {
-            mockProcessIdentityV1TrustStatement(any())
         }
         coVerify(exactly = 1) {
             mockCheckActorCompliance(actorDid = ISSUER_DID)
@@ -107,7 +93,7 @@ class FetchTrustForIssuanceImplTest {
         val exception = IllegalStateException("trust error")
         coEvery {
             mockProcessProtectedIssuanceAuthorizationTrustStatement(any(), any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(
             identityTrustStatement = mockIdentityV2TrustStatement,
@@ -115,55 +101,6 @@ class FetchTrustForIssuanceImplTest {
             issuerDid = ISSUER_DID,
             vcSchemaId = VC_SCHEMA_ID,
         ).assertErrorType(CredentialError.UnauthorizedIssuance::class)
-    }
-
-    @Test
-    fun `FetchTrustForIssuance for a V1 trust statement runs specific things`() = runTest {
-        val result = useCase(
-            identityTrustStatement = null,
-            protectedIssuanceAuthorizationTrustStatement = null,
-            issuerDid = ISSUER_DID,
-            vcSchemaId = VC_SCHEMA_ID,
-        ).assertOk()
-
-        assertEquals(mockIdentityV1TrustStatement, result?.identityTrustStatement)
-        assertEquals(VcSchemaTrustStatus.TRUSTED, result?.vcSchemaTrustStatus)
-        assertEquals(nonComplianceData, result?.nonComplianceData)
-
-        coVerify(exactly = 1) {
-            mockProcessIdentityV1TrustStatement(ISSUER_DID)
-            mockProcessProtectedIssuanceAuthorizationTrustStatement(null, ISSUER_DID, VC_SCHEMA_ID)
-            mockCheckActorCompliance(actorDid = ISSUER_DID)
-        }
-    }
-
-    @Test
-    fun `FetchTrustForIssuance passes along the null result`() = runTest {
-        coEvery { mockProcessIdentityV1TrustStatement(any()) } returns Ok(null)
-
-        val result = useCase(
-            identityTrustStatement = null,
-            protectedIssuanceAuthorizationTrustStatement = mockProtectedIssuanceAuthorizationTrustStatementJwt,
-            issuerDid = ISSUER_DID,
-            vcSchemaId = VC_SCHEMA_ID,
-        ).assertOk()
-
-        assertNull(result?.identityTrustStatement)
-    }
-
-    @Test
-    fun `FetchTrustForIssuance maps errors from identity v1 processing and returns unverified issuer`() = runTest {
-        val exception = IllegalStateException("trust error")
-        coEvery {
-            mockProcessIdentityV1TrustStatement(any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
-
-        useCase(
-            identityTrustStatement = null,
-            protectedIssuanceAuthorizationTrustStatement = mockProtectedIssuanceAuthorizationTrustStatementJwt,
-            issuerDid = ISSUER_DID,
-            vcSchemaId = VC_SCHEMA_ID,
-        ).assertErrorType(CredentialError.UnverifiedIssuer::class)
     }
 
     @Test
@@ -190,20 +127,17 @@ class FetchTrustForIssuanceImplTest {
                 actorDid = ISSUER_DID,
                 vct = VC_SCHEMA_ID,
             )
-        } returns Ok(VcSchemaTrustStatus.TRUSTED)
+        } returns Ok(Unit)
         coEvery {
             mockProcessProtectedIssuanceAuthorizationTrustStatement(
                 protectedIssuanceAuthorizationTrustStatement = null,
                 actorDid = ISSUER_DID,
                 vct = VC_SCHEMA_ID,
             )
-        } returns Ok(VcSchemaTrustStatus.TRUSTED)
+        } returns Ok(Unit)
         coEvery {
             mockGetActorEnvironment(ISSUER_DID)
         } returns ActorEnvironment.PRODUCTION
-        coEvery {
-            mockProcessIdentityV1TrustStatement(ISSUER_DID)
-        } returns Ok(mockIdentityV1TrustStatement)
         coEvery {
             mockCheckActorCompliance(ISSUER_DID)
         } returns nonComplianceData

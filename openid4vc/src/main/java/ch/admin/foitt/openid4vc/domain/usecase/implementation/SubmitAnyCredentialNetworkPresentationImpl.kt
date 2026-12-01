@@ -22,7 +22,7 @@ internal class SubmitAnyCredentialNetworkPresentationImpl @Inject constructor(
         authorizationResponseConfig: AuthorizationResponseConfig
     ): Result<AuthorizationResponseResponse, SubmitAnyCredentialPresentationError> = coroutineBinding {
         val responseURL = runSuspendCatching { URL(authorizationRequest.responseUri) }
-            .mapError { throwable -> throwable.toSubmitAnyCredentialPresentationError("presentationRequest.responseUri error") }
+            .mapError(Throwable::toSubmitAnyCredentialPresentationError)
             .bind()
 
         presentationRequestRepository.submitPresentation(

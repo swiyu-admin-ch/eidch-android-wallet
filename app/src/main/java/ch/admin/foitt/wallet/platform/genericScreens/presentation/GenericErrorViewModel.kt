@@ -2,6 +2,8 @@ package ch.admin.foitt.wallet.platform.genericScreens.presentation
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.openid4vc.domain.usecase.DeclinePresentation
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.usecase.ValidateRedirectUri
 import ch.admin.foitt.wallet.platform.genericScreens.domain.model.DeclineData
@@ -62,6 +64,11 @@ class GenericErrorViewModel @AssistedInject constructor(
         is GenericErrorScreenState.PresentationError -> errorScreenState.errorDescription
     }
 
+    val errorCode = when (errorScreenState) {
+        is GenericErrorScreenState.Error -> errorScreenState.errorCode
+        is GenericErrorScreenState.PresentationError -> errorScreenState.errorCode
+    }
+
     fun onClick() = when (errorScreenState) {
         is GenericErrorScreenState.Error -> {
             if (errorScreenState.declineData != null) {
@@ -83,7 +90,8 @@ class GenericErrorViewModel @AssistedInject constructor(
             authorizationResponseResponse.redirectUri?.let {
                 handleRedirectUri(it)
             } ?: backToHome()
-        }.onErr {
+        }.onErr { error ->
+            error.log(ViewmodelPrefixes.GENERIC_ERROR)
             backToHome()
         }
     }
@@ -92,7 +100,8 @@ class GenericErrorViewModel @AssistedInject constructor(
         .onOk {
             appContext.openLink(redirectUri)
             backToHome()
-        }.onErr {
+        }.onErr { error ->
+            error.log(ViewmodelPrefixes.GENERIC_ERROR)
             navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.General.invalidRedirectUri()))
         }
 

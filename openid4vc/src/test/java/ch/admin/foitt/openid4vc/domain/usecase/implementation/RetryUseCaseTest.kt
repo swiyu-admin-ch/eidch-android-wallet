@@ -1,6 +1,6 @@
 package ch.admin.foitt.openid4vc.domain.usecase.implementation
 
-import ch.admin.foitt.openid4vc.domain.model.JwkError
+import ch.admin.foitt.openid4vc.domain.model.jwk.JwkError
 import ch.admin.foitt.openid4vc.domain.usecase.CreateJwk
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.mock.MockKeyPairs.VALID_KEY_PAIR_HARDWARE
 import ch.admin.foitt.openid4vc.util.assertErrorType
@@ -46,7 +46,7 @@ class RetryUseCaseTest {
 
     @Test
     fun `retry returns success if third iteration is successful`() = runTest {
-        val errorResult = Err(JwkError.Unexpected(Exception("")))
+        val errorResult = Err(JwkError.createGeneralError(throwable = Exception("")))
         coEvery {
             createJwk(any(), any())
         } returnsMany listOf(
@@ -67,14 +67,14 @@ class RetryUseCaseTest {
 
     @Test
     fun `retry returns error if all iterations fail`() = runTest {
-        coEvery { createJwk(any(), any()) } returns Err(JwkError.Unexpected(Exception("")))
+        coEvery { createJwk(any(), any()) } returns Err(JwkError.createGeneralError(throwable = Exception("")))
 
         retryUseCase {
             createJwk(
                 algorithm = VALID_KEY_PAIR_HARDWARE.algorithm,
                 keyPair = VALID_KEY_PAIR_HARDWARE.keyPair
             )
-        }.assertErrorType(JwkError.Unexpected::class)
+        }.assertErrorType(JwkError.General::class)
 
         coVerify(exactly = 3) {
             createJwk(any(), any())

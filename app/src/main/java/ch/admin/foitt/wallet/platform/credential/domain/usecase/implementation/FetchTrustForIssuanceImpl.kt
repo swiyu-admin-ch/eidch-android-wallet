@@ -7,11 +7,9 @@ import ch.admin.foitt.wallet.platform.credential.domain.model.FetchTrustForIssua
 import ch.admin.foitt.wallet.platform.credential.domain.model.toFetchTrustForIssuanceError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessIdentityV1TrustStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ProcessProtectedIssuanceAuthorizationTrustStatementError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.CheckActorCompliance
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityV1TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessProtectedIssuanceAuthorizationTrustStatement
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.coroutines.coroutineBinding
@@ -21,7 +19,6 @@ import javax.inject.Inject
 class FetchTrustForIssuanceImpl @Inject constructor(
     private val processProtectedIssuanceAuthorizationTrustStatement: ProcessProtectedIssuanceAuthorizationTrustStatement,
     private val getActorEnvironment: GetActorEnvironment,
-    private val processIdentityV1TrustStatement: ProcessIdentityV1TrustStatement,
     private val checkActorCompliance: CheckActorCompliance,
 ) : FetchTrustForIssuance {
     override suspend operator fun invoke(
@@ -31,7 +28,7 @@ class FetchTrustForIssuanceImpl @Inject constructor(
         issuerDid: String,
     ): Result<TrustCheckResult?, FetchTrustForIssuanceError> = coroutineBinding {
         when (getActorEnvironment(issuerDid)) {
-            ActorEnvironment.PRODUCTION, ActorEnvironment.BETA ->
+            ActorEnvironment.PRODUCTION ->
                 getTrustStatus(
                     identityV2TrustStatement = identityTrustStatement,
                     protectedIssuanceAuthorizationTrustStatementJwt = protectedIssuanceAuthorizationTrustStatement,
@@ -49,10 +46,7 @@ class FetchTrustForIssuanceImpl @Inject constructor(
         issuerDid: String,
         vct: String,
     ): Result<TrustCheckResult, FetchTrustForIssuanceError> = coroutineBinding {
-        val identityTrustStatement = identityV2TrustStatement ?: processIdentityV1TrustStatement(issuerDid)
-            .mapError(ProcessIdentityV1TrustStatementError::toFetchTrustForIssuanceError)
-            .bind()
-        val issuanceTrustStatus = processProtectedIssuanceAuthorizationTrustStatement(
+        processProtectedIssuanceAuthorizationTrustStatement(
             protectedIssuanceAuthorizationTrustStatement = protectedIssuanceAuthorizationTrustStatementJwt,
             actorDid = issuerDid,
             vct = vct,
@@ -62,8 +56,7 @@ class FetchTrustForIssuanceImpl @Inject constructor(
         val nonComplianceData = checkActorCompliance(actorDid = issuerDid)
 
         TrustCheckResult(
-            identityTrustStatement = identityTrustStatement,
-            vcSchemaTrustStatus = issuanceTrustStatus,
+            identityTrustStatement = identityV2TrustStatement,
             nonComplianceData = nonComplianceData,
         )
     }

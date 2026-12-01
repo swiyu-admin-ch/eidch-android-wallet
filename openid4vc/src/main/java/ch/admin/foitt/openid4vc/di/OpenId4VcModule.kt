@@ -28,8 +28,8 @@ import ch.admin.foitt.openid4vc.domain.usecase.GetKeyPairForKeyBinding
 import ch.admin.foitt.openid4vc.domain.usecase.GetSignedMetadataDid
 import ch.admin.foitt.openid4vc.domain.usecase.GetSoftwareKeyPair
 import ch.admin.foitt.openid4vc.domain.usecase.GetVerifiableCredentialParams
+import ch.admin.foitt.openid4vc.domain.usecase.ParseCredentialIssuerMetadata
 import ch.admin.foitt.openid4vc.domain.usecase.ResolveDid
-import ch.admin.foitt.openid4vc.domain.usecase.ResolvePublicKey
 import ch.admin.foitt.openid4vc.domain.usecase.SubmitAnyCredentialNetworkPresentation
 import ch.admin.foitt.openid4vc.domain.usecase.ValidateIssuerMetadataJwt
 import ch.admin.foitt.openid4vc.domain.usecase.VerifyRequestObjectSignature
@@ -51,8 +51,8 @@ import ch.admin.foitt.openid4vc.domain.usecase.implementation.GetKeyPairForKeyBi
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.GetSignedMetadataDidImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.GetSoftwareKeyPairImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.GetVerifiableCredentialParamsImpl
+import ch.admin.foitt.openid4vc.domain.usecase.implementation.ParseCredentialIssuerMetadataImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.ResolveDidImpl
-import ch.admin.foitt.openid4vc.domain.usecase.implementation.ResolvePublicKeyImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.SubmitAnyCredentialNetworkPresentationImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.ValidateIssuerMetadataJwtImpl
 import ch.admin.foitt.openid4vc.domain.usecase.implementation.VerifyRequestObjectSignatureImpl
@@ -62,8 +62,12 @@ import ch.admin.foitt.openid4vc.domain.usecase.jwe.DecryptJWEWithSoftwareKey
 import ch.admin.foitt.openid4vc.domain.usecase.jwe.implementation.CreateJWEImpl
 import ch.admin.foitt.openid4vc.domain.usecase.jwe.implementation.DecryptJWEWithHardwareKeyImpl
 import ch.admin.foitt.openid4vc.domain.usecase.jwe.implementation.DecryptJWEWithSoftwareKeyImpl
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ResolvePublicKey
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.ValidateJwt
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignature
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.VerifyJwtSignatureFromDid
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.implementation.ResolvePublicKeyImpl
+import ch.admin.foitt.openid4vc.domain.usecase.jwt.implementation.ValidateJwtImpl
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.implementation.VerifyJwtSignatureFromDidImpl
 import ch.admin.foitt.openid4vc.domain.usecase.jwt.implementation.VerifyJwtSignatureImpl
 import ch.admin.foitt.openid4vc.domain.usecase.vcSdJwt.CreateVcSdJwtVerifiablePresentation
@@ -426,4 +430,14 @@ internal interface OpenId4VCBindings {
     fun bindGetSignedMetadataDid(
         useCase: GetSignedMetadataDidImpl
     ): GetSignedMetadataDid
+
+    @Binds
+    fun bindValidateJwt(
+        useCase: ValidateJwtImpl
+    ): ValidateJwt
+
+    @Binds
+    fun bindParseCredentialIssuerMetadata(
+        useCase: ParseCredentialIssuerMetadataImpl
+    ): ParseCredentialIssuerMetadata
 }

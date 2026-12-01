@@ -4,7 +4,6 @@ import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorType
 import ch.admin.foitt.wallet.platform.actorMetadata.presentation.model.ActorUiState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 
 data class DeclineCredentialOfferUiState(
     val issuer: ActorUiState,
@@ -15,9 +14,8 @@ data class DeclineCredentialOfferUiState(
                 name = "",
                 painter = null,
                 trustStatus = TrustStatus.UNKNOWN,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.UNPROTECTED,
                 actorType = ActorType.ISSUER,
-                actorComplianceState = ActorComplianceState.UNKNOWN,
+                actorComplianceState = ActorComplianceState.NOT_REPORTED,
                 nonComplianceReason = null,
             ),
         )

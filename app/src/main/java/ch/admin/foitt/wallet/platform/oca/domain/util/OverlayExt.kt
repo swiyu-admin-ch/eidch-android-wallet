@@ -2,12 +2,13 @@ package ch.admin.foitt.wallet.platform.oca.domain.util
 
 import ch.admin.foitt.wallet.platform.oca.domain.model.OverlayVersion
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay
+import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.LabelOverlay1x1
 import ch.admin.foitt.wallet.platform.oca.domain.model.overlays.Overlay
 
 /**
  * Retrieves Overlays for latest version by type and digest.
  * - Parameters:
- * - Overlay: The specific Overlay to look for. Must be a specific Overlay interface or class, e.g. [LabelOverlay] or [LabelOverlay1x0].
+ * - Overlay: The specific Overlay to look for. Must be a specific Overlay interface or class, e.g. [LabelOverlay] or [LabelOverlay1x1].
  * - digest: An optional CESR digest of the associated Capture Base. Default: All Capture Bases
  * - Returns: The list of matching [Overlay]s.
  */

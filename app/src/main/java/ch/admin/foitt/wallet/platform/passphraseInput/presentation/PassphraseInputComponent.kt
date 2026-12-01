@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -39,7 +38,6 @@ import ch.admin.foitt.wallet.theme.WalletTheme
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun PassphraseInputComponent(
     modifier: Modifier = Modifier,
@@ -47,6 +45,7 @@ fun PassphraseInputComponent(
     errorMessage: String? = null,
     textFieldValue: TextFieldValue,
     enabled: Boolean = true,
+    isMaskable: Boolean = true,
     colors: TextFieldColors = WalletTextFieldColors.textFieldColors(),
     keyboardImeAction: ImeAction = ImeAction.Go,
     onKeyboardAction: () -> Unit,
@@ -56,7 +55,7 @@ fun PassphraseInputComponent(
     onTextFieldValueChange: (TextFieldValue) -> Unit,
     onAnimationFinished: (Boolean) -> Unit,
 ) {
-    var showPassphrase by remember { mutableStateOf(false) }
+    var showPassphrase by remember { mutableStateOf(!isMaskable) }
 
     val errorAnimatable = createErrorAnimatable(
         passphraseInputFieldState = passphraseInputFieldState,
@@ -79,24 +78,16 @@ fun PassphraseInputComponent(
         singleLine = true,
         isError = passphraseInputFieldState is PassphraseInputFieldState.Error,
         colors = colors,
-        trailingIcon = {
-            Icon(
-                modifier = Modifier
-                    .clickable {
-                        showPassphrase = !showPassphrase
-                    }
-                    .testTag(TestTags.SHOW_PASSPHRASE_ICON.name),
-                painter = if (showPassphrase) {
-                    painterResource(R.drawable.wallet_ic_eye)
-                } else {
-                    painterResource(R.drawable.wallet_ic_eye_crossed)
-                },
-                contentDescription = if (showPassphrase) {
-                    stringResource(R.string.tk_global_visible_alt)
-                } else {
-                    stringResource(R.string.tk_global_invisible_alt)
-                }
-            )
+        trailingIcon =
+        if (isMaskable) {
+            {
+                VisibilityToggleIcon(
+                    showPassphrase = showPassphrase,
+                    onToggle = { showPassphrase = !showPassphrase },
+                )
+            }
+        } else {
+            null
         },
         visualTransformation = if (showPassphrase) {
             VisualTransformation.None
@@ -119,6 +110,26 @@ fun PassphraseInputComponent(
         onTextFieldValueChange = onTextFieldValueChange,
     )
 }
+
+@Composable
+private fun VisibilityToggleIcon(
+    showPassphrase: Boolean,
+    onToggle: () -> Unit,
+) = Icon(
+    modifier = Modifier
+        .clickable(onClick = onToggle)
+        .testTag(TestTags.SHOW_PASSPHRASE_ICON.name),
+    painter = if (showPassphrase) {
+        painterResource(R.drawable.wallet_ic_eye)
+    } else {
+        painterResource(R.drawable.wallet_ic_eye_crossed)
+    },
+    contentDescription = if (showPassphrase) {
+        stringResource(R.string.tk_global_visible_alt)
+    } else {
+        stringResource(R.string.tk_global_invisible_alt)
+    }
+)
 
 @Composable
 private fun createErrorAnimatable(

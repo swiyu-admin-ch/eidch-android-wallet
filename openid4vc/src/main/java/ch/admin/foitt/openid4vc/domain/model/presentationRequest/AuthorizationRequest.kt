@@ -5,7 +5,7 @@ import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.openid4vc.domain.model.jwt.JwtSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import uniffi.heidi_dcql_rust.DcqlQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
 
 @Serializable
 data class AuthorizationRequest(

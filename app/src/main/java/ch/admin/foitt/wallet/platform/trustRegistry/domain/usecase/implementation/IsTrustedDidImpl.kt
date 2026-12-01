@@ -6,7 +6,7 @@ import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.GetTrustDomainF
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IsTrustedDidError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toIsTrustedDidError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toUnexpected
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.toTrustRegistryError
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.GetTrustDomainFromDid
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.IsTrustedDid
 import com.github.michaelbull.result.Err
@@ -25,12 +25,12 @@ internal class IsTrustedDidImpl @Inject constructor(
         trustStatementType: String,
     ): Result<Unit, IsTrustedDidError> = coroutineBinding {
         val did = didResolverHelper.getDidStringFromAbsoluteKeyId(keyId)
-            .mapError(Throwable::toUnexpected).bind()
+            .mapError(Throwable::toTrustRegistryError).bind()
         val trustDomain = getTrustDomainFromDid(did)
             .mapError(GetTrustDomainFromDidError::toIsTrustedDidError).bind()
         val trustedDids = environmentSetupRepository.trustRegistryTrustedDids[trustDomain]?.get(trustStatementType)
         if (trustedDids?.contains(did) != true) {
-            Err(TrustRegistryError.UnknownRegistry).bind()
+            Err(TrustRegistryError.createUnknownRegistryError()).bind()
         }
     }
 }

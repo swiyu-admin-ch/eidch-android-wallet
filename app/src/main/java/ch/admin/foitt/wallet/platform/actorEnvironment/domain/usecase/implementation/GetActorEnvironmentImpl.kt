@@ -9,12 +9,10 @@ class GetActorEnvironmentImpl @Inject constructor(
     environmentSetupRepository: EnvironmentSetupRepository,
 ) : GetActorEnvironment {
     private val prodPattern = Regex(pattern = environmentSetupRepository.trustEnvironmentDidRegex)
-    private val betaPattern = Regex(pattern = environmentSetupRepository.demoTrustEnvironmentDidRegex)
 
     override suspend fun invoke(credentialIssuer: String?): ActorEnvironment = when {
         credentialIssuer == null -> ActorEnvironment.EXTERNAL
         prodPattern.containsMatchIn(credentialIssuer) -> ActorEnvironment.PRODUCTION
-        betaPattern.containsMatchIn(credentialIssuer) -> ActorEnvironment.BETA
         else -> ActorEnvironment.EXTERNAL
     }
 }

@@ -2,7 +2,7 @@ package ch.admin.foitt.wallet.platform.appAttestation.domain.usecase.implementat
 
 import ch.admin.foitt.didResolver.domain.DidResolverHelper
 import ch.admin.foitt.wallet.platform.appAttestation.domain.model.GetAttestationUrlFromDidError
-import ch.admin.foitt.wallet.platform.appAttestation.domain.model.toUnexpected
+import ch.admin.foitt.wallet.platform.appAttestation.domain.model.toAttestationError
 import ch.admin.foitt.wallet.platform.appAttestation.domain.usecase.GetAttestationUrlFromDid
 import ch.admin.foitt.wallet.platform.environmentSetup.domain.repository.EnvironmentSetupRepository
 import com.github.michaelbull.result.Result
@@ -20,7 +20,7 @@ internal class GetAttestationUrlFromDidImpl @Inject constructor(
         if (actorDid == null) return@binding environmentSetupRepository.defaultAttestationServiceUrl
 
         val didUrl = didResolverHelper.getHttpsUrl(actorDid)
-            .mapError(Throwable::toUnexpected).bind()
+            .mapError(Throwable::toAttestationError).bind()
 
         environmentSetupRepository.attestationServiceMapping[didUrl.host] ?: environmentSetupRepository.defaultAttestationServiceUrl
     }

@@ -5,6 +5,7 @@ import ch.admin.foitt.wallet.feature.credentialDetail.domain.model.IssuanceType
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.model.CredentialRefreshDataError
 import ch.admin.foitt.wallet.platform.credentialRefresh.domain.repository.CredentialRefreshDataRepository
 import ch.admin.foitt.wallet.platform.database.domain.model.BatchRefreshDataEntity
+import ch.admin.foitt.wallet.util.assertErrorType
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import io.mockk.MockKAnnotations
@@ -67,8 +68,9 @@ class GetCredentialIssuanceTypeImplTest {
         val cause = IllegalStateException("error")
         coEvery {
             mockCredentialRefreshDataRepository.getBatchRefreshDataById(credentialId)
-        } returns Err(CredentialRefreshDataError.Unexpected(cause))
+        } returns Err(CredentialRefreshDataError.createGeneralError(throwable = cause))
 
-        assertEquals(Err(CredentialDetailError.Unexpected(cause)), useCase(credentialId))
+        val error = useCase(credentialId).assertErrorType(CredentialDetailError.General::class)
+        assertEquals(cause, error.errorOccurrence.throwable)
     }
 }

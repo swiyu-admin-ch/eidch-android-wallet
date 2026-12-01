@@ -70,7 +70,7 @@ class ResolveMetaDataIntegrityTest {
     @Test
     fun `Unexpected Error thrown if vct uri is invalid while a vct_integrity is set`(): Unit = runTest {
         val integrityData = defaultIntegrityData.copy(vct = "invalid", vctIntegrity = "Some integrity")
-        resolveMetaDataIntegrity(integrityData).assertErrorType(OcaError.Unexpected::class)
+        resolveMetaDataIntegrity(integrityData).assertErrorType(OcaError.ValidationError::class)
     }
 
     @OptIn(UnsafeResultValueAccess::class)

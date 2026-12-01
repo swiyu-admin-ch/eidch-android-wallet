@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.presentationRequest.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.presentationRequest.presentation.model.PresentationDeclinedUiState
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
@@ -33,7 +35,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @HiltViewModel(assistedFactory = PresentationDeclinedViewModel.Factory::class)
 class PresentationDeclinedViewModel @AssistedInject constructor(
@@ -80,7 +81,8 @@ class PresentationDeclinedViewModel @AssistedInject constructor(
             .onOk {
                 appContext.openLink(redirectUri)
                 navManager.popBackStackOrToRoot()
-            }.onErr {
+            }.onErr { error ->
+                error.log(ViewmodelPrefixes.PRESENTATION_DECLINED)
                 navManager.replaceCurrentWith(Destination.GenericErrorScreen(GenericErrorScreenState.General.invalidRedirectUri()))
             }
     } else {
@@ -118,7 +120,7 @@ class PresentationDeclinedViewModel @AssistedInject constructor(
                     )
                 )
             }.onErr { error ->
-                Timber.e("Failed to gather reporting data: $error")
+                error.log(ViewmodelPrefixes.PRESENTATION_DECLINED)
             }
         }
     }

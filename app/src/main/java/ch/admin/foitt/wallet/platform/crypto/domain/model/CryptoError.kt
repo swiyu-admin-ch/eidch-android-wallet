@@ -14,7 +14,6 @@ sealed interface CryptoError : AppError {
                 errorCode = ErrorCodes.Crypto.generalCryptoError(),
                 logLevel = LogLevel.DYNATRACE,
                 throwable = throwable,
-                details = throwable.message,
             )
         )
     }

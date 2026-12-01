@@ -22,7 +22,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFF00A3E0),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = true,
         progressionState = VerifiableProgressionState.ACCEPTED,
         showBatchWarning = true
     )
@@ -38,7 +37,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFF444444),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         progressionState = VerifiableProgressionState.ACCEPTED,
     )
 
@@ -51,7 +49,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFFFFFFFF),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         progressionState = VerifiableProgressionState.ACCEPTED,
     )
 
@@ -64,7 +61,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFFFFFF55),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         progressionState = VerifiableProgressionState.ACCEPTED,
     )
 
@@ -77,7 +73,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFF772277),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         progressionState = VerifiableProgressionState.ACCEPTED,
     )
 
@@ -90,7 +85,6 @@ object CredentialCardMocks {
         backgroundColor = CredentialCardState.defaultCardColor,
         contentColor = Color.Black,
         borderColor = CredentialCardState.defaultCardColor,
-        isCredentialFromBetaIssuer = true,
         progressionState = VerifiableProgressionState.UNACCEPTED,
     )
 
@@ -103,7 +97,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFF772277),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         deferredStatus = DeferredProgressionState.IN_PROGRESS,
     )
 
@@ -116,7 +109,6 @@ object CredentialCardMocks {
         backgroundColor = Color(0xFF772277),
         contentColor = WalletTheme.colorScheme.onPrimaryContainer,
         borderColor = WalletTheme.colorScheme.primaryContainer,
-        isCredentialFromBetaIssuer = false,
         deferredStatus = DeferredProgressionState.INVALID,
     )
 

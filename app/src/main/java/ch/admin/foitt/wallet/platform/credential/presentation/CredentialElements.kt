@@ -3,6 +3,7 @@ package ch.admin.foitt.wallet.platform.credential.presentation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,13 +33,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.badges.presentation.SensitiveBadge
 import ch.admin.foitt.wallet.platform.composables.Avatar
 import ch.admin.foitt.wallet.platform.composables.AvatarSize
-import ch.admin.foitt.wallet.platform.composables.presentation.ClaimClusterCard
-import ch.admin.foitt.wallet.platform.composables.presentation.InfoClusterCard
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterCard
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadline
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineDefaults
+import ch.admin.foitt.wallet.platform.composables.presentation.ClusterHeadlineStyle
 import ch.admin.foitt.wallet.platform.composables.presentation.spaceBarKeyClickable
+import ch.admin.foitt.wallet.platform.credential.presentation.mock.CredentialMocks
+import ch.admin.foitt.wallet.platform.preview.WalletComponentPreview
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimCluster
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimImage
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialClaimText
@@ -54,20 +61,32 @@ fun LazyListScope.credentialElements(
     issuerIcon: Painter? = null,
     issuanceTypeLabel: String? = null,
     onIssuanceInfoClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     itemsIndexed(elements) { index, cluster ->
-        CredentialClaimCluster(cluster = cluster, firstCluster = elements.indices.first == index)
+        CredentialClaimCluster(
+            cluster = cluster,
+            firstCluster = elements.indices.first == index,
+            contentPadding = contentPadding,
+        )
     }
 
     if (showIssuer) {
         item {
             Spacer(modifier = Modifier.height(Sizes.s06))
-            IssuerInfo(
-                issuer = issuer,
-                issuerIcon = issuerIcon,
-                issuanceTypeLabel = issuanceTypeLabel,
-                onIssuanceInfoClick = onIssuanceInfoClick,
-            )
+            Column(modifier = Modifier.padding(contentPadding)) {
+                ClusterHeadline(
+                    text = stringResource(R.string.tk_displaydelete_displaycredential1_title5),
+                    modifier = Modifier.padding(ClusterHeadlineDefaults.padding(ClusterHeadlineStyle.Section)),
+                )
+                Spacer(modifier = Modifier.height(Sizes.s02))
+                IssuerInfo(
+                    issuer = issuer,
+                    issuerIcon = issuerIcon,
+                    issuanceTypeLabel = issuanceTypeLabel,
+                    onIssuanceInfoClick = onIssuanceInfoClick,
+                )
+            }
         }
     }
 }
@@ -76,16 +95,46 @@ fun LazyListScope.credentialElements(
 private fun CredentialClaimCluster(
     cluster: CredentialClaimCluster,
     firstCluster: Boolean,
+    contentPadding: PaddingValues,
 ) {
     if (!firstCluster) {
         Spacer(modifier = Modifier.height(Sizes.s06))
     }
-    WalletTexts.ClusterHeadline(text = cluster.localizedLabel, depth = 0)
-    ClaimClusterCard {
-        cluster.items.forEachIndexed { index, item ->
-            ClaimItem(element = item, depth = 1, lastItem = index == cluster.items.indices.last, parentIsSensitive = false)
+    Column(modifier = Modifier.padding(contentPadding)) {
+        ClaimClusterHeadline(label = cluster.localizedLabel, depth = 0)
+        ClusterCard {
+            cluster.items.forEachIndexed { index, item ->
+                ClaimItem(element = item, depth = 1, lastItem = index == cluster.items.indices.last, parentIsSensitive = false)
+            }
         }
     }
+}
+
+@Composable
+private fun ClaimClusterHeadline(
+    label: String,
+    depth: Int,
+) {
+    val style = when (depth) {
+        0 -> ClusterHeadlineStyle.Section
+        1 -> ClusterHeadlineStyle.Group
+        else -> ClusterHeadlineStyle.SubGroup
+    }
+    if (label.isNotBlank()) {
+        ClusterHeadline(
+            text = label,
+            modifier = Modifier.padding(ClusterHeadlineDefaults.padding(style)),
+            style = style,
+        )
+    } else {
+        Spacer(modifier = Modifier.height(blankClusterHeadlineHeight(style)))
+    }
+}
+
+private fun blankClusterHeadlineHeight(style: ClusterHeadlineStyle): Dp = when (style) {
+    ClusterHeadlineStyle.Section -> Sizes.s08
+    ClusterHeadlineStyle.Group -> Sizes.s12
+    ClusterHeadlineStyle.SubGroup -> Sizes.s10
 }
 
 @Composable
@@ -97,7 +146,7 @@ private fun ClaimItem(
     parentIsSensitive: Boolean,
 ) {
     if (element is CredentialClaimCluster) {
-        WalletTexts.ClusterHeadline(text = element.localizedLabel, depth = depth)
+        ClaimClusterHeadline(label = element.localizedLabel, depth = depth)
         element.items.forEachIndexed { index, item ->
             ClaimItem(
                 element = item,
@@ -182,55 +231,105 @@ private fun ItemDivider() = HorizontalDivider(
 fun IssuerInfo(
     issuer: String?,
     issuerIcon: Painter?,
+    modifier: Modifier = Modifier,
     issuanceTypeLabel: String? = null,
     onIssuanceInfoClick: (() -> Unit)? = null,
+) = ClusterCard(
+    modifier = modifier,
 ) {
-    WalletTexts.ClusterHeadline(
-        text = stringResource(R.string.tk_displaydelete_displaycredential1_title5),
-        depth = 0
-    )
-    Spacer(modifier = Modifier.height(Sizes.s02))
-    InfoClusterCard {
-        val issuer = issuer ?: stringResource(R.string.tk_credential_offer_issuer_name_unknown)
-        val issuerIcon = issuerIcon ?: painterResource(id = R.drawable.wallet_ic_actor_default)
+    val issuerName = issuer ?: stringResource(R.string.tk_credential_offer_issuer_name_unknown)
+    val issuerPainter = issuerIcon ?: painterResource(id = R.drawable.wallet_ic_actor_default)
 
-        Column {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
-                headlineContent = { Text(text = issuer) },
-                leadingContent = {
-                    Avatar(
-                        imagePainter = issuerIcon,
-                        size = AvatarSize.SMALL,
-                        imageTint = WalletTheme.colorScheme.onSurface,
-                    )
-                },
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
+        headlineContent = { Text(text = issuerName) },
+        leadingContent = {
+            Avatar(
+                imagePainter = issuerPainter,
+                size = AvatarSize.SMALL,
+                imageTint = WalletTheme.colorScheme.onSurface,
             )
-            if (issuanceTypeLabel != null && onIssuanceInfoClick != null) {
-                ItemDivider()
-                ListItem(
-                    modifier = Modifier
-                        .clickable(onClick = onIssuanceInfoClick)
-                        .spaceBarKeyClickable(onIssuanceInfoClick)
-                        .semantics {
-                            role = Role.Button
-                        },
-                    colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
-                    overlineContent = {
-                        WalletTexts.LabelMedium(
-                            text = stringResource(R.string.tk_credentialDetail_issuanceType_label)
-                        )
-                    },
-                    headlineContent = { Text(text = issuanceTypeLabel) },
-                    trailingContent = {
-                        Icon(
-                            modifier = Modifier.size(Sizes.s06),
-                            painter = painterResource(id = R.drawable.wallet_ic_chevron),
-                            contentDescription = null,
-                        )
-                    },
+        },
+    )
+    if (issuanceTypeLabel != null && onIssuanceInfoClick != null) {
+        ItemDivider()
+        ListItem(
+            modifier = Modifier
+                .clickable(onClick = onIssuanceInfoClick)
+                .spaceBarKeyClickable(onIssuanceInfoClick)
+                .semantics {
+                    role = Role.Button
+                },
+            colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
+            overlineContent = {
+                WalletTexts.LabelMedium(
+                    text = stringResource(R.string.tk_credentialDetail_issuanceType_label)
+                )
+            },
+            headlineContent = { Text(text = issuanceTypeLabel) },
+            trailingContent = {
+                Icon(
+                    modifier = Modifier.size(Sizes.s06),
+                    painter = painterResource(id = R.drawable.wallet_ic_chevron),
+                    contentDescription = null,
+                )
+            },
+        )
+    }
+}
+
+@WalletComponentPreview
+@Composable
+private fun IssuerInfoPreview() {
+    WalletTheme {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(Sizes.s04),
+            contentPadding = PaddingValues(all = Sizes.s04)
+        ) {
+            item {
+                IssuerInfo(
+                    issuer = "Issuer with an issuance type",
+                    issuerIcon = painterResource(id = R.drawable.wallet_ic_actor_default),
+                    issuanceTypeLabel = "Standard",
+                    onIssuanceInfoClick = {},
                 )
             }
+            item {
+                IssuerInfo(
+                    issuer = "Issuer without an issuance type",
+                    issuerIcon = painterResource(id = R.drawable.wallet_ic_actor_default),
+                )
+            }
+            item {
+                IssuerInfo(
+                    issuer = null,
+                    issuerIcon = painterResource(id = R.drawable.wallet_ic_actor_default),
+                )
+            }
+            item {
+                IssuerInfo(
+                    issuer = "Issuer without an icon",
+                    issuerIcon = null,
+                )
+            }
+        }
+    }
+}
+
+@WalletComponentPreview
+@Composable
+private fun CredentialElementsPreview() {
+    WalletTheme {
+        val issuerIcon = painterResource(id = R.drawable.wallet_ic_actor_default)
+        LazyColumn(contentPadding = PaddingValues(horizontal = Sizes.s04)) {
+            credentialElements(
+                elements = CredentialMocks.clusterList,
+                showIssuer = true,
+                issuer = "Issuer01",
+                issuerIcon = issuerIcon,
+                issuanceTypeLabel = "Standard",
+                onIssuanceInfoClick = {},
+            )
         }
     }
 }

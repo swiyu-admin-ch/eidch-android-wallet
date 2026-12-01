@@ -9,8 +9,8 @@ import ch.admin.foitt.wallet.BuildConfig
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.platform.eventTracking.domain.usecase.ReportError
 import ch.admin.foitt.wallet.platform.pushNotification.data.WalletFirebaseMessagingService
-import ch.ubique.heidi.proximity.HeidiProximity
 import dagger.hilt.android.HiltAndroidApp
+import org.kapunsdk.proximity.KapunProximity
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -24,7 +24,7 @@ class WalletApplication : Application() {
         setupLogging()
         setupNotificationChannels()
 
-        HeidiProximity(this).initialize()
+        KapunProximity(this).initialize()
     }
 
     private fun setupLogging() {

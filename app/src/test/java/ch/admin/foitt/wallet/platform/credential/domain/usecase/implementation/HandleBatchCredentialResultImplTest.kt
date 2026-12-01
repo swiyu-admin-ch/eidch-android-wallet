@@ -126,7 +126,7 @@ class HandleBatchCredentialResultImplTest {
                 rawAndParsedCredentialInfo = any(),
                 credentialConfig = any(),
             )
-        } returns Err(CredentialError.InvalidCredentialOffer)
+        } returns Err(CredentialError.createMissingPayloadError())
 
         useCase(
             credentialId = CREDENTIAL_ID,
@@ -150,7 +150,7 @@ class HandleBatchCredentialResultImplTest {
                 refreshToken = any(),
                 dpopKeyBinding = any(),
             )
-        } returns Err(CredentialRefreshDataError.Unexpected(exception))
+        } returns Err(CredentialRefreshDataError.createGeneralError(throwable = exception))
 
         val error = useCase(
             issuerUrl = ISSUER_URL,
@@ -159,9 +159,9 @@ class HandleBatchCredentialResultImplTest {
             identityTrustStatement = mockTrustStatement,
             rawAndParsedCredentialInfo = rawAndParsedIssuerCredentialInfo,
             credentialConfig = credentialConfig,
-        ).assertErrorType(CredentialError.Unexpected::class)
+        ).assertErrorType(CredentialError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     private fun setupDefaultMocks() {

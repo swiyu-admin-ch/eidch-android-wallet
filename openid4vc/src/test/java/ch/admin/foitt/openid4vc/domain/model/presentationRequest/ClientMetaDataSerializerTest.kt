@@ -27,20 +27,20 @@ class ClientMetaDataSerializerTest {
     fun `decode a json string to a ClientMetaData correctly`() = runTest {
         val result = safeJson.safeDecodeStringTo<ClientMetaData>(payload).assertOk()
 
-        assertEquals(result.clientNameList.size, 4)
-        assertEquals(result.logoUriList.size, 1)
-        assertEquals(result.clientNameList[3].clientName, "My Example")
-        assertEquals(result.clientNameList[3].locale, "fallback")
-        assertEquals(result.logoUriList[0].logoUri, "someURI")
-        assertEquals(result.logoUriList[0].locale, "fallback")
+        assertEquals(4, result.clientNameList.size)
+        assertEquals(1, result.logoUriList.size)
+        assertEquals("My Example", result.clientNameList[3].clientName)
+        assertEquals("fallback", result.clientNameList[3].locale)
+        assertEquals("someURI", result.logoUriList[0].logoUri)
+        assertEquals("fallback", result.logoUriList[0].locale)
     }
 
     @Test
     fun `decode a json string only with fallback elements to a ClientMetaData correctly`() = runTest {
         val result = safeJson.safeDecodeStringTo<ClientMetaData>(payloadOnlyWithFallbacks).assertOk()
 
-        assertEquals(result.clientNameList.size, 1)
-        assertEquals(result.logoUriList.size, 1)
+        assertEquals(1, result.clientNameList.size)
+        assertEquals(1, result.logoUriList.size)
         assertEquals("My Example", result.clientNameList[0].clientName)
         assertEquals("fallback", result.clientNameList[0].locale)
         assertEquals("someURI", result.logoUriList[0].logoUri)
@@ -51,20 +51,19 @@ class ClientMetaDataSerializerTest {
     fun `decode a json string with uri elements to a ClientMetaData correctly`() = runTest {
         val result = safeJson.safeDecodeStringTo<ClientMetaData>(payloadWithUri).assertOk()
 
-        assertEquals(result.clientNameList.size, 4)
-        assertEquals(result.logoUriList.size, 3)
-        assertEquals(result.clientNameList[3].clientName, "My Example")
-        assertEquals(result.clientNameList[3].locale, "fallback")
-        assertEquals(result.logoUriList[0].logoUri, "firstLogoUri")
-        assertEquals(result.logoUriList[0].locale, "en")
+        assertEquals(4, result.clientNameList.size)
+        assertEquals(3, result.logoUriList.size)
+        assertEquals("My Example", result.clientNameList[3].clientName)
+        assertEquals("fallback", result.clientNameList[3].locale)
+        assertEquals("firstLogoUri", result.logoUriList[0].logoUri)
+        assertEquals("en", result.logoUriList[0].locale)
     }
 
     @Test
     fun `Client metadata with new fields is correctly decoded`() = runTest {
         val result = safeJson.safeDecodeStringTo<ClientMetaData>(clientMetadataWithNewFieldsString).assertOk()
 
-        assertEquals("A128GCM", result.encryptedResponseEncValuesSupported?.first())
-        assertEquals("A256GCM", result.encryptedResponseEncValuesSupported?.get(1))
+        assertEquals("A256GCM", result.encryptedResponseEncValuesSupported?.first())
     }
 
     @Test

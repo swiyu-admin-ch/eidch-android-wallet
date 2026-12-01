@@ -5,10 +5,10 @@ import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationRe
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseErrorBody
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseResponse
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.AuthorizationResponseType
+import ch.admin.foitt.openid4vc.domain.model.presentationRequest.DeclinePresentationError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.FetchPresentationRequestError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.PresentationRequestError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitAnyCredentialPresentationError
-import ch.admin.foitt.openid4vc.domain.model.presentationRequest.SubmitPresentationErrorError
 import ch.admin.foitt.openid4vc.domain.model.presentationRequest.toSubmitAnyCredentialPresentationError
 import ch.admin.foitt.openid4vc.domain.repository.PresentationRequestRepository
 import ch.admin.foitt.openid4vc.utils.Constants
@@ -23,7 +23,6 @@ import com.github.michaelbull.result.recoverIf
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
@@ -84,7 +83,7 @@ internal class PresentationRequestRepositoryImpl @Inject constructor(
                 AuthorizationResponseResponse(redirectUri = null)
             }
         ).mapError { throwable ->
-            throwable.toSubmitAnyCredentialPresentationError()
+            throwable.toSubmitPresentationError()
         }.bind()
     }
 
@@ -104,19 +103,17 @@ internal class PresentationRequestRepositoryImpl @Inject constructor(
 }
 
 private fun Throwable.toFetchPresentationRequestError(): FetchPresentationRequestError = when (this) {
-    is IOException -> PresentationRequestError.NetworkError
-    else -> PresentationRequestError.Unexpected(this)
+    is IOException -> PresentationRequestError.createNetworkError(this)
+    else -> PresentationRequestError.createGeneralError(this)
 }
 
-private fun Throwable.toSubmitAnyCredentialPresentationError(): SubmitAnyCredentialPresentationError =
-    when (this) {
-        is ConnectTimeoutException -> PresentationRequestError.NetworkError
-        is SocketTimeoutException -> PresentationRequestError.SocketTimeoutError
-        is IOException -> PresentationRequestError.NetworkError
-        else -> PresentationRequestError.Unexpected(this)
-    }
+private fun Throwable.toSubmitPresentationError(): SubmitAnyCredentialPresentationError = when (this) {
+    is ConnectTimeoutException -> PresentationRequestError.createNetworkError(this)
+    is IOException -> PresentationRequestError.createNetworkError(this)
+    else -> PresentationRequestError.createGeneralError(this)
+}
 
-private fun Throwable.toSubmitPresentationErrorError(): SubmitPresentationErrorError = when (this) {
-    is IOException -> PresentationRequestError.NetworkError
-    else -> PresentationRequestError.Unexpected(this)
+private fun Throwable.toSubmitPresentationErrorError(): DeclinePresentationError = when (this) {
+    is IOException -> PresentationRequestError.createNetworkError(this)
+    else -> PresentationRequestError.createGeneralError(this)
 }

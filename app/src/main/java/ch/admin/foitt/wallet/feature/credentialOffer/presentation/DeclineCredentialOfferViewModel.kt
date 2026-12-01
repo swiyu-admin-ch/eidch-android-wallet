@@ -3,6 +3,8 @@ package ch.admin.foitt.wallet.feature.credentialOffer.presentation
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import ch.admin.foitt.errorhandling.domain.model.ViewmodelPrefixes
+import ch.admin.foitt.errorhandling.domain.model.util.log
 import ch.admin.foitt.wallet.R
 import ch.admin.foitt.wallet.feature.credentialOffer.presentation.model.DeclineCredentialOfferUiState
 import ch.admin.foitt.wallet.platform.activityList.domain.model.ActivityType
@@ -21,7 +23,6 @@ import ch.admin.foitt.wallet.platform.nonCompliance.domain.usecase.GetNonComplia
 import ch.admin.foitt.wallet.platform.scaffold.domain.model.TopBarState
 import ch.admin.foitt.wallet.platform.scaffold.domain.usecase.SetTopBarState
 import ch.admin.foitt.wallet.platform.scaffold.presentation.ScreenViewModel
-import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteCredential
 import ch.admin.foitt.wallet.platform.utils.openLink
 import com.github.michaelbull.result.onErr
@@ -36,7 +37,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @HiltViewModel(assistedFactory = DeclineCredentialOfferViewModel.Factory::class)
 class DeclineCredentialOfferViewModel @AssistedInject constructor(
@@ -89,9 +89,7 @@ class DeclineCredentialOfferViewModel @AssistedInject constructor(
             ).onOk { reportingData ->
                 deleteCredential(credentialId)
                     .onErr { error ->
-                        when (error) {
-                            is SsiError.Unexpected -> Timber.e(error.cause)
-                        }
+                        error.log(ViewmodelPrefixes.DECLINE_CREDENTIAL_OFFER)
                     }
                     .onOk {
                         credentialEventRepository.setEvent(CredentialEvent.DECLINED)
@@ -104,7 +102,7 @@ class DeclineCredentialOfferViewModel @AssistedInject constructor(
                         )
                     }
             }.onErr { error ->
-                Timber.e("Failed to gather reporting data: $error")
+                error.log(ViewmodelPrefixes.DECLINE_CREDENTIAL_OFFER)
             }
         }
     }
@@ -113,9 +111,7 @@ class DeclineCredentialOfferViewModel @AssistedInject constructor(
         viewModelScope.launch {
             deleteCredential(credentialId = credentialId)
                 .onErr { error ->
-                    when (error) {
-                        is SsiError.Unexpected -> Timber.e(error.cause)
-                    }
+                    error.log(ViewmodelPrefixes.DECLINE_CREDENTIAL_OFFER)
                 }.onOk {
                     credentialEventRepository.setEvent(CredentialEvent.DECLINED)
                 }

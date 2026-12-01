@@ -1,8 +1,10 @@
 package ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation
 
 import android.annotation.SuppressLint
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.openid4vc.domain.model.DeferredCredential
-import ch.admin.foitt.openid4vc.domain.model.GenerateDPoPKeyPairError
 import ch.admin.foitt.openid4vc.domain.model.VerifiableCredentialParams
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyCredential
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyVerifiedBatchCredential
@@ -44,6 +46,7 @@ import ch.admin.foitt.wallet.platform.database.domain.model.CredentialStatus
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableCredentialWithAuthentication
 import ch.admin.foitt.wallet.platform.database.domain.model.VerifiableProgressionState
+import ch.admin.foitt.wallet.platform.holderBinding.domain.model.GenerateDPoPKeyPairError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.model.HolderBindingError
 import ch.admin.foitt.wallet.platform.holderBinding.domain.usecase.GenerateDPoPKeyPair
 import ch.admin.foitt.wallet.platform.holderBinding.domain.usecase.GenerateProofKeyPairs
@@ -56,7 +59,7 @@ import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteBundleItems
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteKeyStoreEntry
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.model.SwissProfile
 import ch.admin.foitt.wallet.platform.versionEnforcement.domain.usecase.GetSwissProfileStatus
 import ch.admin.foitt.wallet.util.assertErr
@@ -112,7 +115,7 @@ class RefreshCredentialImplTest {
     private lateinit var mockGenerateProofKeyPairs: GenerateProofKeyPairs
 
     @MockK
-    private lateinit var mockProcessIdentityTrustStatement: ProcessIdentityTrustStatement
+    private lateinit var mockValidateIdentityTrustStatement: ValidateIdentityTrustStatement
 
     @MockK
     private lateinit var mockFetchCredentialByConfig: FetchCredentialByConfig
@@ -243,7 +246,7 @@ class RefreshCredentialImplTest {
             evaluateBatchSize = mockEvaluateBatchSize,
             getSignedMetadataDid = mockGetSignedMetadataDid,
             generateProofKeyPairs = mockGenerateProofKeyPairs,
-            processIdentityTrustStatement = mockProcessIdentityTrustStatement,
+            validateIdentityTrustStatement = mockValidateIdentityTrustStatement,
             fetchCredentialByConfig = mockFetchCredentialByConfig,
             getBindingKeyPair = mockGetBindingKeyPair,
             handleCredentialResult = mockHandleCredentialResult,
@@ -302,7 +305,7 @@ class RefreshCredentialImplTest {
                 authentication = mockCredentialWithAuthenticationAndDpopBinding,
             )
 
-            mockProcessIdentityTrustStatement(mockTrustStatementJwt, credentialIssuerDid)
+            mockValidateIdentityTrustStatement(mockTrustStatementJwt, credentialIssuerDid)
 
             mockFetchCredentialByConfig(
                 verifiableCredentialParams = mockVerifiableCredentialParams,
@@ -451,7 +454,7 @@ class RefreshCredentialImplTest {
         coEvery { mockGenerateDPoPKeyPair(any(), credentialIssuerDid) } returns Ok(bindingKeyPair(dpopKeyId))
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(Exception("exception")))
+        } returns Err(CredentialOfferError.createGeneralError(Exception("exception")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -490,7 +493,7 @@ class RefreshCredentialImplTest {
         } returns Ok(bindingKeyPair(dpopKeyId, KeyBindingType.SOFTWARE))
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(Exception("fetch failed")))
+        } returns Err(CredentialOfferError.createGeneralError(Exception("fetch failed")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -505,7 +508,7 @@ class RefreshCredentialImplTest {
         coEvery { mockGetBindingKeyPair(any()) } returns Ok(bindingKeyPair(dpopKeyId))
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(Exception("fetch failed")))
+        } returns Err(CredentialOfferError.createGeneralError(Exception("fetch failed")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -523,7 +526,7 @@ class RefreshCredentialImplTest {
         } returns Ok(listOf(bindingKeyPair(proofKeyId)))
         coEvery {
             mockDeleteBundleItems(any())
-        } returns Err(SsiError.Unexpected(IllegalStateException("db error")))
+        } returns Err(SsiError.createGeneralError(IllegalStateException("db error")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -566,7 +569,7 @@ class RefreshCredentialImplTest {
     fun `A failing refresh releases the lock for the next one`() = runTest {
         coEvery {
             mockCredentialRefreshDataRepository.getCredentialRefreshDataById(any())
-        } returns Err(CredentialRefreshDataError.Unexpected(IllegalStateException("exception")))
+        } returns Err(CredentialRefreshDataError.createGeneralError(throwable = IllegalStateException("exception")))
 
         useCase(credentialId = credentialId).assertErr()
         useCase(credentialId = credentialId).assertErr()
@@ -617,21 +620,19 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockFetchRawAndParsedIssuerCredentialInfo(issuerEndpoint = any(), forceRefresh = any())
-        } returns Err(CredentialOfferError.Unexpected(throwable))
+        } returns Err(CredentialOfferError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A failure to get the existing credential config is mapped`() = runTest {
-        val throwable = Exception("my exception")
         coEvery {
             mockGetCredentialConfig(any(), any())
-        } returns Err(CredentialError.Unexpected(throwable))
+        } returns Err(CredentialError.createUnsupportedCredentialIdentifierError())
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
     }
 
     @Test
@@ -639,10 +640,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockGetVerifiableCredentialParams(any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(throwable))
+        } returns Err(CredentialOfferError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -653,9 +654,9 @@ class RefreshCredentialImplTest {
 
         coEvery {
             mockEvaluateBatchSize(any())
-        } returns Err(CredentialError.InvalidIssuerCredentialInfo)
+        } returns Err(CredentialError.createInvalidIssuerCredentialInfoError())
 
-        useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
+        useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
     }
 
     @Test
@@ -663,10 +664,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockGenerateProofKeyPairs(any(), any(), any())
-        } returns Err(HolderBindingError.Unexpected(throwable))
+        } returns Err(HolderBindingError.createGeneralError(throwable = throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -674,10 +675,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockGetPayloadEncryption(any(), any())
-        } returns Err(PayloadEncryptionError.Unexpected(throwable))
+        } returns Err(PayloadEncryptionError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -685,10 +686,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockGetBindingKeyPair(authentication = any())
-        } returns Err(GetBindingKeyPairError.Unexpected(throwable))
+        } returns Err(GetBindingKeyPairError.General(ErrorOccurrence(errorCode = ErrorCodes.Credential.generalError(), logLevel = LogLevel.DYNATRACE, throwable = throwable)))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -700,10 +701,10 @@ class RefreshCredentialImplTest {
 
         coEvery {
             mockGenerateDPoPKeyPair(any(), any())
-        } returns Err(GenerateDPoPKeyPairError.Unexpected(throwable))
+        } returns Err(GenerateDPoPKeyPairError.createGeneralError(throwable = throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -711,18 +712,18 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockGetSignedMetadataDid(signedMetadataJwt = any())
-        } returns Err(CredentialOfferError.Unexpected(throwable))
+        } returns Err(CredentialOfferError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A failure to process the identity trust statement is mapped to unknown actor`() = runTest {
         val throwable = Exception("my exception")
         coEvery {
-            mockProcessIdentityTrustStatement(identityTrustStatementJwt = any(), actorDid = any())
-        } returns Err(TrustRegistryError.Unexpected(throwable))
+            mockValidateIdentityTrustStatement(trustStatement = any(), actorDid = any())
+        } returns Err(TrustRegistryError.createGeneralError(throwable))
 
         useCase(credentialId = credentialId).assertErrorType(CredentialError.UnverifiedIssuer::class)
     }
@@ -732,10 +733,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(throwable))
+        } returns Err(CredentialOfferError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -743,10 +744,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockBundleItemRepository.getAllByCredentialId(any())
-        } returns Err(SsiError.Unexpected(throwable))
+        } returns Err(SsiError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -754,10 +755,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockHandleCredentialResult(any(), any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(throwable))
+        } returns Err(CredentialError.createGeneralError(throwable = throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -768,10 +769,10 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockHandleBatchCredentialResult(any(), any(), any(), any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(throwable))
+        } returns Err(CredentialError.createGeneralError(throwable = throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -779,17 +780,17 @@ class RefreshCredentialImplTest {
         val throwable = Exception("my exception")
         coEvery {
             mockDeleteBundleItems(any())
-        } returns Err(SsiError.Unexpected(throwable))
+        } returns Err(SsiError.createGeneralError(throwable))
 
-        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.Unexpected::class)
-        assertEquals(throwable, error.cause)
+        val error = useCase(credentialId = credentialId).assertErrorType(CredentialError.General::class)
+        assertEquals(throwable, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A failed refresh does not delete the existing bundle items`() = runTest {
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(Exception("my exception")))
+        } returns Err(CredentialOfferError.createGeneralError(Exception("my exception")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -811,7 +812,7 @@ class RefreshCredentialImplTest {
     fun `Records the renewal attempt on a failed refresh`() = runTest {
         coEvery {
             mockFetchCredentialByConfig(any(), any(), any(), any())
-        } returns Err(CredentialOfferError.Unexpected(Exception("fetch failed")))
+        } returns Err(CredentialOfferError.createGeneralError(Exception("fetch failed")))
 
         useCase(credentialId = credentialId).assertErr()
 
@@ -999,7 +1000,7 @@ class RefreshCredentialImplTest {
         coEvery { mockEvaluateBatchSize(any()) } answers {
             (args.first() as IssuerCredentialInfo).batchCredentialIssuance?.batchSize?.let { batchSize ->
                 Ok(batchSize)
-            } ?: Err(CredentialError.InvalidIssuerCredentialInfo)
+            } ?: Err(CredentialError.createInvalidIssuerCredentialInfoError())
         }
 
         coEvery {
@@ -1015,7 +1016,7 @@ class RefreshCredentialImplTest {
         coEvery { mockGetSignedMetadataDid(any()) } returns Ok(credentialIssuerDid)
         coEvery { mockGenerateProofKeyPairs(any(), any(), credentialIssuerDid) } returns Ok(listOf())
         coEvery {
-            mockProcessIdentityTrustStatement(mockTrustStatementJwt, credentialIssuerDid)
+            mockValidateIdentityTrustStatement(mockTrustStatementJwt, credentialIssuerDid)
         } returns Ok(mockTrustStatementV2)
         coEvery { mockGetPayloadEncryption(any(), any()) } returns Ok(mockPayloadEncryption)
         coEvery { mockGetBindingKeyPair(any()) } returns Ok(mockBindingKeyPair)

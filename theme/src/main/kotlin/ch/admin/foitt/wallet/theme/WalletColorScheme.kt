@@ -82,6 +82,10 @@ data class WalletColorScheme(
     val inactiveOverlay: Color,
 
     val progressTrackColor: Color,
+    val strengthMeterWeak: Color,
+    val strengthMeterModerate: Color,
+    val strengthMeterStrong: Color,
+    val strengthMeterTrack: Color,
     val calloutSurface: Color,
     val calloutBorder: Color
 ) {
@@ -214,6 +218,10 @@ data class WalletColorScheme(
                 onSensitiveBadge = WalletColors.purple27,
                 inactiveOverlay = WalletColors.transparentWhite03,
                 progressTrackColor = WalletColors.accentPurple,
+                strengthMeterWeak = WalletColors.systemRed,
+                strengthMeterModerate = WalletColors.systemYellow,
+                strengthMeterStrong = WalletColors.systemGreen,
+                strengthMeterTrack = WalletColors.strengthTrack,
                 calloutSurface = WalletColors.callOutSurfaceOrange,
                 calloutBorder = WalletColors.callOutBorderOrange,
             )
@@ -261,7 +269,7 @@ data class WalletColorScheme(
 
                 shaderTransparent = WalletColors.transparentBlack01,
                 onShaderTransparent = WalletColors.black,
-                lightPrimary = WalletColors.blue15,
+                lightPrimary = WalletColors.blue30,
                 onLightPrimary = WalletColors.blue80,
                 lightTertiary = WalletColors.green08,
                 onLightTertiary = WalletColors.green80,
@@ -294,6 +302,10 @@ data class WalletColorScheme(
                 inactiveOverlay = WalletColors.tansparentBlack03,
 
                 progressTrackColor = WalletColors.accentBlueDark,
+                strengthMeterWeak = WalletColors.systemRedDark,
+                strengthMeterModerate = WalletColors.systemYellowDark,
+                strengthMeterStrong = WalletColors.systemGreenDark,
+                strengthMeterTrack = WalletColors.strengthTrackDark,
                 calloutSurface = WalletColors.callOutSurfaceOrangeDark,
                 calloutBorder = WalletColors.callOutBorderOrangeDark,
             )

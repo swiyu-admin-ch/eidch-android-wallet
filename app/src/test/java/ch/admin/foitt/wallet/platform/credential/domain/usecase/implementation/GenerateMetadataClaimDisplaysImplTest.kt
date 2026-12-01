@@ -158,7 +158,9 @@ class GenerateMetadataClaimDisplaysImplTest {
 
     @Test
     fun `Generating metadata claim displays maps errors from image validation`() = runTest {
-        every { mockValidateImage(mimeType = any(), image = any()) } returns Err(ImageValidationError.UnsupportedImageFormat)
+        every {
+            mockValidateImage(mimeType = any(), image = any())
+        } returns Err(ImageValidationError.createUnsupportedImageFormatError())
 
         useCase(
             claimsPathPointer = claimPathPointer,

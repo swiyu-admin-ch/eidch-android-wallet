@@ -48,10 +48,8 @@ internal class CreateJWSKeyPairInHardwareImpl @Inject constructor(
         purposes: Int,
     ): Result<JWSKeyPair, CreateJWSKeyPairError> = withContext(defaultDispatcher) {
         coroutineBinding {
-            val keyId = getKeyId(provider, keyAlias)
-                .mapError { throwable ->
-                    KeyPairError.Unexpected(throwable)
-                }.bind()
+            val keyId = getKeyId(provider = provider, keyAlias = keyAlias)
+                .mapError { throwable -> KeyPairError.createGeneralError(throwable) }.bind()
 
             val keyPair = createKeyPair(
                 keyId = keyId,
@@ -118,12 +116,8 @@ internal class CreateJWSKeyPairInHardwareImpl @Inject constructor(
         ).mapError(CreateKeyGenSpecError::toCreateJWSKeyPairError)
             .bind()
 
-        val keyPair = generateKeyPair(signingAlgorithm, provider, spec)
-            .mapError { throwable ->
-                throwable.toCreateJWSKeyPairError("error when creating key pair")
-            }.bind()
-
-        keyPair
+        generateKeyPair(signingAlgorithm = signingAlgorithm, provider = provider, spec = spec)
+            .mapError { throwable -> throwable.toCreateJWSKeyPairError() }.bind()
     }
 
     private fun useStrongBox(keyStorageSecurityLevels: List<KeyStorageSecurityLevel>?): Result<Boolean, CreateJWSKeyPairError> = binding {
@@ -136,17 +130,17 @@ internal class CreateJWSKeyPairInHardwareImpl @Inject constructor(
         val keyStorageFiltered = keyStorageOrdered.filter { it in supportedKeyStorage }
 
         if (keyStorageFiltered.isEmpty()) {
-            return@binding Err(KeyPairError.UnsupportedProofKeyStorageSecurityLevel).bind<Boolean>()
-        } else {
-            keyStorageFiltered.forEach {
-                when {
-                    it == KeyStorageSecurityLevel.HIGH && isStrongBoxAvailable() -> return@binding true
-                    it == KeyStorageSecurityLevel.ENHANCED_BASIC -> return@binding false
-                }
-            }
-
-            return@binding Err(KeyPairError.IncompatibleDeviceProofKeyStorage).bind<Boolean>()
+            Err(KeyPairError.createUnsupportedProofKeyStorageSecurityLevelError()).bind()
         }
+
+        keyStorageFiltered.forEach {
+            when {
+                it == KeyStorageSecurityLevel.HIGH && isStrongBoxAvailable() -> return@binding true
+                it == KeyStorageSecurityLevel.ENHANCED_BASIC -> return@binding false
+            }
+        }
+
+        Err(KeyPairError.createIncompatibleDeviceProofKeyStorageError()).bind()
     }
 
     private fun isStrongBoxAvailable(): Boolean {

@@ -37,7 +37,7 @@ class SRIValidatorImplTest {
     fun `Invalid data returns an error`() = runTest {
         val integrity = "sha384-XXX"
 
-        sriValidator(data, integrity).assertErrorType(SRIError.ValidationFailed::class)
+        sriValidator(data, integrity).assertErrorType(SRIError.ValidationError::class)
     }
 
     @Test

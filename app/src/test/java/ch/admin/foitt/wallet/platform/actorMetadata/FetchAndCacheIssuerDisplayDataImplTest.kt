@@ -2,6 +2,7 @@ package ch.admin.foitt.wallet.platform.actorMetadata
 
 import android.webkit.URLUtil
 import ch.admin.foitt.openid4vc.domain.model.anycredential.AnyCredential
+import ch.admin.foitt.openid4vc.domain.model.jwt.Jwt
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.model.ActorMetaDataError
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.CacheIssuerDisplayData
 import ch.admin.foitt.wallet.platform.actorMetadata.domain.usecase.FetchAndCacheIssuerDisplayData
@@ -10,21 +11,18 @@ import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.model.CredentialError
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.FetchTrustForIssuance
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.GetAllAnyCredentialsByCredentialId
+import ch.admin.foitt.wallet.platform.credential.domain.usecase.GetIssuerDisplay
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockNonComplianceData
 import ch.admin.foitt.wallet.platform.database.domain.model.Credential
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplay
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialIssuerDisplayEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
-import ch.admin.foitt.wallet.platform.database.domain.model.ImageEntity
 import ch.admin.foitt.wallet.platform.database.domain.model.RawCredentialData
 import ch.admin.foitt.wallet.platform.ssi.domain.model.SsiError
-import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialIssuerDisplayRepo
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialRepo
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.RawCredentialDataRepository
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.IdentityV2TrustStatement
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustCheckResult
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustRegistryError
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ProcessIdentityTrustStatement
+import ch.admin.foitt.wallet.platform.trustRegistry.domain.usecase.ValidateIdentityTrustStatement
 import ch.admin.foitt.wallet.platform.utils.compress
 import ch.admin.foitt.wallet.util.SafeJsonTestInstance
 import ch.admin.foitt.wallet.util.assertErrorType
@@ -41,6 +39,7 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.just
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,13 +59,13 @@ class FetchAndCacheIssuerDisplayDataImplTest {
     private lateinit var mockCredentialRepo: CredentialRepo
 
     @MockK
-    private lateinit var mockProcessIdentityTrustStatement: ProcessIdentityTrustStatement
+    private lateinit var mockValidateIdentityTrustStatement: ValidateIdentityTrustStatement
 
     @MockK
     private lateinit var mockFetchTrustForIssuance: FetchTrustForIssuance
 
     @MockK
-    private lateinit var mockCredentialIssuerDisplayRepo: CredentialIssuerDisplayRepo
+    private lateinit var mockGetIssuerDisplay: GetIssuerDisplay
 
     @MockK
     private lateinit var mockCacheIssuerDisplayData: CacheIssuerDisplayData
@@ -101,9 +100,9 @@ class FetchAndCacheIssuerDisplayDataImplTest {
             rawCredentialDataRepository = mockRawCredentialDataRepository,
             safeJson = safeJson,
             credentialRepository = mockCredentialRepo,
-            processIdentityTrustStatement = mockProcessIdentityTrustStatement,
+            validateIdentityTrustStatement = mockValidateIdentityTrustStatement,
             fetchTrustForIssuance = mockFetchTrustForIssuance,
-            credentialIssuerDisplayRepo = mockCredentialIssuerDisplayRepo,
+            getIssuerDisplay = mockGetIssuerDisplay,
             cacheIssuerDisplayData = mockCacheIssuerDisplayData,
         )
 
@@ -122,18 +121,18 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         coVerifyOrder {
             mockGetAllAnyCredentialByCredentialId(credentialId = CREDENTIAL_ID)
             mockRawCredentialDataRepository.getByCredentialId(CREDENTIAL_ID)
-            mockProcessIdentityTrustStatement(
-                identityTrustStatementJwt = any(),
+            mockValidateIdentityTrustStatement(
+                trustStatement = any(),
                 actorDid = ISSUER_DID,
             )
             mockCredentialRepo.getById(CREDENTIAL_ID)
             mockFetchTrustForIssuance(
                 identityTrustStatement = mockIdentityTrustStatement,
-                protectedIssuanceAuthorizationTrustStatement = null,
+                protectedIssuanceAuthorizationTrustStatement = piaTSJwt,
                 issuerDid = ISSUER_DID,
                 vcSchemaId = VC_SCHEMA_ID,
             )
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(credentialId = CREDENTIAL_ID)
+            mockGetIssuerDisplay(credentialId = CREDENTIAL_ID)
             mockCacheIssuerDisplayData(
                 trustCheckResult = mockTrustedTrustCheckResult,
                 issuerDisplays = any(),
@@ -145,8 +144,8 @@ class FetchAndCacheIssuerDisplayDataImplTest {
     @Test
     fun `The cached display uses entity name from the db`() = runTest {
         coEvery {
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(credentialId = any())
-        } returns Ok(listOf(issuerDisplayData1, issuerDisplayData2))
+            mockGetIssuerDisplay(credentialId = any())
+        } returns flowOf(Ok(listOf(issuerDisplayData1, issuerDisplayData2)))
 
         useCase(credentialId = CREDENTIAL_ID).assertOk()
 
@@ -154,49 +153,14 @@ class FetchAndCacheIssuerDisplayDataImplTest {
             AnyIssuerDisplay(
                 locale = issuerDisplayData1.locale,
                 name = issuerDisplayData1.name,
-                logoImageData = issuerDisplayData1.image?.image,
-                logoAltText = issuerDisplayData1.entity.imageAltText,
+                image = issuerDisplayData1.image,
+                imageAltText = issuerDisplayData1.imageAltText,
             ),
             AnyIssuerDisplay(
                 locale = issuerDisplayData2.locale,
                 name = issuerDisplayData2.name,
-                logoImageData = issuerDisplayData2.image?.image,
-                logoAltText = issuerDisplayData2.entity.imageAltText,
-            ),
-        )
-
-        coVerify {
-            mockCacheIssuerDisplayData(
-                trustCheckResult = any(),
-                issuerDisplays = expectedIssuerDisplays,
-                nonComplianceData = any(),
-            )
-        }
-    }
-
-    @Test
-    fun `A display without a cached image falls back to the metadata logo uri`() = runTest {
-        every { mockRawCredentialData.rawOIDMetadata } returns compressedIssuerCredentialInfoWithDisplay
-        coEvery {
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(credentialId = any())
-        } returns Ok(listOf(issuerDisplayData1, issuerDisplayData2))
-
-        useCase(credentialId = CREDENTIAL_ID).assertOk()
-
-        val expectedIssuerDisplays = listOf(
-            AnyIssuerDisplay(
-                locale = DISPLAY_LOCALE1,
-                name = "issuerName1",
-                logo = LOGO_URI1,
-                logoImageData = null,
-                logoAltText = "issuerImageAltText1",
-            ),
-            AnyIssuerDisplay(
-                locale = DISPLAY_LOCALE2,
-                name = "issuerName2",
-                logo = null,
-                logoImageData = null,
-                logoAltText = "issuerImageAltText2",
+                image = issuerDisplayData2.image,
+                imageAltText = issuerDisplayData2.imageAltText,
             ),
         )
 
@@ -213,8 +177,8 @@ class FetchAndCacheIssuerDisplayDataImplTest {
     fun `A display with a cached image and the fallback display do not get a metadata logo`() = runTest {
         every { mockRawCredentialData.rawOIDMetadata } returns compressedIssuerCredentialInfoWithDisplay
         coEvery {
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(credentialId = any())
-        } returns Ok(listOf(issuerDisplayData1WithImage, fallbackIssuerDisplay))
+            mockGetIssuerDisplay(credentialId = any())
+        } returns flowOf(Ok(listOf(issuerDisplayData1WithImage, fallbackIssuerDisplay)))
 
         useCase(credentialId = CREDENTIAL_ID).assertOk()
 
@@ -222,16 +186,14 @@ class FetchAndCacheIssuerDisplayDataImplTest {
             AnyIssuerDisplay(
                 locale = DISPLAY_LOCALE1,
                 name = "issuerName1",
-                logo = null,
-                logoImageData = LOGO_IMAGE_DATA1,
-                logoAltText = "issuerImageAltText1",
+                image = LOGO_IMAGE_DATA1,
+                imageAltText = "issuerImageAltText1",
             ),
             AnyIssuerDisplay(
                 locale = DisplayLanguage.FALLBACK,
                 name = "issuerNameFallback",
-                logo = null,
-                logoImageData = null,
-                logoAltText = "issuerImageAltTextFallback",
+                image = null,
+                imageAltText = "issuerImageAltTextFallback",
             ),
         )
 
@@ -247,56 +209,58 @@ class FetchAndCacheIssuerDisplayDataImplTest {
     @Test
     fun `A GetAnyCredential error is mapped`() = runTest {
         val exception = Exception("my exception")
-        coEvery { mockGetAllAnyCredentialByCredentialId(any()) } returns Err(CredentialError.Unexpected(exception))
+        coEvery {
+            mockGetAllAnyCredentialByCredentialId(any())
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
         val error = useCase(
             credentialId = CREDENTIAL_ID,
-        ).assertErrorType(ActorMetaDataError.Unexpected::class)
+        ).assertErrorType(ActorMetaDataError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A RawCredentialData repo error is mapped`() = runTest {
         val exception = Exception("my exception")
-        coEvery { mockRawCredentialDataRepository.getByCredentialId(any()) } returns Err(SsiError.Unexpected(exception))
+        coEvery { mockRawCredentialDataRepository.getByCredentialId(any()) } returns Err(SsiError.createGeneralError(exception))
 
         val error = useCase(
             credentialId = CREDENTIAL_ID,
-        ).assertErrorType(ActorMetaDataError.Unexpected::class)
+        ).assertErrorType(ActorMetaDataError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `Missing raw metadata error is mapped`() = runTest {
         every { mockRawCredentialData.rawOIDMetadata } returns null
 
-        useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.Unexpected::class)
+        useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.General::class)
     }
 
     @Test
     fun `A Credential repo error is mapped`() = runTest {
         val exception = Exception("my exception")
-        coEvery { mockCredentialRepo.getById(any()) } returns Err(SsiError.Unexpected(exception))
+        coEvery { mockCredentialRepo.getById(any()) } returns Err(SsiError.createGeneralError(exception))
 
         val error = useCase(
             credentialId = CREDENTIAL_ID,
-        ).assertErrorType(ActorMetaDataError.Unexpected::class)
+        ).assertErrorType(ActorMetaDataError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
-    fun `Not found credential configuration identifier returns null config`() = runTest {
+    fun `Not found credential configuration identifier returns error`() = runTest {
         every { mockCredential.selectedConfigurationId } returns "otherIdentifier"
 
         useCase(
             credentialId = CREDENTIAL_ID,
-        ).assertOk()
+        ).assertErrorType(ActorMetaDataError.General::class)
 
-        coVerify {
-            mockFetchTrustForIssuance(any(), null, any(), any())
+        coVerify(exactly = 0) {
+            mockFetchTrustForIssuance(any(), any(), any(), any())
         }
     }
 
@@ -311,8 +275,8 @@ class FetchAndCacheIssuerDisplayDataImplTest {
     fun `A processIdentityTrustStatement error is mapped to unverified issuer`() = runTest {
         val exception = Exception("my exception")
         coEvery {
-            mockProcessIdentityTrustStatement(any(), any())
-        } returns Err(TrustRegistryError.Unexpected(exception))
+            mockValidateIdentityTrustStatement(any(), any())
+        } returns Err(TrustRegistryError.createGeneralError(exception))
 
         useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.UnverifiedIssuer::class)
     }
@@ -322,23 +286,23 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         val exception = Exception("my exception")
         coEvery {
             mockFetchTrustForIssuance(any(), any(), any(), any())
-        } returns Err(CredentialError.Unexpected(exception))
+        } returns Err(CredentialError.createGeneralError(throwable = exception))
 
-        val error = useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.Unexpected::class)
+        val error = useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
     fun `A credentialIssuer repository error is mapped`() = runTest {
         val exception = Exception("my exception")
         coEvery {
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(any())
-        } returns Err(SsiError.Unexpected(exception))
+            mockGetIssuerDisplay(credentialId = any())
+        } returns flowOf(Err(CredentialError.createGeneralError(exception)))
 
-        val error = useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.Unexpected::class)
+        val error = useCase(CREDENTIAL_ID).assertErrorType(ActorMetaDataError.General::class)
 
-        assertEquals(exception, error.cause)
+        assertEquals(exception, error.errorOccurrence.throwable)
     }
 
     @Test
@@ -357,14 +321,14 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         coEvery { mockRawCredentialDataRepository.getByCredentialId(any()) } returns Ok(mockRawCredentialData)
         coEvery { mockCredentialRepo.getById(any()) } returns Ok(mockCredential)
         coEvery {
-            mockProcessIdentityTrustStatement(any(), ISSUER_DID)
+            mockValidateIdentityTrustStatement(any(), ISSUER_DID)
         } returns Ok(mockIdentityTrustStatement)
         coEvery {
             mockFetchTrustForIssuance(any(), any(), any(), any())
         } returns Ok(mockTrustedTrustCheckResult)
         coEvery {
-            mockCredentialIssuerDisplayRepo.getIssuerDisplays(credentialId = any())
-        } returns Ok(listOf(issuerDisplayData1))
+            mockGetIssuerDisplay(credentialId = any())
+        } returns flowOf(Ok(listOf(issuerDisplayData1)))
         coEvery {
             mockCacheIssuerDisplayData(any(), any(), any())
         } just Runs
@@ -377,7 +341,7 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         mockkStatic(URLUtil::class)
         every { URLUtil.isHttpsUrl(any()) } returns true
 
-        every { mockCredential.selectedConfigurationId } returns "identifier"
+        every { mockCredential.selectedConfigurationId } returns CREDENTIAL_CONFIG_IDENTIFIER
 
         every { mockTrustedTrustCheckResult.identityTrustStatement } returns mockIdentityTrustStatement
         every { mockTrustedTrustCheckResult.nonComplianceData } returns nonComplianceData
@@ -394,37 +358,33 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         const val TRUST_ISSUER_NAME2 = "trustIssuerName2"
         const val LOGO_URI1 = "https://example.com/logo1.png"
         val LOGO_IMAGE_DATA1 = byteArrayOf(1, 2, 3)
+        const val CREDENTIAL_CONFIG_IDENTIFIER = "identifier"
 
         val TRUST_ISSUER_NAMES = mapOf(
             DISPLAY_LOCALE1 to TRUST_ISSUER_NAME1,
             DISPLAY_LOCALE2 to TRUST_ISSUER_NAME2,
         )
 
-        val issuerDisplayData1 = CredentialIssuerDisplay(
-            entity = CredentialIssuerDisplayEntity(
-                id = 1L,
-                credentialId = CREDENTIAL_ID,
-                name = "issuerName1",
-                imageAltText = "issuerImageAltText1",
-                locale = DISPLAY_LOCALE1,
-            ),
-            image = null,
+        val issuerDisplayData1 = AnyIssuerDisplay(
+            name = "issuerName1",
+            imageAltText = "issuerImageAltText1",
+            locale = DISPLAY_LOCALE1,
         )
 
-        val issuerDisplayData2 = CredentialIssuerDisplay(
-            entity = CredentialIssuerDisplayEntity(
-                id = 2L,
-                credentialId = CREDENTIAL_ID,
-                name = "issuerName2",
-                imageAltText = "issuerImageAltText2",
-                locale = DISPLAY_LOCALE2,
-            ),
-            image = null
-
+        val issuerDisplayData2 = AnyIssuerDisplay(
+            name = "issuerName2",
+            imageAltText = "issuerImageAltText2",
+            locale = DISPLAY_LOCALE2,
         )
 
         const val IDENTITY_TRUST_STATEMENT_JWT_STRING =
             "eyJ0eXAiOiJzd2l5dS1pZGVudGl0eS10cnVzdC1zdGF0ZW1lbnQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJkaWQ6ZXhhbXBsZTp0cnVzdC1pc3N1ZXIja2V5LTAxIiwicHJvZmlsZV92ZXJzaW9uIjoic3dpc3MtcHJvZmlsZS10cnVzdDoxLjAuMCJ9.eyJqdGkiOiJqdGkiLCJpYXQiOjAsImV4cCI6MTg3NTA3MDAwOSwic3ViIjoiZGlkOmV4YW1wbGU6YWN0b3IiLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjowLCJ1cmkiOiJodHRwczovL2V4YW1wbGUuY29tL3N0YXR1c2xpc3RzLzEifX0sImVudGl0eV9uYW1lIjoiSm9obiBTbWl0aCdzIFNtaXRoZXJ5IiwiZW50aXR5X25hbWUjZGUiOiJKb2huIFNtaXRoJ3MgU2NobWlkZXJlaSIsImVudGl0eV9uYW1lI2RlLUNIIjoiSm9obiBTbWl0aCdzIFNjaG1pZGVyZWkiLCJpc19zdGF0ZV9hY3RvciI6ZmFsc2UsInJlZ2lzdHJ5X2lkcyI6W3sidHlwZSI6IlVJRCIsInZhbHVlIjoiQ0hFLTAwMC4wMDAuMDAwIn0seyJ0eXBlIjoiTEVJIiwidmFsdWUiOiIwQTFCMkMzRDRFNUY2RzdIOEo5SSJ9XX0.hhfeCNqx9jaYS6ZQAmOIxO0dWDutxGvnyXsMzWkSOJf1FAfoDOyB4cVjZ0lPXPbfrdYHzLpEM_zlGPVSy3MbWg"
+
+        const val PIATS_JWT_STRING =
+            "eyJ0eXAiOiJzd2l5dS1wcm90ZWN0ZWQtaXNzdWFuY2UtYXV0aG9yaXphdGlvbi10cnVzdC1zdGF0ZW1lbnQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJkaWQ6ZXhhbXBsZTp0cnVzdC1pc3N1ZXIja2V5LTAxIiwicHJvZmlsZV92ZXJzaW9uIjoic3dpc3MtcHJvZmlsZS10cnVzdDoxLjAuMCJ9.eyJqdGkiOiJqdGkiLCJpYXQiOjAsImV4cCI6MTg3NTA3MDAwOSwic3ViIjoiZGlkOmV4YW1wbGU6YWN0b3IiLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjowLCJ1cmkiOiJodHRwczovL2V4YW1wbGUuY29tL3N0YXR1c2xpc3RzLzEifX0sImVudGl0eV9uYW1lIjoiSm9obiBTbWl0aCdzIFNtaXRoZXJ5IiwiZW50aXR5X25hbWUjZGUiOiJKb2huIFNtaXRoJ3MgU2NobWlkZXJlaSIsImVudGl0eV9uYW1lI2RlLUNIIjoiSm9obiBTbWl0aCdzIFNjaG1pZGVyZWkiLCJpc19zdGF0ZV9hY3RvciI6ZmFsc2UsImNhbl9pc3N1ZSI6eyJ2Y3QiOiJ2Y3QiLCJ2Y3RfbmFtZSI6InZjdE5hbWUiLCJyZWFzb24iOiJyZWFzb24ifX0.VXJ2RMaeVaRpy3xfszuvJbeB-AhlXooal7cEeqx5JAGnmKkzN7nh6K4yCU-YX_lmcT39GiDNWZPhVlk68k6e6g"
+
+        val piaTSJwt = Jwt(PIATS_JWT_STRING)
+
         val issuerCredentialInfo = """
             {
                 "credential_issuer": "https://example.com",
@@ -433,7 +393,6 @@ class FetchAndCacheIssuerDisplayDataImplTest {
                 "credential_issuer_identity_trust_statement": "$IDENTITY_TRUST_STATEMENT_JWT_STRING",
                 "credential_request_encryption":{
                     "enc_values_supported":[
-                        "A128GCM",
                         "A256GCM"
                     ],
                     "zip_values_supported":[
@@ -455,7 +414,6 @@ class FetchAndCacheIssuerDisplayDataImplTest {
                 },
                 "credential_response_encryption":{
                     "enc_values_supported":[
-                        "A128GCM",
                         "A256GCM"
                     ],
                     "zip_values_supported":[
@@ -467,9 +425,10 @@ class FetchAndCacheIssuerDisplayDataImplTest {
                     ]
                 },
                 "credential_configurations_supported": {
-                    "identifier": {
+                    "$CREDENTIAL_CONFIG_IDENTIFIER": {
                         "format": "vc+sd-jwt",
-                        "vct": "identifier",
+                        "vct": "vct",
+                        "protected_issuance_authorization_trust_statement": "$PIATS_JWT_STRING",
                         "credential_signing_alg_values_supported": [
                             "ES256"
                         ]
@@ -479,25 +438,17 @@ class FetchAndCacheIssuerDisplayDataImplTest {
         """.trimIndent()
         val compressedIssuerCredentialInfo = issuerCredentialInfo.toByteArray().compress()
 
-        val issuerDisplayData1WithImage = CredentialIssuerDisplay(
-            entity = CredentialIssuerDisplayEntity(
-                id = 1L,
-                credentialId = CREDENTIAL_ID,
-                name = "issuerName1",
-                imageAltText = "issuerImageAltText1",
-                locale = DISPLAY_LOCALE1,
-            ),
-            image = ImageEntity(hash = "logoHash1", image = LOGO_IMAGE_DATA1),
+        val issuerDisplayData1WithImage = AnyIssuerDisplay(
+            name = "issuerName1",
+            imageAltText = "issuerImageAltText1",
+            locale = DISPLAY_LOCALE1,
+            image = LOGO_IMAGE_DATA1,
         )
 
-        val fallbackIssuerDisplay = CredentialIssuerDisplay(
-            entity = CredentialIssuerDisplayEntity(
-                id = 3L,
-                credentialId = CREDENTIAL_ID,
-                name = "issuerNameFallback",
-                imageAltText = "issuerImageAltTextFallback",
-                locale = DisplayLanguage.FALLBACK,
-            ),
+        val fallbackIssuerDisplay = AnyIssuerDisplay(
+            name = "issuerNameFallback",
+            imageAltText = "issuerImageAltTextFallback",
+            locale = DisplayLanguage.FALLBACK,
             image = null,
         )
 

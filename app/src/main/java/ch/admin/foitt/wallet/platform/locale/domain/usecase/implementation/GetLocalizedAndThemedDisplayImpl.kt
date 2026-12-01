@@ -1,6 +1,6 @@
 package ch.admin.foitt.wallet.platform.locale.domain.usecase.implementation
 
-import ch.admin.foitt.wallet.platform.database.domain.model.CredentialDisplay
+import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.DisplayLanguage
 import ch.admin.foitt.wallet.platform.locale.LocaleCompat
 import ch.admin.foitt.wallet.platform.locale.domain.usecase.GetCurrentAppLocale
@@ -13,10 +13,10 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
     private val getCurrentAppLocale: GetCurrentAppLocale,
 ) : GetLocalizedAndThemedDisplay {
     override fun invoke(
-        credentialDisplays: List<CredentialDisplay>,
+        credentialDisplays: List<AnyCredentialDisplay>,
         preferredLocaleString: String?,
         preferredTheme: Theme,
-    ): CredentialDisplay? {
+    ): AnyCredentialDisplay? {
         val appLocale = getCurrentAppLocale()
         val theme = preferredTheme.value
 
@@ -44,13 +44,17 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
      * Display with "fr-CH" but theme "light" -> return this one as at least the locale matches
      * No display with "fr-CH" -> null
      */
-    private fun List<CredentialDisplay>.getWithLocaleAndTheme(
+    private fun List<AnyCredentialDisplay>.getWithLocaleAndTheme(
         preferredLocale: Locale,
         theme: String,
-    ): CredentialDisplay? {
-        val displays = this.filter { LocaleCompat.ofUnknownFormat(it.locale) == preferredLocale }
+    ): AnyCredentialDisplay? {
+        val displays = this.filter {
+            it.locale?.let { locale ->
+                LocaleCompat.ofUnknownFormat(locale)
+            } == preferredLocale
+        }
 
-        return displays.firstOrNull { it.entity.theme == theme } ?: displays.firstOrNull()
+        return displays.firstOrNull { it.theme == theme } ?: displays.firstOrNull()
     }
 
     /**
@@ -60,16 +64,16 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
      * Display with "fr-(anyCountry)" but theme "light" -> return this one as at least the language matches
      * No display with "fr-(anyCountry)" -> null
      */
-    private fun List<CredentialDisplay>.getWithLanguageAndDifferentCountryAndTheme(
+    private fun List<AnyCredentialDisplay>.getWithLanguageAndDifferentCountryAndTheme(
         preferredLocale: Locale,
         theme: String,
-    ): CredentialDisplay? {
+    ): AnyCredentialDisplay? {
         val displays = this.filter { display ->
-            val displayLocale = LocaleCompat.ofUnknownFormat(display.locale)
-            displayLocale.language == preferredLocale.language && displayLocale.country != null
+            val displayLocale = display.locale?.let { LocaleCompat.ofUnknownFormat(display.locale) }
+            displayLocale?.language == preferredLocale.language && displayLocale.country != null
         }
 
-        return displays.firstOrNull { it.entity.theme == theme } ?: displays.firstOrNull()
+        return displays.firstOrNull { it.theme == theme } ?: displays.firstOrNull()
     }
 
     /**
@@ -79,15 +83,15 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
      * Display with "fr" but theme "light" -> return this one as at least the language matches
      * No display with "fr" -> null
      */
-    private fun List<CredentialDisplay>.getWithLanguageAndTheme(
+    private fun List<AnyCredentialDisplay>.getWithLanguageAndTheme(
         preferredLocale: Locale,
         theme: String,
-    ): CredentialDisplay? {
+    ): AnyCredentialDisplay? {
         val displays = this.filter { display ->
-            LocaleCompat.ofUnknownFormat(display.locale).language == preferredLocale.language
+            display.locale?.let { LocaleCompat.ofUnknownFormat(display.locale).language } == preferredLocale.language
         }
 
-        return displays.firstOrNull { it.entity.theme == theme } ?: displays.firstOrNull()
+        return displays.firstOrNull { it.theme == theme } ?: displays.firstOrNull()
     }
 
     /**
@@ -97,9 +101,9 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
      * Display with "de" but theme "light" -> return this one as at least the language matches the highest fallback prio
      * No display with match in prio list -> null
      */
-    private fun List<CredentialDisplay>.getWithDefaultAndTheme(
+    private fun List<AnyCredentialDisplay>.getWithDefaultAndTheme(
         theme: String,
-    ): CredentialDisplay? {
+    ): AnyCredentialDisplay? {
         // Create a map of preferred languages
         // The map value indicates the preference order (lower index => higher priority)
         val prioritizedLocales: Map<Locale, Int> = DisplayLanguage.PRIORITIES
@@ -107,18 +111,20 @@ class GetLocalizedAndThemedDisplayImpl @Inject constructor(
             .associate { it.value to it.index }
 
         val bestMatchingLocaleString = this.minByOrNull { display ->
-            prioritizedLocales[LocaleCompat.ofUnknownFormat(display.locale)] ?: Int.MAX_VALUE
+            display.locale?.let { prioritizedLocales[LocaleCompat.ofUnknownFormat(display.locale)] } ?: Int.MAX_VALUE
         }?.locale
         val bestMatchingLocale = bestMatchingLocaleString?.let {
             LocaleCompat.ofUnknownFormat(it)
         }
 
         val displaysWithBestMatchingLocale = this.filter { display ->
-            LocaleCompat.ofUnknownFormat(display.locale).toLanguageTag() == bestMatchingLocale?.toLanguageTag()
+            display.locale?.let {
+                LocaleCompat.ofUnknownFormat(display.locale).toLanguageTag()
+            } == bestMatchingLocale?.toLanguageTag()
         }
 
         return displaysWithBestMatchingLocale.firstOrNull {
-            it.entity.theme == theme
+            it.theme == theme
         } ?: displaysWithBestMatchingLocale.firstOrNull()
     }
 }

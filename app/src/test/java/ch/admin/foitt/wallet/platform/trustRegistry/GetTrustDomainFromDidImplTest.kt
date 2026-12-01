@@ -69,7 +69,7 @@ class GetTrustDomainFromDidImplTest {
         val exception = IllegalStateException("did error")
         every { mockDidResolverHelper.getHttpsUrl(any()) } returns Err(exception)
 
-        useCase(actorDid = did).assertErrorType(TrustRegistryError.Unexpected::class)
+        useCase(actorDid = did).assertErrorType(TrustRegistryError.General::class)
     }
 
     @Test

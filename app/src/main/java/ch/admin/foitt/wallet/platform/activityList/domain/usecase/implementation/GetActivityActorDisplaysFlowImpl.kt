@@ -23,12 +23,10 @@ class GetActivityActorDisplaysFlowImpl @Inject constructor(
             .mapError(ActivityActorDisplayWithImageRepositoryError::toGetActivityActorDisplaysFlowError)
             .andThen { activityActorDisplayWithImages ->
                 coroutineBinding {
-                    val activityActorDisplayData = mapToActorMetadataDisplayData(
+                    mapToActorMetadataDisplayData(
                         activityId = activityId,
                         actorDisplaysWithImages = activityActorDisplayWithImages,
                     )
-
-                    activityActorDisplayData
                 }
             }
 }

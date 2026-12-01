@@ -3,8 +3,6 @@ package ch.admin.foitt.wallet.platform.invitation.domain.usecase.implementation
 import androidx.annotation.CheckResult
 import ch.admin.foitt.wallet.platform.invitation.domain.model.ProcessInvitationResult
 import ch.admin.foitt.wallet.platform.invitation.domain.usecase.HandleInvitationProcessingSuccess
-import ch.admin.foitt.wallet.platform.messageEvents.domain.model.CredentialEvent
-import ch.admin.foitt.wallet.platform.messageEvents.domain.repository.CredentialEventRepository
 import ch.admin.foitt.wallet.platform.navigation.NavigationManager
 import ch.admin.foitt.wallet.platform.navigation.domain.model.Destination
 import ch.admin.foitt.wallet.platform.navigation.domain.model.NavigationAction
@@ -12,12 +10,13 @@ import javax.inject.Inject
 
 class HandleInvitationProcessingSuccessImpl @Inject constructor(
     private val navManager: NavigationManager,
-    private val credentialEventRepository: CredentialEventRepository,
 ) : HandleInvitationProcessingSuccess {
     @CheckResult
     override suspend operator fun invoke(successResult: ProcessInvitationResult): NavigationAction =
         when (successResult) {
-            is ProcessInvitationResult.CredentialOffer -> NavigationAction { navigateToCredentialOffer(successResult) }
+            is ProcessInvitationResult.CredentialOfferReceived -> NavigationAction {
+                navigateToCredentialOfferLoading(successResult)
+            }
             is ProcessInvitationResult.PresentationRequest -> NavigationAction { navigateToPresentationRequest(successResult) }
             is ProcessInvitationResult.PresentationRequestReview -> NavigationAction {
                 navigateToPresentationRequestReview(successResult)
@@ -25,15 +24,12 @@ class HandleInvitationProcessingSuccessImpl @Inject constructor(
             is ProcessInvitationResult.PresentationRequestCredentialList -> NavigationAction {
                 navigateToPresentationCredentialList(successResult)
             }
-            is ProcessInvitationResult.DeferredCredential -> {
-                NavigationAction { navigateToHome() }
-            }
         }
 
-    private fun navigateToCredentialOffer(
-        credentialOffer: ProcessInvitationResult.CredentialOffer,
+    private fun navigateToCredentialOfferLoading(
+        credentialOfferReceived: ProcessInvitationResult.CredentialOfferReceived,
     ) = navManager.replaceCurrentWith(
-        Destination.CredentialOfferScreen(credentialId = credentialOffer.credentialId)
+        Destination.CredentialOfferLoadingScreen(credentialOffer = credentialOfferReceived.credentialOffer)
     )
 
     private fun navigateToPresentationRequest(
@@ -62,9 +58,4 @@ class HandleInvitationProcessingSuccessImpl @Inject constructor(
             presentationRequestWithRaw = presentationRequest.request,
         )
     )
-
-    private fun navigateToHome() {
-        credentialEventRepository.setEvent(CredentialEvent.ACCEPTED)
-        navManager.navigateBackToHomeScreen(popUntil = Destination.ShowOrScanQrCodeScreen::class)
-    }
 }

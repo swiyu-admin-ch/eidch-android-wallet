@@ -3,23 +3,19 @@ package ch.admin.foitt.wallet.platform.ssi.di
 import ch.admin.foitt.wallet.platform.ssi.data.repository.BundleItemRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.BundleItemWithKeyBindingRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.CredentialClaimDisplayRepoImpl
-import ch.admin.foitt.wallet.platform.ssi.data.repository.CredentialIssuerDisplayRepoImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.CredentialOfferRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.CredentialRepoImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.DeferredCredentialRepositoryImpl
-import ch.admin.foitt.wallet.platform.ssi.data.repository.DeferredCredentialWithDisplaysRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.RawCredentialDataRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.VerifiableCredentialRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.data.repository.VerifiableCredentialWithBundleItemsWithKeyBindingRepositoryImpl
-import ch.admin.foitt.wallet.platform.ssi.data.repository.VerifiableCredentialWithDisplaysAndClustersRepositoryImpl
+import ch.admin.foitt.wallet.platform.ssi.data.repository.VerifiableCredentialWithClustersRepositoryImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.BundleItemRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.BundleItemWithKeyBindingRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialClaimDisplayRepo
-import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialIssuerDisplayRepo
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialOfferRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.CredentialRepo
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialRepository
-import ch.admin.foitt.wallet.platform.ssi.domain.repository.DeferredCredentialWithDisplaysRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.RawCredentialDataRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialRepository
 import ch.admin.foitt.wallet.platform.ssi.domain.repository.VerifiableCredentialWithBundleItemsWithKeyBindingRepository
@@ -29,6 +25,7 @@ import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteCredential
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteDeferred
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.DeleteKeyStoreEntry
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDetailFlow
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialDisplay
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetCredentialsWithDetailsFlow
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetDeferredCredentialWithDetailFlow
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.GetDeferredCredentialsWithDetailsFlow
@@ -38,6 +35,7 @@ import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.DeleteCr
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.DeleteDeferredImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.DeleteKeyStoreEntryImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.GetCredentialDetailFlowImpl
+import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.GetCredentialDisplayImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.GetCredentialsWithDetailsFlowImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.GetDeferredCredentialWithDetailFlowImpl
 import ch.admin.foitt.wallet.platform.ssi.domain.usecase.implementation.GetDeferredCredentialsWithDetailsFlowImpl
@@ -50,7 +48,7 @@ import dagger.hilt.android.scopes.ActivityRetainedScoped
 
 @Module
 @InstallIn(ActivityRetainedComponent::class)
-interface SsiModule {
+internal interface SsiModule {
 
     @Binds
     fun bindCredentialClaimDisplayRepo(
@@ -96,14 +94,8 @@ interface SsiModule {
 
     @Binds
     @ActivityRetainedScoped
-    fun bindCredentialIssuerDisplayRepository(
-        repo: CredentialIssuerDisplayRepoImpl
-    ): CredentialIssuerDisplayRepo
-
-    @Binds
-    @ActivityRetainedScoped
     fun bindVerifiableCredentialWithDisplaysAndClustersRepository(
-        repo: VerifiableCredentialWithDisplaysAndClustersRepositoryImpl
+        repo: VerifiableCredentialWithClustersRepositoryImpl
     ): VerifiableCredentialWithDisplaysAndClustersRepository
 
     @Binds
@@ -132,12 +124,6 @@ interface SsiModule {
 
     @Binds
     @ActivityRetainedScoped
-    fun bindDeferredCredentialWithDisplaysRepository(
-        repo: DeferredCredentialWithDisplaysRepositoryImpl
-    ): DeferredCredentialWithDisplaysRepository
-
-    @Binds
-    @ActivityRetainedScoped
     fun bindRawCredentialDataRepository(
         repo: RawCredentialDataRepositoryImpl
     ): RawCredentialDataRepository
@@ -153,12 +139,12 @@ interface SsiModule {
     ): GetCredentialsWithDetailsFlow
 
     @Binds
-    fun bindGetGetDeferredCredentialsWithDetailsFlow(
+    fun bindGetDeferredCredentialsWithDetailsFlow(
         useCase: GetDeferredCredentialsWithDetailsFlowImpl
     ): GetDeferredCredentialsWithDetailsFlow
 
     @Binds
-    fun bindGetGetDeferredCredentialWithDetailFlow(
+    fun bindGetDeferredCredentialWithDetailFlow(
         useCase: GetDeferredCredentialWithDetailFlowImpl
     ): GetDeferredCredentialWithDetailFlow
 
@@ -166,4 +152,9 @@ interface SsiModule {
     fun bindDeleteDeferredCredential(
         useCase: DeleteDeferredImpl
     ): DeleteDeferred
+
+    @Binds
+    fun bindGetCredentialDisplay(
+        useCase: GetCredentialDisplayImpl
+    ): GetCredentialDisplay
 }

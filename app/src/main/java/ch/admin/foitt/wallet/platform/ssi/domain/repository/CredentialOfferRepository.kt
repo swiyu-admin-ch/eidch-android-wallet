@@ -5,8 +5,6 @@ package ch.admin.foitt.wallet.platform.ssi.domain.repository
 import ch.admin.foitt.openid4vc.domain.model.TokenType
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.openid4vc.domain.model.keyBinding.KeyBinding
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyIssuerDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.RawCredentialData
 import ch.admin.foitt.wallet.platform.ssi.domain.model.CredentialOfferRepositoryError
@@ -23,8 +21,6 @@ interface CredentialOfferRepository {
         validFrom: Long?,
         validUntil: Long?,
         issuer: String?,
-        issuerDisplays: List<AnyIssuerDisplay>,
-        credentialDisplays: List<AnyCredentialDisplay>,
         clusters: List<Cluster>,
         rawCredentialData: RawCredentialData,
         issuerUrl: URL,
@@ -42,15 +38,11 @@ interface CredentialOfferRepository {
         format: CredentialFormat,
         issuerUrl: URL,
         selectedConfigurationId: String,
-        issuerDisplays: List<AnyIssuerDisplay>,
-        credentialDisplays: List<AnyCredentialDisplay>,
         rawCredentialData: RawCredentialData,
     ): Result<Long, CredentialOfferRepositoryError>
 
     suspend fun updateDeferredCredentialMetaData(
         credentialId: Long,
-        issuerDisplays: List<AnyIssuerDisplay>,
-        credentialDisplays: List<AnyCredentialDisplay>,
         rawMetadata: ByteArray
     ): Result<Unit, CredentialOfferRepositoryError>
 
@@ -60,11 +52,7 @@ interface CredentialOfferRepository {
         validFrom: Long?,
         validUntil: Long?,
         issuer: String?,
-        issuerDisplays: List<AnyIssuerDisplay>,
-        credentialDisplays: List<AnyCredentialDisplay>,
         clusters: List<Cluster>,
         rawCredentialData: RawCredentialData,
     ): Result<Long, CredentialOfferRepositoryError>
-
-    suspend fun refreshCachedImages(credentialId: Long): Result<Unit, Throwable>
 }

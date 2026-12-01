@@ -7,8 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -23,10 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import ch.admin.foitt.wallet.R
-import ch.admin.foitt.wallet.platform.composables.presentation.spaceBarKeyClickable
 import ch.admin.foitt.wallet.platform.preview.WalletComponentPreview
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletListItems
@@ -51,10 +56,10 @@ fun WalletListItems.LinkSettingsItem(
     onClick: () -> Unit,
     @DrawableRes leadingIcon: Int? = null,
 ) = SettingsItem(
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     title = title,
     titleAltText = "$title ${stringResource(R.string.tk_global_externalLink_hint)}",
     backgroundColor = WalletTheme.colorScheme.listItemBackground,
-    onClick = onClick,
     leadingContent = leadingIcon?.let {
         {
             Icon(
@@ -80,6 +85,13 @@ fun WalletListItems.SwitchSettingsItem(
     onSwitchChange: (Boolean) -> Unit,
     @DrawableRes leadingIcon: Int? = null,
 ) = SettingsItem(
+    modifier = Modifier
+        .toggleable(
+            value = isSwitchChecked,
+            enabled = isSwitchEnabled,
+            role = Role.Switch,
+            onValueChange = onSwitchChange,
+        ),
     title = title,
     subtitle = subtitle,
     leadingContent = leadingIcon?.let {
@@ -92,9 +104,9 @@ fun WalletListItems.SwitchSettingsItem(
     },
     trailingContent = {
         Switch(
-            enabled = isSwitchEnabled,
             checked = isSwitchChecked,
-            onCheckedChange = onSwitchChange,
+            onCheckedChange = null,
+            enabled = isSwitchEnabled,
         )
     },
 )
@@ -105,9 +117,9 @@ fun WalletListItems.ClickableTextSettingsItem(
     onClick: () -> Unit,
     @DrawableRes leadingIcon: Int? = null,
 ) = SettingsItem(
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     title = title,
     backgroundColor = WalletTheme.colorScheme.listItemBackground,
-    onClick = onClick,
     leadingContent = leadingIcon?.let {
         {
             Icon(
@@ -131,10 +143,10 @@ fun WalletListItems.ButtonSettingsItem(
     contentColor: Color = LocalContentColor.current,
     @DrawableRes leadingIcon: Int? = null,
 ) = SettingsItem(
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     title = title,
     titleTextColor = contentColor,
     backgroundColor = WalletTheme.colorScheme.listItemBackground,
-    onClick = onClick,
     leadingContent = leadingIcon?.let {
         {
             Icon(
@@ -163,25 +175,29 @@ fun WalletListItems.LicenseSettingsItem(
     version: String?,
     onLibraryClick: () -> Unit,
 ) = ListItem(
-    modifier = Modifier
-        .clickable(onClick = onLibraryClick)
-        .spaceBarKeyClickable(onLibraryClick),
+    modifier = Modifier.clickable(role = Role.Button, onClick = onLibraryClick),
     colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
     headlineContent = {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(Sizes.s01),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WalletTexts.BodyLarge(
-                modifier = Modifier.weight(1f),
                 text = title,
+                modifier = Modifier.weight(1f),
                 color = WalletTheme.colorScheme.onSurface,
+                maxLines = 1
             )
             version?.let {
+                Spacer(Modifier.width(Sizes.s01))
+
                 WalletTexts.LabelSmall(
                     text = it,
+                    modifier = Modifier.width(Sizes.s12),
                     color = WalletTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
                 )
             }
         }
@@ -209,13 +225,25 @@ fun WalletListItems.VersionSettingsItem(
 )
 
 @Composable
+fun WalletListItems.DateSettingsItem(
+    title: String,
+    date: String,
+) = SettingsItem(
+    title = title,
+    trailingContent = {
+        WalletTexts.BodyLarge(
+            text = date,
+            color = WalletTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+)
+
+@Composable
 fun WalletListItems.SpecialLinkSettingsItem(
     title: String,
     onClick: () -> Unit,
 ) = ListItem(
-    modifier = Modifier
-        .clickable(onClick = onClick)
-        .spaceBarKeyClickable(onClick),
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     colors = ListItemDefaults.colors(containerColor = WalletTheme.colorScheme.listItemBackground),
     headlineContent = {
         Row(
@@ -225,7 +253,6 @@ fun WalletListItems.SpecialLinkSettingsItem(
             WalletTexts.BodyMedium(
                 modifier = Modifier.semantics {
                     contentDescription = "$title $linkAltText"
-                    role = Role.Button
                 },
                 text = title,
                 color = WalletTheme.colorScheme.error,
@@ -245,13 +272,17 @@ fun WalletListItems.LanguageSettingsItem(
     isChecked: Boolean,
     onLanguageClick: () -> Unit
 ) = SettingsItem(
+    modifier = Modifier.selectable(
+        selected = isChecked,
+        role = Role.RadioButton,
+        onClick = onLanguageClick,
+    ),
     title = title,
-    onClick = onLanguageClick,
     trailingContent = {
         if (isChecked) {
             Icon(
                 painter = painterResource(id = R.drawable.wallet_ic_checkmark_big),
-                contentDescription = stringResource(R.string.tk_menu_language_android_selected_language),
+                contentDescription = null,
             )
         }
     }
@@ -260,41 +291,24 @@ fun WalletListItems.LanguageSettingsItem(
 @Composable
 private fun SettingsItem(
     title: String,
+    modifier: Modifier = Modifier,
     titleTextColor: Color = WalletTheme.colorScheme.onSurface,
     titleAltText: String = title,
     subtitle: String? = null,
     backgroundColor: Color = WalletTheme.colorScheme.listItemBackground,
-    onClick: (() -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) = ListItem(
-    modifier = Modifier
-        .then(
-            if (onClick == null) {
-                Modifier
-            } else {
-                Modifier
-                    .clickable(onClick = onClick)
-                    .spaceBarKeyClickable(onClick)
-            }
-        ),
+    modifier = modifier,
     colors = ListItemDefaults.colors(containerColor = backgroundColor),
     headlineContent = {
-        // This is a workaround of a material3.ListItem bug wrt TalkBack where trailingContent is read before headlineContent.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            WalletTexts.BodyLarge(
-                modifier = Modifier.semantics {
-                    contentDescription = titleAltText
-                },
-                text = title,
-                color = titleTextColor,
-            )
-            trailingContent?.invoke()
-        }
+        WalletTexts.BodyLarge(
+            modifier = Modifier.semantics {
+                contentDescription = titleAltText
+            },
+            text = title,
+            color = titleTextColor,
+        )
     },
     supportingContent = subtitle?.let {
         {
@@ -305,19 +319,21 @@ private fun SettingsItem(
         }
     },
     leadingContent = leadingContent,
+    trailingContent = trailingContent,
 )
 
 @WalletComponentPreview
 @Composable
 fun SettingsItemPreview() {
     WalletTheme {
-        SettingsItem(
-            title = "Feedback geben",
-            onClick = {}
-        )
         Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Sizes.s02)
         ) {
+            SettingsItem(
+                modifier = Modifier.clickable(role = Role.Button, onClick = {}),
+                title = "Feedback geben",
+            )
             WalletListItems.SectionHeadlineSettingsItem(
                 title = "Headline",
             )
@@ -352,6 +368,10 @@ fun SettingsItemPreview() {
             WalletListItems.VersionSettingsItem(
                 title = "Build number",
                 version = "1.2.3"
+            )
+            WalletListItems.DateSettingsItem(
+                title = "Last Backup",
+                date = "01.02.2000 12:34"
             )
             WalletListItems.LanguageSettingsItem(
                 title = "English",

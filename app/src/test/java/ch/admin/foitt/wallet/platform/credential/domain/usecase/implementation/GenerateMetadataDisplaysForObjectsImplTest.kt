@@ -70,10 +70,10 @@ class GenerateMetadataDisplaysForObjectsImplTest {
 
         val result = useCase(simpleObjectJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, claimsSize = 2)
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].claims[claim2])
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, claimsSize = 2)
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].claims[claim2])
     }
 
     @Test
@@ -91,9 +91,9 @@ class GenerateMetadataDisplaysForObjectsImplTest {
 
         val result = useCase(nestedObjectJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 2)
-        val rootCluster = result.clusters[0]
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 2)
+        val rootCluster = result[0]
         rootCluster.childClusters[0].assert(
             order = 0,
             path = element1Path.toPointerString(),
@@ -106,8 +106,8 @@ class GenerateMetadataDisplaysForObjectsImplTest {
             displayName = CLAIM_2_NAME,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].childClusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[1].claims[claim2])
+        assertEquals(claimDisplays1, result[0].childClusters[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[1].claims[claim2])
     }
 
     @Test
@@ -124,9 +124,9 @@ class GenerateMetadataDisplaysForObjectsImplTest {
 
         val result = useCase(nestedObjectJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 2)
-        val rootCluster = result.clusters[0]
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 2)
+        val rootCluster = result[0]
         rootCluster.childClusters[0].assert(
             order = -1,
             path = element1Path.toPointerString(),
@@ -139,8 +139,8 @@ class GenerateMetadataDisplaysForObjectsImplTest {
             displayName = null,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].childClusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[1].claims[claim2])
+        assertEquals(claimDisplays1, result[0].childClusters[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[1].claims[claim2])
     }
 
     @Test
@@ -165,9 +165,9 @@ class GenerateMetadataDisplaysForObjectsImplTest {
 
         val result = useCase(mixedObjectJson, mockCredentialConfiguration).assertOk()
 
-        assertEquals(1, result.clusters.size)
-        result.clusters[0].assert(order = -1, childClustersSize = 2, claimsSize = 1)
-        val rootCluster = result.clusters[0]
+        assertEquals(1, result.size)
+        result[0].assert(order = -1, childClustersSize = 2, claimsSize = 1)
+        val rootCluster = result[0]
         rootCluster.childClusters[0].assert(
             order = 1,
             path = element2Path.toPointerString(),
@@ -180,9 +180,9 @@ class GenerateMetadataDisplaysForObjectsImplTest {
             displayName = ARRAY_NAME,
             claimsSize = 1,
         )
-        assertEquals(claimDisplays1, result.clusters[0].claims[claim1])
-        assertEquals(claimDisplays2, result.clusters[0].childClusters[0].claims[claim2])
-        assertEquals(claimDisplays3, result.clusters[0].childClusters[1].claims[claim3])
+        assertEquals(claimDisplays1, result[0].claims[claim1])
+        assertEquals(claimDisplays2, result[0].childClusters[0].claims[claim2])
+        assertEquals(claimDisplays3, result[0].childClusters[1].claims[claim3])
     }
 
     private fun setupDefaultMocks() {

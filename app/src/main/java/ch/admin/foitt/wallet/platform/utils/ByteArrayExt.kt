@@ -1,6 +1,5 @@
 package ch.admin.foitt.wallet.platform.utils
 
-import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.zip.DeflaterOutputStream
@@ -66,9 +65,7 @@ fun ByteArray.decompressWithMaxSize(maximumSize: Int = 100 * 1024 * 1024): ByteA
             offset += readLength
 
             if (output.size() > maximumSize) {
-                val exception = IllegalStateException("Gzip decompression: content too large")
-                Timber.e(t = exception, message = "Gzip decompression")
-                throw exception
+                error("Gzip decompression: content too large")
             }
         }
     }

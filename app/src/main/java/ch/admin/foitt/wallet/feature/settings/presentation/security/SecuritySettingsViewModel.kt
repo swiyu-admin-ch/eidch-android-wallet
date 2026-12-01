@@ -40,7 +40,7 @@ class SecuritySettingsViewModel @Inject constructor(
     setTopBarState: SetTopBarState,
 ) : ScreenViewModel(setTopBarState) {
 
-    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.tk_settings_securityPrivacy_title)
+    override val topBarState = TopBarState.Details(navManager::popBackStack, R.string.settings_general_securityPrivacy_screenTitle)
 
     val biometricsHardwareIsAvailable: Flow<Boolean> = flow {
         emit(
@@ -111,5 +111,5 @@ class SecuritySettingsViewModel @Inject constructor(
 
     fun onActivityList() = navManager.navigateTo(Destination.ActivityListSettingsScreen)
 
-    fun onDataProtection() = appContext.openLink(R.string.tk_settings_securityPrivacy_dataProtection_privacyPolicy_link_value)
+    fun onDataProtection() = appContext.openLink(R.string.settings_general_securityPrivacy_dataProtection_privacyPolicy_linkValue)
 }

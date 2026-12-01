@@ -2,8 +2,11 @@ package ch.admin.foitt.wallet.platform.navigation.domain.model
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOffer
+import ch.admin.foitt.wallet.platform.backup.domain.model.BackupFlow
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.CompatibleCredential
 import ch.admin.foitt.wallet.platform.credentialPresentation.domain.model.PresentationRequestWithRaw
+import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.EIdUnsupportedDeviceReason
 import ch.admin.foitt.wallet.platform.eIdApplicationProcess.domain.model.GuardianConsentResultState
 import ch.admin.foitt.wallet.platform.genericScreens.domain.model.GenericErrorScreenState
 import ch.admin.foitt.wallet.platform.invitation.domain.model.InvitationErrorScreenState
@@ -32,7 +35,21 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     }
 
     // endregion app
-    // region feature/changeLogin
+    // region feature/backup
+
+    @Serializable
+    data object BackupScreen : Destination
+
+    @Serializable
+    data class AuthenticateWithPassphraseScreen(val backupFlow: BackupFlow) : Destination
+
+    @Serializable
+    data class RecoveryKeyScreen(val backupFlow: BackupFlow) : Destination
+
+    @Serializable
+    data object ConfirmRecoveryKeyScreen : Destination
+    // endregion feature/backup
+    // region feature/changePassphrase
 
     @Serializable
     data class ConfirmNewPassphraseScreen(val originalPassphrase: String) : Destination
@@ -43,7 +60,7 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     @Serializable
     data object EnterNewPassphraseScreen : Destination
 
-    // endregion feature/changeLogin
+    // endregion feature/changePassphrase
     // region feature/credentialDetail
 
     @Serializable
@@ -233,15 +250,51 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     @Serializable
     data object EIdAttestationScreen :
         Destination,
+        ScopedComponentGroup.EidApplicationProcess,
         ScopedComponentGroup.AvBeamSdkSession {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
 
-    @Serializable
-    data object EIdDocumentSelectionScreen :
+    data object EIdDocumentTypeSelectionScreen :
         Destination,
-        ScopedComponentGroup.EidApplicationProcess,
-        ScopedComponentGroup.AvBeamSdkSession {
+        ScopedComponentGroup.EidApplicationProcess {
+        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
+    }
+
+    @Serializable
+    data class EIdDocumentSelectionScreen(
+        val useSwissDocuments: Boolean,
+    ) :
+        Destination,
+        ScopedComponentGroup.EidApplicationProcess {
+        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
+    }
+
+    @Serializable
+    data object EIdOnSiteIntroScreen :
+        Destination,
+        ScopedComponentGroup.EidApplicationProcess {
+        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
+    }
+
+    @Serializable
+    data object EIdOnSiteProcessScreen :
+        Destination,
+        ScopedComponentGroup.EidApplicationProcess {
+        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
+    }
+
+    @Serializable
+    data object EIdNoChipDocumentScreen :
+        Destination,
+        ScopedComponentGroup.EidApplicationProcess {
+        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
+    }
+
+    @Serializable
+    data object EIdNfcLogoInfoScreen :
+        Destination,
+        ScopedComponentGroup.EidApplicationProcess {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
 
@@ -279,6 +332,7 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     @Serializable
     data object EIdPrivacyPolicyScreen :
         Destination,
+        ScopedComponentGroup.EidApplicationProcess,
         ScopedComponentGroup.AvBeamSdkSession {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
@@ -321,7 +375,9 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     }
 
     @Serializable
-    data object EIdNotSupportedDeviceScreen : Destination {
+    data class EIdNotSupportedDeviceScreen(
+        val reason: EIdUnsupportedDeviceReason,
+    ) : Destination {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
 
@@ -479,6 +535,20 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     // region feature/credentialOffer
 
     @Serializable
+    data class CredentialOfferLoadingScreen(
+        val credentialOffer: CredentialOffer,
+    ) : Destination, ScopedComponentGroup.CredentialIssuer {
+        override fun destinationGroups() = setOf(DestinationGroup.CREDENTIAL_OFFER)
+    }
+
+    @Serializable
+    data class CredentialOfferTxCodeScreen(
+        val credentialOffer: CredentialOffer,
+    ) : Destination, ScopedComponentGroup.CredentialIssuer {
+        override fun destinationGroups() = setOf(DestinationGroup.CREDENTIAL_OFFER)
+    }
+
+    @Serializable
     data class CredentialOfferScreen(
         val credentialId: Long,
     ) : Destination, ScopedComponentGroup.CredentialIssuer {
@@ -508,7 +578,6 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
         val redirectUri: String?,
         val credentialId: Long,
         val activityId: Long?,
-
     ) : Destination, ScopedComponentGroup.Verifier {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
@@ -517,6 +586,7 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     data class PresentationFailureScreen(
         val compatibleCredential: CompatibleCredential,
         val presentationRequestWithRaw: PresentationRequestWithRaw,
+        val errorCode: String,
     ) : Destination, ScopedComponentGroup.Verifier {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
     }
@@ -545,12 +615,9 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     }
 
     @Serializable
-    data object PresentationRequestBlockedScreen : Destination, ScopedComponentGroup.Verifier {
-        override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
-    }
-
-    @Serializable
-    data object PresentationVerificationErrorScreen :
+    data class PresentationVerificationErrorScreen(
+        val errorCode: String,
+    ) :
         Destination,
         ScopedComponentGroup.Verifier {
         override fun destinationGroups() = setOf(DestinationGroup.EID_APPLICATION_PROCESS)
@@ -566,6 +633,12 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
     data class ActivityListScreen(val credentialId: Long) : Destination, ScopedComponentGroup.Verifier
 
     // endregion platform/activityList
+    // region platform/announcement
+
+    @Serializable
+    data class AnnouncementScreen(val announcementId: String) : Destination
+
+    // endregion platform/announcement
     // region platform/nonCompliance
     @Serializable
     data object NonComplianceDescriptionInputScreen : Destination, ScopedComponentGroup.NonComplianceFormInput
@@ -598,6 +671,7 @@ sealed interface Destination : NavKey, AutoLogout, DestinationGroups {
         val invitationError: InvitationErrorScreenState,
         val responseUri: String?,
         val state: String?,
+        val errorCode: String,
     ) : Destination, ScopedComponentGroup.Verifier
 
     // endregion platform/invitation

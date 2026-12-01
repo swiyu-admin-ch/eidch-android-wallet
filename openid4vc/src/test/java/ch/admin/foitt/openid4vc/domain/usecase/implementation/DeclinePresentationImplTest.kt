@@ -56,14 +56,14 @@ class DeclinePresentationImplTest {
 
     @Test
     fun `Missing uri returns an error`() = runTest {
-        useCase(null, errorType, STATE).assertErrorType(PresentationRequestError.Unexpected::class)
+        useCase(null, errorType, STATE).assertErrorType(PresentationRequestError.ValidationError::class)
     }
 
     @Test
     fun `Error during submission returns the error`() = runTest {
         coEvery {
             mockPresentationRequestRepository.submitPresentationError(URL, authorizationResponseErrorBody)
-        } returns Err(PresentationRequestError.NetworkError)
+        } returns Err(PresentationRequestError.createNetworkError(Exception("network error")))
 
         useCase(URL, errorType, STATE).assertErrorType(PresentationRequestError.NetworkError::class)
     }

@@ -58,7 +58,6 @@ import ch.admin.foitt.wallet.platform.composables.presentation.windowWidthClass
 import ch.admin.foitt.wallet.platform.preview.WalletAllScreenPreview
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.ActorComplianceState
 import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.TrustStatus
-import ch.admin.foitt.wallet.platform.trustRegistry.domain.model.VcSchemaTrustStatus
 import ch.admin.foitt.wallet.platform.utils.TestTags
 import ch.admin.foitt.wallet.theme.Sizes
 import ch.admin.foitt.wallet.theme.WalletButtonColors
@@ -71,6 +70,7 @@ fun CredentialActionFeedbackCardError(
     issuer: ActorUiState,
     contentTextFirstParagraphText: String? = null,
     contentTextSecondParagraphText: String? = null,
+    contentTextThirdParagraphText: String? = null,
     iconAlwaysVisible: Boolean = false,
     @DrawableRes contentIcon: Int? = null,
     backgroundColor: Color = WalletTheme.colorScheme.surfaceContainerHighest,
@@ -90,6 +90,7 @@ fun CredentialActionFeedbackCardError(
         issuer = issuer,
         contentTextFirstParagraphText = contentTextFirstParagraphText,
         contentTextSecondParagraphText = contentTextSecondParagraphText,
+        contentTextThirdParagraphText = contentTextThirdParagraphText,
         iconAlwaysVisible = iconAlwaysVisible,
         contentIcon = contentIcon,
         backgroundColor = backgroundColor,
@@ -160,7 +161,7 @@ fun CredentialActionFeedbackCard(
     secondaryTextColor: Color = WalletTheme.colorScheme.lightPrimary,
     primaryButtonColors: ButtonColors = WalletButtonColors.feedbackDeclinePrimary(),
     secondaryButtonColors: ButtonColors = WalletButtonColors.feedbackDeclineSecondary(),
-    ternaryButtonColors: ButtonColors = WalletButtonColors.feedbackDeclineSecondary(),
+    ternaryButtonColors: ButtonColors = WalletButtonColors.feedbackDeclinePrimary(),
     primaryButtonText: String? = null,
     @StringRes secondaryButtonText: Int? = null,
     @StringRes ternaryButtonText: Int? = null,
@@ -386,7 +387,6 @@ private fun CredentialActionFeedbackCardPreview() {
                 name = "Test Issuer",
                 painter = painterResource(id = R.drawable.wallet_ic_scan_person),
                 trustStatus = TrustStatus.TRUSTED,
-                vcSchemaTrustStatus = VcSchemaTrustStatus.TRUSTED,
                 actorType = ActorType.ISSUER,
                 actorComplianceState = ActorComplianceState.REPORTED,
                 nonComplianceReason = "report reason",

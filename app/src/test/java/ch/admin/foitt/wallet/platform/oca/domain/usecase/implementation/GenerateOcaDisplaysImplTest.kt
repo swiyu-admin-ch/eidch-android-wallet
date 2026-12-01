@@ -1,10 +1,12 @@
 package ch.admin.foitt.wallet.platform.oca.domain.usecase.implementation
 
+import ch.admin.foitt.errorhandling.domain.model.mapTo
 import ch.admin.foitt.openid4vc.domain.model.claimsPathPointer.ClaimsPathPointerComponent
+import ch.admin.foitt.openid4vc.domain.model.credentialoffer.metadata.CredentialFormat
 import ch.admin.foitt.wallet.platform.credential.domain.model.AnyClaimDisplay
-import ch.admin.foitt.wallet.platform.credential.domain.model.AnyCredentialDisplay
 import ch.admin.foitt.wallet.platform.database.domain.model.Cluster
 import ch.admin.foitt.wallet.platform.database.domain.model.CredentialClaim
+import ch.admin.foitt.wallet.platform.imageValidation.domain.model.ImageValidationError
 import ch.admin.foitt.wallet.platform.oca.domain.model.AttributeType
 import ch.admin.foitt.wallet.platform.oca.domain.model.CaptureBase
 import ch.admin.foitt.wallet.platform.oca.domain.model.OcaBundle
@@ -79,13 +81,11 @@ class GenerateOcaDisplaysImplTest {
 
     @Test
     fun `Generating oca displays for flat json returns meta displays`() = runTest {
-        val result = useCase(jsonObject, FORMAT, mockOcaBundle).assertOk()
+        val clusters = useCase(jsonObject, credentialFormat, mockOcaBundle).assertOk()
 
-        assertCredentialDisplays(result.credentialDisplays)
-        val clusters = result.clusters
         assertEquals(1, clusters.size)
         val cluster = clusters.first()
-        assertEquals(cluster.path, "[]")
+        assertEquals("[]", cluster.path)
         assertEquals(mockClaimDisplays, cluster.claims[mockClaim])
 
         coVerify(exactly = 1) {
@@ -95,10 +95,9 @@ class GenerateOcaDisplaysImplTest {
 
     @Test
     fun `Generating oca displays for null json object returns meta displays`() = runTest {
-        val result = useCase(null, FORMAT, mockOcaBundle).assertOk()
+        val clusters = useCase(null, credentialFormat, mockOcaBundle).assertOk()
 
-        assertCredentialDisplays(result.credentialDisplays)
-        assertEquals(0, result.clusters.size)
+        assertEquals(0, clusters.size)
     }
 
     @Test
@@ -107,10 +106,8 @@ class GenerateOcaDisplaysImplTest {
         every { mockOcaBundle.getAttributes(any()) } returns emptyList()
         mockGenerateClaim(ocaClaim = null)
 
-        val result = useCase(jsonObject, FORMAT, mockOcaBundle).assertOk()
+        val clusters = useCase(jsonObject, credentialFormat, mockOcaBundle).assertOk()
 
-        assertEquals(0, result.credentialDisplays.size)
-        val clusters = result.clusters
         assertEquals(2, clusters.size)
         assertEquals(Cluster(order = 0, path = "[]", claims = emptyMap(), isSensitive = false), clusters[0])
         assertEquals("[]", clusters[1].path)
@@ -129,16 +126,18 @@ class GenerateOcaDisplaysImplTest {
 
     @Test
     fun `Generating oca displays maps errors from getting root capture base`() = runTest {
-        coEvery { mockGetRootCaptureBase(any()) } returns Err(OcaError.InvalidRootCaptureBase)
+        coEvery { mockGetRootCaptureBase(any()) } returns Err(OcaError.createInvalidRootCaptureBaseError())
 
-        useCase(jsonObject, FORMAT, mockOcaBundle).assertErrorType(OcaError.InvalidRootCaptureBase::class)
+        useCase(jsonObject, credentialFormat, mockOcaBundle).assertErrorType(OcaError.InvalidRootCaptureBase::class)
     }
 
     @Test
     fun `Generating oca displays maps errors from generating claim displays`() = runTest {
-        coEvery { mockGenerateOcaClaimDisplays(any(), any(), any(), any()) } returns Err(OcaError.UnsupportedImageFormat)
+        coEvery {
+            mockGenerateOcaClaimDisplays(any(), any(), any(), any())
+        } returns Err(ImageValidationError.createUnsupportedImageFormatError().mapTo(OcaError::UnsupportedImageFormat))
 
-        useCase(jsonObject, FORMAT, mockOcaBundle).assertErrorType(OcaError.UnsupportedImageFormat::class)
+        useCase(jsonObject, credentialFormat, mockOcaBundle).assertErrorType(OcaError.UnsupportedImageFormat::class)
     }
 
     private fun setupDefaultMocks() {
@@ -164,18 +163,8 @@ class GenerateOcaDisplaysImplTest {
         } returns Ok(mockClaim to mockClaimDisplays)
     }
 
-    private fun assertCredentialDisplays(credentialDisplays: List<AnyCredentialDisplay>) {
-        assertEquals(1, credentialDisplays.size)
-        assertEquals(LANGUAGE, credentialDisplays[0].locale)
-        assertEquals(CREDENTIAL_NAME, credentialDisplays[0].name)
-        assertEquals(DESCRIPTION, credentialDisplays[0].description)
-        assertEquals(LOGO, credentialDisplays[0].logo)
-        assertEquals(BACKGROUND_COLOR, credentialDisplays[0].backgroundColor)
-        assertEquals(THEME, credentialDisplays[0].theme)
-    }
-
     private companion object {
-        const val FORMAT = "format"
+        val credentialFormat = CredentialFormat.VC_SD_JWT.format
         const val CREDENTIAL_NAME = "credential"
         const val KEY = "key"
         const val LANGUAGE = "language"
@@ -191,7 +180,7 @@ class GenerateOcaDisplaysImplTest {
             attributeType = AttributeType.Text,
             captureBaseDigest = DIGEST,
             name = "name",
-            dataSources = mapOf(FORMAT to claimPathPointer),
+            dataSources = mapOf(credentialFormat to claimPathPointer),
         )
         val ocaCredentialData = OcaCredentialData(
             captureBaseDigest = DIGEST,

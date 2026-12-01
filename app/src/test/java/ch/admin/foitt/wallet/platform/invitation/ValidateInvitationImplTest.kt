@@ -1,5 +1,8 @@
 package ch.admin.foitt.wallet.platform.invitation
 
+import ch.admin.foitt.errorhandling.domain.model.ErrorCodes
+import ch.admin.foitt.errorhandling.domain.model.ErrorOccurrence
+import ch.admin.foitt.errorhandling.domain.model.LogLevel
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.CredentialOffer
 import ch.admin.foitt.openid4vc.domain.model.credentialoffer.Grant
 import ch.admin.foitt.wallet.platform.credential.domain.usecase.implementation.mock.MockFetchCredential.CREDENTIAL_ISSUER
@@ -60,8 +63,8 @@ class ValidateInvitationImplTest {
             getProximityPresentationRequestFromUri = mockGetProximityPresentationRequestFromUri,
         )
 
-        coEvery { mockGetCredentialOfferFromUri.invoke(uri = any()) } returns Ok(mockCredentialOffer)
-        coEvery { mockGetPresentationRequestFromUri.invoke(uri = any()) } returns Ok(mockPresentationRequestWithRaw)
+        coEvery { mockGetCredentialOfferFromUri(uri = any()) } returns Ok(mockCredentialOffer)
+        coEvery { mockGetPresentationRequestFromUri(uri = any()) } returns Ok(mockPresentationRequestWithRaw)
     }
 
     @AfterEach
@@ -75,11 +78,11 @@ class ValidateInvitationImplTest {
         val useCaseResult = validateInvitationUseCase(input = input)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockGetCredentialOfferFromUri.invoke(uri = any())
+            mockGetCredentialOfferFromUri(uri = any())
         }
 
         coVerify(exactly = 0) {
-            mockGetPresentationRequestFromUri.invoke(uri = any())
+            mockGetPresentationRequestFromUri(uri = any())
         }
 
         assertEquals(mockCredentialOffer, useCaseResult.get())
@@ -91,11 +94,11 @@ class ValidateInvitationImplTest {
         val useCaseResult = validateInvitationUseCase(input = input)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockGetPresentationRequestFromUri.invoke(uri = any())
+            mockGetPresentationRequestFromUri(uri = any())
         }
 
         coVerify(exactly = 0) {
-            mockGetCredentialOfferFromUri.invoke(uri = any())
+            mockGetCredentialOfferFromUri(uri = any())
         }
 
         val presentationRequestWithRaw = useCaseResult.assertSuccessType(PresentationRequestWithRaw::class)
@@ -123,14 +126,14 @@ class ValidateInvitationImplTest {
     @Test
     fun `a credential offer validation failure should return an error`() = runTest {
         coEvery {
-            mockGetCredentialOfferFromUri.invoke(uri = any())
-        } returns Err(InvitationError.CredentialOfferDeserializationFailed(Throwable()))
+            mockGetCredentialOfferFromUri(uri = any())
+        } returns Err(InvitationError.createCredentialOfferDeserializationFailedError(throwable = Throwable()))
 
         val input = "openid-credential-offer://whatever"
         val useCaseResult = validateInvitationUseCase(input = input)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockGetCredentialOfferFromUri.invoke(uri = any())
+            mockGetCredentialOfferFromUri(uri = any())
         }
 
         assertTrue(useCaseResult.getError() is InvitationError)
@@ -139,14 +142,14 @@ class ValidateInvitationImplTest {
     @Test
     fun `a presentation request validation failure should return an error`() = runTest {
         coEvery {
-            mockGetPresentationRequestFromUri.invoke(uri = any())
-        } returns Err(InvitationError.InvalidPresentationRequest)
+            mockGetPresentationRequestFromUri(uri = any())
+        } returns Err(InvitationError.InvalidPresentationRequest(ErrorOccurrence(errorCode = ErrorCodes.Invitation.generalError(), logLevel = LogLevel.NONE)))
 
         val input = "https://whatever"
         val useCaseResult = validateInvitationUseCase(input = input)
 
         coVerify(ordering = Ordering.ORDERED) {
-            mockGetPresentationRequestFromUri.invoke(uri = any())
+            mockGetPresentationRequestFromUri(uri = any())
         }
 
         assertTrue(useCaseResult.getError() is InvitationError)
